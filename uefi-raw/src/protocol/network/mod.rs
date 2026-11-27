@@ -7,4 +7,5 @@ pub mod ip4_config2;
 pub mod pxe;
 pub mod snp;
 pub mod tcp4;
+pub mod tcp6;
 pub mod tls;

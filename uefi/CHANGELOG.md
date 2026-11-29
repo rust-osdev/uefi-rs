@@ -14,6 +14,10 @@
 ## Changed
 
 - **Breaking**: MSRV increased to 1.95.
+- **Breaking**: `proto::media::partition::GptPartitionEntry::partition_name` now
+  uses `uefi_raw::Char16` (`u16`) instead of `uefi::Char16`, and `PartitionInfo`
+  now wraps `uefi_raw::protocol::disk::PartitionInfoProtocol` (exposing
+  `revision()` and `partition_type()` methods instead of public fields).
 - Improve the debug format of `CStr8`, `CStr16`, and `CString16`.
 - Preserve the leading separator in `fs::Path::parent`.
 

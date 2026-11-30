@@ -8,7 +8,7 @@
     "enabled": true,
     "automerge": true
   },
-  "rangeStrategy": "update-lockfile",
+  "rangeStrategy": "replace",
   "packageRules": [
     {
       "matchPackageNames": [

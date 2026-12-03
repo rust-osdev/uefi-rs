@@ -2,7 +2,7 @@
 
 use crate::protocol::device_path::DevicePathProtocol;
 use crate::protocol::hii::{HiiHandle, StringId};
-use crate::{Char8, Char16, Guid, Handle, Status, guid, newtype_enum};
+use crate::{Boolean, Char8, Char16, Guid, Handle, MacAddress, Status, guid, newtype_enum};
 use core::ffi::c_void;
 
 #[derive(Debug)]
@@ -402,3 +402,120 @@ pub struct AdapterInformationProtocol {
 impl AdapterInformationProtocol {
     pub const GUID: Guid = guid!("e5dd1403-d622-c24e-8488-c71b17f5e802");
 }
+
+/// Network media state information block of [`AdapterInformationProtocol`].
+///
+/// See UEFI 2.11 section 11.12.1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoMediaState {
+    /// `SUCCESS` if media is attached, `NOT_READY` if media is reattaching,
+    /// or `NO_MEDIA` if no media is attached.
+    pub media_state: Status,
+}
+
+impl AdapterInfoMediaState {
+    pub const GUID: Guid = guid!("d7c74207-a831-4a26-b1f5-d193065ce8b6");
+}
+
+/// Network boot information block of [`AdapterInformationProtocol`], for
+/// iSCSI and FCoE host bus adapters.
+///
+/// See UEFI 2.11 section 11.12.2.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoNetworkBoot {
+    /// The adapter supports booting from iSCSI IPv4 targets.
+    pub iscsi_ipv4_boot_capability: Boolean,
+    /// The adapter supports booting from iSCSI IPv6 targets.
+    pub iscsi_ipv6_boot_capability: Boolean,
+    /// The adapter supports booting from FCoE targets.
+    pub fcoe_boot_capability: Boolean,
+    /// The adapter supports an offload engine for iSCSI or FCoE boot.
+    pub offload_capability: Boolean,
+    /// The adapter supports multipath I/O for iSCSI boot.
+    pub iscsi_mpio_capability: Boolean,
+    /// The adapter is configured to boot from iSCSI IPv4 targets.
+    pub iscsi_ipv4_boot: Boolean,
+    /// The adapter is configured to boot from iSCSI IPv6 targets.
+    pub iscsi_ipv6_boot: Boolean,
+    /// The adapter is configured to boot from FCoE targets.
+    pub fcoe_boot: Boolean,
+}
+
+impl AdapterInfoNetworkBoot {
+    pub const GUID: Guid = guid!("1fbd2960-4130-41e5-94ac-d2cf037fb37c");
+}
+
+/// SAN MAC address information block of [`AdapterInformationProtocol`], for
+/// FCoE-aware network adapters.
+///
+/// See UEFI 2.11 section 11.12.3.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoSanMacAddress {
+    /// Fabric-provided MAC address that the adapter port got after the fabric
+    /// login.
+    pub san_mac_address: MacAddress,
+}
+
+impl AdapterInfoSanMacAddress {
+    pub const GUID: Guid = guid!("114da5ef-2cf1-4e12-9bbb-c470b55205d9");
+}
+
+/// UNDI IPv6 support information block of [`AdapterInformationProtocol`].
+///
+/// See UEFI 2.11 section 11.12.4.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoUndiIpv6Support {
+    /// The UNDI supports IPv6 traffic.
+    pub ipv6_support: Boolean,
+}
+
+impl AdapterInfoUndiIpv6Support {
+    pub const GUID: Guid = guid!("4bd56be3-4975-4d8a-a0ad-c491204b5d4d");
+}
+
+/// Network media type information block of [`AdapterInformationProtocol`].
+///
+/// See UEFI 2.11 section 11.12.5.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoMediaType {
+    /// 1 for an Ethernet adapter, 2 for an Ethernet wireless adapter. Other
+    /// values are reserved.
+    pub media_type: u8,
+}
+
+impl AdapterInfoMediaType {
+    pub const GUID: Guid = guid!("8484472f-71ec-411a-b39c-62cd94d9916e");
+}
+
+/// Coherent Device Attribute Table (CDAT) information block of
+/// [`AdapterInformationProtocol`], for CXL and similar devices.
+///
+/// Named `EFI_ADAPTER_INFO_CDAT_TYPE_TYPE` in the spec. See UEFI 2.11 section
+/// 11.12.6.
+#[derive(Debug)]
+#[repr(C)]
+pub struct AdapterInfoCdatType {
+    /// Size of `cdat` in bytes.
+    pub cdat_size: usize,
+    /// CDAT structures.
+    pub cdat: [u8; 0],
+}
+
+impl AdapterInfoCdatType {
+    pub const GUID: Guid = guid!("77af24d1-b6f0-42b9-83f5-8fe6e83eb6f0");
+}
+
+// Compile-time ABI checks.
+const _: () = {
+    assert!(size_of::<AdapterInfoMediaState>() == size_of::<usize>());
+    assert!(size_of::<AdapterInfoNetworkBoot>() == 8);
+    assert!(size_of::<AdapterInfoSanMacAddress>() == 32);
+    assert!(size_of::<AdapterInfoUndiIpv6Support>() == 1);
+    assert!(size_of::<AdapterInfoMediaType>() == 1);
+    assert!(size_of::<AdapterInfoCdatType>() == size_of::<usize>());
+};

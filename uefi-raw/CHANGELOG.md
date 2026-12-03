@@ -112,6 +112,7 @@
 - `Dhcp6Protocol`.
 - `Udp6Protocol`.
 - `Dns4Protocol`.
+- `Dns6Protocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

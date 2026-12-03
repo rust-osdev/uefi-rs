@@ -255,11 +255,8 @@ const _: () = {
     assert!(size_of::<CapsuleResultVariableFmp>() == 20);
 };
 
-/// Capsule result data for JSON capsules
+/// Capsule result data for [`JsonCapsuleHeader::GUID`]
 /// (`EFI_CAPSULE_RESULT_VARIABLE_JSON`).
-///
-/// Follows a [`CapsuleResultVariableHeader`] whose `capsule_guid` is
-/// `EFI_JSON_CAPSULE_ID_GUID`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(C)]
 pub struct CapsuleResultVariableJson {
@@ -279,3 +276,64 @@ pub struct CapsuleResultVariableJson {
 }
 
 const _: () = assert!(size_of::<CapsuleResultVariableJson>() == 12);
+
+/// Header of a JSON capsule body, after the [`CapsuleHeader`]
+/// (`EFI_JSON_CAPSULE_HEADER`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C, packed)]
+pub struct JsonCapsuleHeader {
+    /// Structure version, currently 1.
+    pub version: u32,
+
+    /// Identifier of this capsule.
+    pub capsule_id: u32,
+
+    /// Length in bytes of [`payload`].
+    ///
+    /// [`payload`]: Self::payload
+    pub payload_length: u32,
+
+    /// Start of the JSON payload.
+    pub payload: [u8; 0],
+}
+
+impl JsonCapsuleHeader {
+    /// GUID of the JSON capsule type (`EFI_JSON_CAPSULE_ID_GUID`).
+    pub const GUID: Guid = guid!("67d6f4cd-d6b8-4573-bf4a-de5e252d61ae");
+}
+
+/// Item of a [`JsonCapsuleConfigData`] (`EFI_JSON_CONFIG_DATA_ITEM`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C, packed)]
+pub struct JsonConfigDataItem {
+    /// Length in bytes of [`config_data`].
+    ///
+    /// [`config_data`]: Self::config_data
+    pub config_data_length: u32,
+
+    /// Start of the JSON configuration data.
+    pub config_data: [u8; 0],
+}
+
+/// JSON configuration data of the system (`EFI_JSON_CAPSULE_CONFIG_DATA`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C, packed)]
+pub struct JsonCapsuleConfigData {
+    /// Structure version, currently 1.
+    pub version: u32,
+
+    /// Total length in bytes of this structure, including all items.
+    pub total_length: u32,
+
+    /// Start of the variable-length items, packed back to back.
+    pub config_data_list: [JsonConfigDataItem; 0],
+}
+
+const _: () = {
+    assert!(size_of::<JsonCapsuleHeader>() == 12);
+    assert!(size_of::<JsonConfigDataItem>() == 4);
+    assert!(size_of::<JsonCapsuleConfigData>() == 8);
+    assert!(align_of::<JsonCapsuleHeader>() == 1);
+    assert!(align_of::<JsonConfigDataItem>() == 1);
+    assert!(align_of::<JsonCapsuleConfigData>() == 1);
+};

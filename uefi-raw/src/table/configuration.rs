@@ -85,4 +85,26 @@ impl ConfigurationTable {
     ///
     /// [`MemoryRangeCapsuleResult`]: crate::capsule::MemoryRangeCapsuleResult
     pub const MEMORY_RANGE_CAPSULE_GUID: Guid = guid!("0de9f0ec-88b6-428f-977a-258f1d0e5e72");
+
+    /// Entry pointing to the [`JsonCapsuleConfigData`] at a virtual address.
+    ///
+    /// [`JsonCapsuleConfigData`]: crate::capsule::JsonCapsuleConfigData
+    pub const JSON_CONFIG_DATA_GUID: Guid = guid!("87367f87-1119-41ce-aaec-8be0111f558a");
+
+    /// Entry pointing to the received JSON capsules at a physical address.
+    ///
+    /// For one capsule, it points to its [`CapsuleHeader`] and
+    /// [`JsonCapsuleHeader`]. For more, it points to a `usize` count followed
+    /// by that many capsule pointers.
+    ///
+    /// [`CapsuleHeader`]: crate::capsule::CapsuleHeader
+    /// [`JsonCapsuleHeader`]: crate::capsule::JsonCapsuleHeader
+    pub const JSON_CAPSULE_DATA_GUID: Guid = guid!("35e7a725-8dd2-4cac-8011-33cda8109056");
+
+    /// Entry pointing to a JSON capsule result at a virtual address: a
+    /// [`CapsuleResultVariableHeader`] and a [`CapsuleResultVariableJson`].
+    ///
+    /// [`CapsuleResultVariableHeader`]: crate::capsule::CapsuleResultVariableHeader
+    /// [`CapsuleResultVariableJson`]: crate::capsule::CapsuleResultVariableJson
+    pub const JSON_CAPSULE_RESULT_GUID: Guid = guid!("dbc461c3-b3de-422a-b9b4-9886fd49a1e5");
 }

@@ -60,6 +60,7 @@
 - `DecompressProtocol`.
 - `RegularExpressionProtocol`.
 - `BootManagerPolicyProtocol`.
+- `ScanCode`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

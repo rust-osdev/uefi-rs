@@ -58,8 +58,72 @@ impl AbsolutePointerProtocol {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[repr(C)]
 pub struct InputKey {
+    /// See [`ScanCode`].
     pub scan_code: u16,
     pub unicode_char: Char16,
+}
+
+newtype_enum! {
+    /// A keyboard scan code for [`InputKey::scan_code`] (UEFI 2.11, Appendix
+    /// B.1).
+    ///
+    /// Codes `0x8000` to `0xFFFF` are reserved for OEM use. Therefore, this C
+    /// enum is _not_ safe to model as a Rust enum (where the compiler must know
+    /// about all variants at compile time).
+    pub enum ScanCode: u16 => {
+        /// Null scan code, indicates that the Unicode character should be used.
+        NULL = 0x0000,
+        /// Move cursor up 1 row.
+        UP = 0x0001,
+        /// Move cursor down 1 row.
+        DOWN = 0x0002,
+        /// Move cursor right 1 column.
+        RIGHT = 0x0003,
+        /// Move cursor left 1 column.
+        LEFT = 0x0004,
+        HOME = 0x0005,
+        END = 0x0006,
+        INSERT = 0x0007,
+        DELETE = 0x0008,
+        PAGE_UP = 0x0009,
+        PAGE_DOWN = 0x000A,
+        FUNCTION_1 = 0x000B,
+        FUNCTION_2 = 0x000C,
+        FUNCTION_3 = 0x000D,
+        FUNCTION_4 = 0x000E,
+        FUNCTION_5 = 0x000F,
+        FUNCTION_6 = 0x0010,
+        FUNCTION_7 = 0x0011,
+        FUNCTION_8 = 0x0012,
+        FUNCTION_9 = 0x0013,
+        FUNCTION_10 = 0x0014,
+        FUNCTION_11 = 0x0015,
+        FUNCTION_12 = 0x0016,
+        ESCAPE = 0x0017,
+        PAUSE = 0x0048,
+        FUNCTION_13 = 0x0068,
+        FUNCTION_14 = 0x0069,
+        FUNCTION_15 = 0x006A,
+        FUNCTION_16 = 0x006B,
+        FUNCTION_17 = 0x006C,
+        FUNCTION_18 = 0x006D,
+        FUNCTION_19 = 0x006E,
+        FUNCTION_20 = 0x006F,
+        FUNCTION_21 = 0x0070,
+        FUNCTION_22 = 0x0071,
+        FUNCTION_23 = 0x0072,
+        FUNCTION_24 = 0x0073,
+        MUTE = 0x007F,
+        VOLUME_UP = 0x0080,
+        VOLUME_DOWN = 0x0081,
+        BRIGHTNESS_UP = 0x0100,
+        BRIGHTNESS_DOWN = 0x0101,
+        SUSPEND = 0x0102,
+        HIBERNATE = 0x0103,
+        TOGGLE_DISPLAY = 0x0104,
+        RECOVERY = 0x0105,
+        EJECT = 0x0106,
+    }
 }
 
 #[derive(Debug)]

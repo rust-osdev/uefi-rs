@@ -10,6 +10,7 @@
 - `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.
 - `EdidOverrideProtocol`.
+- `LastAttemptStatus`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.
@@ -55,6 +56,8 @@
   `{EdidDiscoveredProtocol, EdidActiveProtocol}::edid`,
   `Ip4ModeData::{group_table, route_table, icmp_type_list}`, and
   `Dhcp4ModeData::reply_packet`.
+- **Breaking**: `FirmwareImageDescriptor::last_attempt_status` is now a
+  `LastAttemptStatus` instead of a `u32`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

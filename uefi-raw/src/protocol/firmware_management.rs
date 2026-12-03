@@ -4,6 +4,7 @@
 
 use crate::{Char16, Guid, Status, guid, newtype_enum};
 use core::ffi::c_void;
+use core::ops::RangeInclusive;
 
 bitflags::bitflags! {
     #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -120,6 +121,41 @@ bitflags::bitflags! {
     }
 }
 
+newtype_enum! {
+    /// Result of the last firmware update attempt (`LAST_ATTEMPT_STATUS_*`).
+    ///
+    /// Shared with the EFI System Resource Table (ESRT).
+    #[derive(Default)]
+    pub enum LastAttemptStatus: u32 => {
+        /// The update succeeded, or no update was attempted yet.
+        SUCCESS = 0x0000_0000,
+        /// The update failed for an unspecified reason.
+        ERROR_UNSUCCESSFUL = 0x0000_0001,
+        /// Insufficient resources.
+        ERROR_INSUFFICIENT_RESOURCES = 0x0000_0002,
+        /// Incorrect version.
+        ERROR_INCORRECT_VERSION = 0x0000_0003,
+        /// Invalid image format.
+        ERROR_INVALID_FORMAT = 0x0000_0004,
+        /// Authentication error.
+        ERROR_AUTH_ERROR = 0x0000_0005,
+        /// AC power not connected.
+        ERROR_PWR_EVT_AC = 0x0000_0006,
+        /// Insufficient battery charge.
+        ERROR_PWR_EVT_BATT = 0x0000_0007,
+        /// Dependencies of the update are not satisfied.
+        ERROR_UNSATISFIED_DEPENDENCIES = 0x0000_0008,
+    }
+}
+
+impl LastAttemptStatus {
+    /// Range of unsuccessful status values reserved for vendor usage.
+    ///
+    /// EDK2 ends this range at `0x3fff` instead, expecting the spec to be
+    /// corrected.
+    pub const ERROR_UNSUCCESSFUL_VENDOR_RANGE: RangeInclusive<u32> = 0x1000..=0x4000;
+}
+
 /// EFI_FIRMWARE_IMAGE_DESCRIPTOR
 #[derive(Debug)]
 #[repr(C)]
@@ -136,7 +172,7 @@ pub struct FirmwareImageDescriptor {
     pub compatibilities: ImageCompatibilities,
     pub lowest_supported_image_version: u32,
     pub last_attempt_version: u32,
-    pub last_attempt_status: u32,
+    pub last_attempt_status: LastAttemptStatus,
     pub hardware_instance: u64,
     pub dependencies: *const FirmwareImageDep,
 }

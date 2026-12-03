@@ -283,8 +283,8 @@ newtype_enum! {
         HEALTHY                = 0,
         /// The controller needs a [`DriverHealthProtocol::repair`] call.
         REPAIR_REQUIRED        = 1,
-        /// The controller requires configuration changes by the user, for
-        /// example through the HII form of the returned HII handle.
+        /// The user must change the configuration, for example in the HII
+        /// form of the returned `form_hii_handle`.
         CONFIGURATION_REQUIRED = 2,
         /// The controller failed and cannot be repaired.
         FAILED                 = 3,

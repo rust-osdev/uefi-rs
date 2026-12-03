@@ -79,6 +79,8 @@
 - `HiiImageDecoderProtocol`.
 - `HiiFontGlyphGeneratorProtocol`.
 - `ConfigKeywordHandlerError`.
+- HII formset class GUIDs on `FormBrowser2Protocol` and
+  `IfrFormMapMethod::STANDARD_FORM_GUID`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -56,6 +56,7 @@
   `AdapterInfoUndiIpv6Support`, `AdapterInfoMediaType`, and
   `AdapterInfoCdatType`.
 - `DebugSupportProtocol`.
+- `DebugPortProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

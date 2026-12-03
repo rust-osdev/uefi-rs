@@ -824,3 +824,34 @@ pub struct SystemContextLoongArch64 {
     pub badi: u64,
 }
 const _: () = assert!(size_of::<SystemContextLoongArch64>() == 328);
+
+/// Byte stream connection to a remote debug host, used in interrupt context.
+///
+/// See UEFI 2.11 section 18.3.
+#[derive(Debug)]
+#[repr(C)]
+pub struct DebugPortProtocol {
+    pub reset: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+
+    pub write: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        timeout: u32,
+        buffer_size: *mut usize,
+        buffer: *const c_void,
+    ) -> Status,
+
+    pub read: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        timeout: u32,
+        buffer_size: *mut usize,
+        buffer: *mut c_void,
+    ) -> Status,
+
+    pub poll: unsafe extern "efiapi" fn(this: *const Self) -> Status,
+}
+
+impl DebugPortProtocol {
+    /// Protocol GUID, also used for the debugport device path node and the
+    /// `DEBUGPORT` variable.
+    pub const GUID: Guid = guid!("eba4e8d2-3858-41ec-a281-2647ba9660d0");
+}

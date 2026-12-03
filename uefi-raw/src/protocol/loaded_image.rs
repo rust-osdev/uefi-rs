@@ -3,7 +3,7 @@
 use crate::protocol::device_path::DevicePathProtocol;
 use crate::table::boot::MemoryType;
 use crate::table::system::SystemTable;
-use crate::{Guid, Handle, Status, guid};
+use crate::{Boolean, Guid, Handle, Status, guid};
 use core::ffi::c_void;
 
 #[derive(Clone, Copy, Debug)]
@@ -42,4 +42,25 @@ impl LoadedImageProtocol {
     /// Its interface is the [`DevicePathProtocol`] passed to `LoadImage()`, or
     /// null if the image was loaded from a buffer.
     pub const DEVICE_PATH_GUID: Guid = guid!("bc62157e-3e33-4fec-9920-2d3b36d750df");
+}
+
+/// Lists images whose loading was deferred for security reasons
+/// (`EFI_DEFERRED_IMAGE_LOAD_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct DeferredImageLoadProtocol {
+    /// Gets the deferred image at `image_index`. The caller must not free the
+    /// device path, and may free the image only after `LoadImage()` succeeded.
+    pub get_image_info: unsafe extern "efiapi" fn(
+        this: *const Self,
+        image_index: usize,
+        image_device_path: *mut *const DevicePathProtocol,
+        image: *mut *const c_void,
+        image_size: *mut usize,
+        boot_option: *mut Boolean,
+    ) -> Status,
+}
+
+impl DeferredImageLoadProtocol {
+    pub const GUID: Guid = guid!("15853d7c-3ddf-43e0-a1cb-ebf85b8f872c");
 }

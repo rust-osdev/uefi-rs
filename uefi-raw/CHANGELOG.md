@@ -42,6 +42,7 @@
 - `Pkcs7VerifyProtocol`.
 - `FirmwareImageAuthentication`.
 - `LoadedImageProtocol::{REVISION, DEVICE_PATH_GUID}`.
+- `DeferredImageLoadProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

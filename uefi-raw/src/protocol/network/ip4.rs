@@ -1,6 +1,63 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::{Boolean, Ipv4Address};
+//! IPv4 Protocol (UEFI 2.11 section 28.3).
+
+use crate::protocol::network::managed_network::ManagedNetworkConfigData;
+use crate::protocol::network::snp::NetworkMode;
+use crate::time::Time;
+use crate::{Boolean, Event, Guid, Ipv4Address, Status, guid};
+use core::ffi::c_void;
+use core::fmt::{self, Debug, Formatter};
+
+#[derive(Debug)]
+#[repr(C)]
+pub struct Ip4Protocol {
+    pub get_mode_data: unsafe extern "efiapi" fn(
+        this: *const Self,
+        ip4_mode_data: *mut Ip4ModeData,
+        mnp_config_data: *mut ManagedNetworkConfigData,
+        snp_mode_data: *mut NetworkMode,
+    ) -> Status,
+
+    /// Sets the operational parameters, or resets the instance if
+    /// `ip_config_data` is null.
+    pub configure:
+        unsafe extern "efiapi" fn(this: *mut Self, ip_config_data: *const Ip4ConfigData) -> Status,
+
+    /// Joins or leaves a multicast group. Leaves all groups if `join_flag`
+    /// is false and `group_address` is null.
+    pub groups: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        join_flag: Boolean,
+        group_address: *const Ipv4Address,
+    ) -> Status,
+
+    pub routes: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        delete_route: Boolean,
+        subnet_address: *const Ipv4Address,
+        subnet_mask: *const Ipv4Address,
+        gateway_address: *const Ipv4Address,
+    ) -> Status,
+
+    pub transmit:
+        unsafe extern "efiapi" fn(this: *mut Self, token: *mut Ip4CompletionToken) -> Status,
+
+    pub receive:
+        unsafe extern "efiapi" fn(this: *mut Self, token: *mut Ip4CompletionToken) -> Status,
+
+    /// Aborts a pending transmit or receive request, or all of them if
+    /// `token` is null.
+    pub cancel:
+        unsafe extern "efiapi" fn(this: *mut Self, token: *mut Ip4CompletionToken) -> Status,
+
+    pub poll: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+}
+
+impl Ip4Protocol {
+    pub const GUID: Guid = guid!("41d94cd2-35b6-455a-8258-d4e51334aadd");
+    pub const SERVICE_BINDING_GUID: Guid = guid!("c51711e7-b4bf-404a-bfb8-0a048ef1ffe4");
+}
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(C)]
@@ -14,8 +71,7 @@ pub struct Ip4RouteTable {
 #[derive(Debug)]
 #[repr(C)]
 pub struct Ip4ModeData {
-    // TODO Ipv4Protocol not yet in uefi-raw
-    /// Set to [`Boolean::TRUE`] after an associated `Ipv4Protocol` instance
+    /// Set to [`Boolean::TRUE`] after an associated [`Ip4Protocol`] instance
     /// has been successfully configured.
     pub is_started: Boolean,
     /// The maximum packet size, in bytes, of the packet which the
@@ -23,8 +79,7 @@ pub struct Ip4ModeData {
     pub max_packet_size: u32,
     /// Current configuration settings.
     pub config_data: Ip4ConfigData,
-    // TODO Ipv4Protocol not yet in uefi-raw
-    /// Set to [`Boolean::TRUE`] when an associated `Ipv4Protocol` instance
+    /// Set to [`Boolean::TRUE`] when an associated [`Ip4Protocol`] instance
     /// has a station address and subnet mask.
     pub is_configured: Boolean,
     /// Number of joined multicast groups.
@@ -88,3 +143,111 @@ pub struct Ip4ConfigData {
     /// means that outgoing packets are never dropped.
     pub transmit_timeout: u32,
 }
+
+/// Token for [`Ip4Protocol::transmit`] and [`Ip4Protocol::receive`].
+#[derive(Debug)]
+#[repr(C)]
+pub struct Ip4CompletionToken {
+    pub event: Event,
+    pub status: Status,
+    pub packet: Ip4Packet,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub union Ip4Packet {
+    /// Filled in by the driver for receive operations.
+    pub rx_data: *mut Ip4ReceiveData,
+    /// Filled in by the caller for transmit operations.
+    pub tx_data: *const Ip4TransmitData,
+}
+
+impl Debug for Ip4Packet {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        // This is a union type, so we can't access the internal data.
+        f.debug_struct("Ip4Packet").finish_non_exhaustive()
+    }
+}
+
+/// A received packet. It is owned by the driver and must not be accessed
+/// after `recycle_signal` was signaled.
+#[derive(Debug)]
+#[repr(C)]
+pub struct Ip4ReceiveData {
+    pub time_stamp: Time,
+    /// Signal this event to return the packet to the driver.
+    pub recycle_signal: Event,
+    pub header_length: u32,
+    /// Header of the first fragment. Null in raw data mode.
+    pub header: *mut Ip4Header,
+    pub options_length: u32,
+    /// Options of the first fragment. May be null.
+    pub options: *mut c_void,
+    /// Sum of the lengths of all fragments.
+    pub data_length: u32,
+    pub fragment_count: u32,
+    /// Flexible array member with `fragment_count` entries.
+    pub fragment_table: [Ip4FragmentData; 0],
+}
+
+/// A packet to transmit.
+#[derive(Debug)]
+#[repr(C)]
+pub struct Ip4TransmitData {
+    pub destination_address: Ipv4Address,
+    /// Per-packet overrides, or null.
+    pub override_data: *const Ip4OverrideData,
+    pub options_length: u32,
+    pub options_buffer: *const c_void,
+    /// Sum of the lengths of all fragments.
+    pub total_data_length: u32,
+    pub fragment_count: u32,
+    /// Flexible array member with `fragment_count` entries.
+    pub fragment_table: [Ip4FragmentData; 0],
+}
+
+/// Per-packet overrides for [`Ip4Protocol::transmit`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(C)]
+pub struct Ip4OverrideData {
+    pub source_address: Ipv4Address,
+    /// Overrides the routing table, unless it is `0.0.0.0`.
+    pub gateway_address: Ipv4Address,
+    pub protocol: u8,
+    pub type_of_service: u8,
+    pub time_to_live: u8,
+    pub do_not_fragment: Boolean,
+}
+
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct Ip4FragmentData {
+    pub fragment_length: u32,
+    pub fragment_buffer: *mut c_void,
+}
+
+/// IPv4 packet header. Multi-byte fields are in network byte order.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(C, packed)]
+pub struct Ip4Header {
+    /// Header length in 32-bit words (bits 0..4) and version (bits 4..8).
+    pub header_length_and_version: u8,
+    pub type_of_service: u8,
+    pub total_length: u16,
+    pub identification: u16,
+    pub fragmentation: u16,
+    pub time_to_live: u8,
+    pub protocol: u8,
+    pub checksum: u16,
+    pub source_address: Ipv4Address,
+    pub destination_address: Ipv4Address,
+}
+
+const _: () = {
+    assert!(size_of::<Ip4ConfigData>() == 28);
+    assert!(align_of::<Ip4ConfigData>() == 4);
+    assert!(size_of::<Ip4OverrideData>() == 12);
+    // `EFI_IP4_HEADER` is declared inside `#pragma pack(1)`.
+    assert!(size_of::<Ip4Header>() == 20);
+    assert!(align_of::<Ip4Header>() == 1);
+};

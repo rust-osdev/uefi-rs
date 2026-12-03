@@ -102,6 +102,7 @@
 - `SimpleNetworkProtocol::REVISION`, `NetworkMode::MAX_MCAST_FILTER_COUNT`, and
   `Ip4Config2InterfaceInfo::NAME_SIZE`.
 - `ManagedNetworkProtocol`.
+- `Ip4Protocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

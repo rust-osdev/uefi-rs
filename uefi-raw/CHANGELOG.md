@@ -40,6 +40,7 @@
 - `ImageExecutionInfoTable`, `ImageExecutionInfo`, and
   `ImageExecutionAction`.
 - `Pkcs7VerifyProtocol`.
+- `FirmwareImageAuthentication`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -2,8 +2,10 @@
 
 //! Firmware update and reporting
 
+use crate::secure_boot::WinCertificateUefiGuid;
 use crate::{Char16, Guid, Status, guid, newtype_enum};
 use core::ffi::c_void;
+use core::mem::offset_of;
 use core::ops::RangeInclusive;
 
 bitflags::bitflags! {
@@ -244,3 +246,21 @@ pub struct FirmwareManagementProtocol {
 impl FirmwareManagementProtocol {
     pub const GUID: Guid = guid!("86c77a67-0b97-4633-a187-49104d0685c7");
 }
+
+/// Signature header of a firmware image (`EFI_FIRMWARE_IMAGE_AUTHENTICATION`).
+///
+/// Used with [`ImageAttributes::AUTHENTICATION_REQUIRED`]. The image follows
+/// `auth_info`, whose `hdr.length` includes the certificate data.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct FirmwareImageAuthentication {
+    /// Monotonic count, signed together with the image.
+    pub monotonic_count: u64,
+    /// Signature of the image and the monotonic count.
+    pub auth_info: WinCertificateUefiGuid,
+}
+
+const _: () = {
+    assert!(size_of::<FirmwareImageAuthentication>() == 32);
+    assert!(offset_of!(FirmwareImageAuthentication, auth_info) == 8);
+};

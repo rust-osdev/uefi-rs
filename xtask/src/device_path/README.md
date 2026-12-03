@@ -59,7 +59,9 @@ to alter the code generation, with the following optional properties:
 Any items in a module that are not node structs will be passed through
 unmodified to the generated output file. An item can be annotated with a
 `#[build]` attribute to put it in the corresponding build module,
-otherwise it will go in the corresponding packed module.
+otherwise it will go in the corresponding packed module. Structs, macro
+invocations, and impl blocks that only contain constants also go into
+the `uefi-raw` module.
 
 ## Design notes
 

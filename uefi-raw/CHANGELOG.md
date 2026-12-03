@@ -92,6 +92,7 @@
 - `EraseBlockProtocol`.
 - `BlockIoCryptoProtocol`.
 - `TapeIoProtocol` and `TapeHeader`.
+- `SdMmcPassThruProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -132,6 +132,7 @@
 - `Mtftp4Protocol`.
 - `Mtftp6Protocol`.
 - `HttpConnectRequestData`.
+- `TlsProtocol` and its session data types.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

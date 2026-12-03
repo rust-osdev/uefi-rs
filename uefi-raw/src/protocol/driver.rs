@@ -261,3 +261,20 @@ impl ConfigureClpParameterBlk {
     /// (`EFI_PLATFORM_TO_DRIVER_CONFIGURATION_CLP_GUID`).
     pub const GUID: Guid = guid!("345ecc0e-0cb6-4b75-bb57-1b129c47333e");
 }
+
+/// Reports the latest UEFI specification version that a driver conforms to.
+///
+/// Required for drivers on PCI and other plug-in cards. See UEFI 2.11 section
+/// 11.8.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct DriverSupportedEfiVersionProtocol {
+    /// Size of the entire structure in bytes.
+    pub length: u32,
+    /// Version in the format of `EFI_SPECIFICATION_VERSION`.
+    pub firmware_version: u32,
+}
+
+impl DriverSupportedEfiVersionProtocol {
+    pub const GUID: Guid = guid!("5c198761-16a8-4e69-972c-89d67954f81d");
+}

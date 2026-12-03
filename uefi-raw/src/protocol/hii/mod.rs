@@ -2,6 +2,7 @@
 
 //! HII Protocols
 
+pub mod animation;
 pub mod config;
 pub mod database;
 pub mod font;

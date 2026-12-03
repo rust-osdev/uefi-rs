@@ -72,6 +72,7 @@
 - `HiiStringPackageHdr` and the string blocks of the string package.
 - `HiiImagePackageHdr` and the image blocks and palette records of the image
   package.
+- `protocol::hii::animation` with the animation package data types.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

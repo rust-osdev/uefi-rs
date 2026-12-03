@@ -2,6 +2,7 @@
 
 pub mod arp;
 pub mod dhcp4;
+pub mod dhcp6;
 pub mod http;
 pub mod ip4;
 pub mod ip4_config2;

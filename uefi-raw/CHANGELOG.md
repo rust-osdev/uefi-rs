@@ -125,6 +125,7 @@
 - `VlanConfigProtocol`.
 - `NetworkInterfaceIdentifierProtocol`.
 - `Udp4Protocol`.
+- `Dhcp6Protocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

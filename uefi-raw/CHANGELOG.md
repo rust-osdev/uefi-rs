@@ -2,6 +2,8 @@
 
 ## Added
 
+- Standard UEFI and PI event group GUID constants under `table::boot::event_group`.
+- Standard configuration table GUID constants on `table::configuration::ConfigurationTable`.
 - `PartitionInfoProtocol` and MBR/GPT partition record types under `protocol::disk`.
 - `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.

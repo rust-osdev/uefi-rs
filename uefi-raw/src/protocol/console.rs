@@ -38,8 +38,7 @@ pub struct AbsolutePointerState {
     pub current_x: u64,
     pub current_y: u64,
     pub current_z: u64,
-    /// See [`AbsolutePointerStateActiveButtons`].
-    pub active_buttons: u32,
+    pub active_buttons: AbsolutePointerStateActiveButtons,
 }
 
 bitflags! {

@@ -142,6 +142,7 @@
 - `IScsiInitiatorNameProtocol`.
 - `RestProtocol`.
 - `RestExProtocol` and related types.
+- `RestJsonStructureProtocol` and related types.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

@@ -5,8 +5,10 @@
 //! See UEFI 2.11 section 29.7.
 
 use crate::protocol::network::http::{HttpConfigData, HttpMessage};
+use crate::protocol::shell::ListEntry;
 use crate::time::Time;
-use crate::{Event, Guid, Status, guid, newtype_enum};
+use crate::{Char8, Event, Guid, Status, guid, newtype_enum};
+use core::ffi::c_void;
 use core::fmt::{self, Debug, Formatter};
 
 /// REST protocol, used to send and receive resources from a RESTful
@@ -190,6 +192,101 @@ pub struct RestExToken {
     pub response_message: *mut HttpMessage,
 }
 
+/// REST JSON structure protocol, the central registry of converters
+/// between REST JSON resources and C structures.
+///
+/// Converters register themselves with [`Self::register`]. Consumers call
+/// the other functions, which the protocol dispatches to the matching
+/// converter.
+#[derive(Debug)]
+#[repr(C)]
+pub struct RestJsonStructureProtocol {
+    pub register: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        json_structure_supported: *const RestJsonStructureSupported,
+        to_structure: RestJsonStructureToStructureFn,
+        to_json: RestJsonStructureToJsonFn,
+        destroy_structure: RestJsonStructureDestroyStructureFn,
+    ) -> Status,
+    pub to_structure: RestJsonStructureToStructureFn,
+    pub to_json: RestJsonStructureToJsonFn,
+    /// Named `DestoryStructure` in the spec and EDK2, which is a typo.
+    pub destroy_structure: RestJsonStructureDestroyStructureFn,
+}
+
+impl RestJsonStructureProtocol {
+    pub const GUID: Guid = guid!("a9a048f6-48a0-4714-b7da-a9ad87d4dac9");
+}
+
+/// Converts a REST JSON resource into a structure.
+///
+/// A null `json_rsrc_identifier` means that the resource type is unknown.
+/// The caller must release `json_structure` with
+/// [`RestJsonStructureProtocol::destroy_structure`].
+pub type RestJsonStructureToStructureFn = unsafe extern "efiapi" fn(
+    this: *const RestJsonStructureProtocol,
+    json_rsrc_identifier: *const RestJsonResourceTypeIdentifier,
+    resource_json_text: *const Char8,
+    json_structure: *mut *mut RestJsonStructureHeader,
+) -> Status;
+
+/// Converts a structure into a REST JSON resource. The caller must free
+/// `resource_json_text`.
+pub type RestJsonStructureToJsonFn = unsafe extern "efiapi" fn(
+    this: *const RestJsonStructureProtocol,
+    json_structure_header: *const RestJsonStructureHeader,
+    resource_json_text: *mut *mut Char8,
+) -> Status;
+
+/// Destroys a structure returned by [`RestJsonStructureToStructureFn`].
+pub type RestJsonStructureDestroyStructureFn = unsafe extern "efiapi" fn(
+    this: *const RestJsonStructureProtocol,
+    json_structure_header: *mut RestJsonStructureHeader,
+) -> Status;
+
+/// Name and version of a REST JSON resource type.
+///
+/// Only `resource_type_name` is mandatory. The versions are null if the
+/// resource is not versioned.
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct RestJsonResourceTypeNamespace {
+    pub resource_type_name: *const Char8,
+    pub major_version: *const Char8,
+    pub minor_version: *const Char8,
+    pub errata_version: *const Char8,
+}
+
+/// Identifier of a REST JSON resource type.
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct RestJsonResourceTypeIdentifier {
+    pub namespace: RestJsonResourceTypeNamespace,
+    /// Data type name, or null if the resource has no data type.
+    pub datatype: *const Char8,
+}
+
+/// List entry of REST JSON resource types that a converter supports.
+///
+/// The spec declares the first field as a pointer to the next entry, but
+/// EDK2 declares it as a `LIST_ENTRY`, which is two pointers. The EDK2
+/// layout is used here, as it is the one that implementations use.
+#[derive(Debug)]
+#[repr(C)]
+pub struct RestJsonStructureSupported {
+    pub next: ListEntry,
+    pub json_resource_type: RestJsonResourceTypeIdentifier,
+}
+
+/// Header of a structure converted from a REST JSON resource.
+#[derive(Debug)]
+#[repr(C)]
+pub struct RestJsonStructureHeader {
+    pub json_rsrc_identifier: RestJsonResourceTypeIdentifier,
+    /// Converter-specific structure.
+    pub json_structure_pointer: *mut c_void,
+}
+
 const _: () = {
     use core::mem::offset_of;
 
@@ -203,4 +300,6 @@ const _: () = {
     );
     assert!(size_of::<RestExServiceInfoV1_0>() == 40 + 2 * size_of::<usize>());
     assert!(size_of::<RestExServiceInfo>() == size_of::<RestExServiceInfoV1_0>());
+
+    assert!(offset_of!(RestJsonStructureSupported, json_resource_type) == 2 * size_of::<usize>());
 };

@@ -70,6 +70,7 @@
 - `DebugSupportProtocol`.
 - `DebugPortProtocol`.
 - `DecompressProtocol`.
+- `RegularExpressionProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

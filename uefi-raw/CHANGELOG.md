@@ -67,6 +67,7 @@
   `AdapterInfoNetworkBoot`, `AdapterInfoSanMacAddress`,
   `AdapterInfoUndiIpv6Support`, `AdapterInfoMediaType`, and
   `AdapterInfoCdatType`.
+- `DebugSupportProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

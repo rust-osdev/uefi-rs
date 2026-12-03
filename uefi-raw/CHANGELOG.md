@@ -120,6 +120,7 @@
   `Ip4ConfigData` and `Ip4IcmpType`.
 - `Ip4Protocol`.
 - `Ip6Protocol`.
+- `Ip6ConfigProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

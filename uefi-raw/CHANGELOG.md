@@ -23,6 +23,9 @@
   the driver.
 - **Breaking**: The `buffer` parameter of `SimpleNetworkProtocol::transmit` is
   now `*mut c_void`, as the driver fills in the media header.
+- **Breaking**: The `this` parameter of `Dhcp4Protocol::build` and
+  `Dhcp4Protocol::parse` is now `*const`, as neither function changes the
+  driver state.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

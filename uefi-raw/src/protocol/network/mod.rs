@@ -16,4 +16,5 @@ pub mod tcp4;
 pub mod tcp6;
 pub mod tls;
 pub mod udp4;
+pub mod udp6;
 pub mod vlan_config;

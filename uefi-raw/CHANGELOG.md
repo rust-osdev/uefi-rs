@@ -64,6 +64,7 @@
 - `SimpleTextOutputForegroundColor` and `SimpleTextOutputBackgroundColor`.
 - `SimpleTextOutputDrawingChar`.
 - `AbsolutePointerStateActiveButtons`.
+- `SerialIoProtocol_1_1::TERMINAL_DEVICE_TYPE_GUID`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

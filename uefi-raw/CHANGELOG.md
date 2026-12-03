@@ -24,6 +24,8 @@
 - `ImageEntryPointFn`.
 - `Status::{NETWORK_UNREACHABLE, HOST_UNREACHABLE, PROTOCOL_UNREACHABLE,
   PORT_UNREACHABLE, CONNECTION_FIN, CONNECTION_RESET, CONNECTION_REFUSED}`.
+- `RtPropertiesTable`, `RtSupported`, and
+  `ConfigurationTable::RT_PROPERTIES_GUID`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

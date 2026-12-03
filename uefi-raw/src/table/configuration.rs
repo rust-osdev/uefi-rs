@@ -63,4 +63,10 @@ impl ConfigurationTable {
 
     /// UEFI Properties Table GUID.
     pub const PROPERTIES_TABLE_GUID: Guid = guid!("880aaca3-4adc-4a04-9079-b747340825e5");
+
+    /// Entry pointing to the [`RtPropertiesTable`]
+    /// (`EFI_RT_PROPERTIES_TABLE_GUID`).
+    ///
+    /// [`RtPropertiesTable`]: crate::table::rt_properties::RtPropertiesTable
+    pub const RT_PROPERTIES_GUID: Guid = guid!("eb66918a-7eef-402a-842e-931d21c38ae9");
 }

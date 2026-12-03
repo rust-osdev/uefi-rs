@@ -25,7 +25,7 @@ pub struct Tcp4Protocol {
     /// also be used to retrieve the operational setting of underlying
     /// drivers such as IPv4, MNP, or SNP.
     pub get_mode_data: unsafe extern "efiapi" fn(
-        this: *mut Self,
+        this: *const Self,
         connection_state: *mut Tcp4ConnectionState,
         config_data: *mut Tcp4ConfigData,
         ip4_mode_data: *mut Ip4ModeData,

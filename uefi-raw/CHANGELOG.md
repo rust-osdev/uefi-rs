@@ -135,6 +135,9 @@
 - `TlsProtocol` and its session data types.
 - `HttpUtilitiesProtocol`.
 - `HttpBootCallbackProtocol`.
+- `PxeBaseCodeProtocol::{REVISION, BOOT_LAYER_MASK, BOOT_LAYER_INITIAL}`,
+  `PxeBaseCodeMode::{MAX_ARP_ENTRIES, MAX_ROUTE_ENTRIES, DEFAULT_TTL,
+  DEFAULT_TOS}`, and `PxeBaseCodeIpFilter::MAX_IPCNT`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

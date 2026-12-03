@@ -231,5 +231,9 @@ newtype_enum! {
 
         /// Used to access EFI signature database variables.
         IMAGE_SECURITY_DATABASE = guid!("d719b2cb-3d3a-4596-a3bc-dad00e67656f"),
+
+        /// Used to access the device signature database variable (`devdb`),
+        /// which authorizes devices with SPDM device authentication.
+        DEVICE_SECURITY_DATABASE = guid!("b9c2b4f4-bf5f-462d-8adf-c5c70ac35dad"),
     }
 }

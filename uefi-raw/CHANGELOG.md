@@ -140,6 +140,7 @@
 - `Tcg2FinalEventsTable` and `ConfigurationTable::TCG2_FINAL_EVENTS_GUID`.
 - `CcMeasurementProtocol`.
 - `CcFinalEventsTable` and `ConfigurationTable::CC_FINAL_EVENTS_GUID`.
+- `UsbFunctionIoProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

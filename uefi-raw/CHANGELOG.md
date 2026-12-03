@@ -18,6 +18,8 @@
 - `RuntimeServices::OPTIONAL_PTR`.
 - `VariableVendor::HARDWARE_ERROR_VARIABLE`.
 - `OsIndications`.
+- `boot_manager` module with `LoadOption`, `LoadOptionAttributes`, and
+  `BootOptionSupport`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

@@ -34,6 +34,7 @@
 
 mod enums;
 
+pub mod boot_manager;
 pub mod capsule;
 pub mod firmware_storage;
 pub mod protocol;

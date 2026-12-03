@@ -102,6 +102,7 @@
 - `device_path::messaging::Sas` and `device_path::messaging::Vendor::SAS`.
 - `SimpleFileSystemProtocol::REVISION`.
 - `ScsiIoTargetStatus::ACA_ACTIVE` and `ScsiIoTargetStatus::TASK_ABORTED`.
+- `NvmExpressFusedOperation`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

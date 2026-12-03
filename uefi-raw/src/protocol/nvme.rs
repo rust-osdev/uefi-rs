@@ -78,6 +78,22 @@ pub struct NvmExpressCommand {
 }
 
 newtype_enum! {
+    /// Value of the `FusedOperation` field, which occupies bits `8..=9` of
+    /// [`NvmExpressCommand::cdw0`].
+    ///
+    /// Shift the value left by 8 bits before combining it with `cdw0`, as the
+    /// low byte of `cdw0` holds the opcode.
+    pub enum NvmExpressFusedOperation: u8 => {
+        /// Normal (non-fused) operation (`NORMAL_CMD`).
+        NORMAL = 0,
+        /// First command of a fused operation (`FUSED_FIRST_CMD`).
+        FUSED_FIRST = 1,
+        /// Second command of a fused operation (`FUSED_SECOND_CMD`).
+        FUSED_SECOND = 2,
+    }
+}
+
+newtype_enum! {
     /// Type of queues an NVMe command can be placed into
     /// (Which queue a command should be placed into depends on the command)
     #[derive(Default)]

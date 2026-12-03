@@ -35,6 +35,10 @@ pub struct Time {
 
     /// Offset in minutes from UTC. Valid range: `-1440..=1440`, or
     /// [`Time::UNSPECIFIED_TIMEZONE`].
+    ///
+    /// The sign is inverted compared to ISO 8601: the spec defines
+    /// `Localtime = UTC - TimeZone`, so positive values are west of UTC. For
+    /// example, Pacific Standard Time (UTC-08:00) is `480`.
     pub time_zone: i16,
 
     /// Daylight savings time information.
@@ -93,7 +97,8 @@ impl Display for Time {
         if self.time_zone == Self::UNSPECIFIED_TIMEZONE {
             write!(f, " (local)")?;
         } else {
-            let sign = if self.time_zone < 0 { '-' } else { '+' };
+            // Localtime = UTC - TimeZone, so positive values are west of UTC.
+            let sign = if self.time_zone > 0 { '-' } else { '+' };
             let offset_in_hours = self.time_zone.unsigned_abs() as f32 / 60.0;
             let integer_part = offset_in_hours as i16;
             // We can't use "offset_in_hours.fract()" because it is part of `std`.
@@ -164,13 +169,14 @@ mod tests {
         };
         assert_eq!(time.to_string(), "2023-05-18 11:29:57.123456789 (local)");
 
-        time.time_zone = 120;
-        assert_eq!(time.to_string(), "2023-05-18 11:29:57.123456789UTC+2");
+        // Localtime = UTC - TimeZone, so positive values are west of UTC.
+        time.time_zone = 480;
+        assert_eq!(time.to_string(), "2023-05-18 11:29:57.123456789UTC-8");
 
         time.time_zone = 150;
-        assert_eq!(time.to_string(), "2023-05-18 11:29:57.123456789UTC+2.5");
+        assert_eq!(time.to_string(), "2023-05-18 11:29:57.123456789UTC-2.5");
 
         time.time_zone = -330;
-        assert_eq!(time.to_string(), "2023-05-18 11:29:57.123456789UTC-5.5");
+        assert_eq!(time.to_string(), "2023-05-18 11:29:57.123456789UTC+5.5");
     }
 }

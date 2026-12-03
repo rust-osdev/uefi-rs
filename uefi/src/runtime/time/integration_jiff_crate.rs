@@ -60,7 +60,8 @@ impl TryFrom<Time> for Zoned {
         }
 
         let datetime = DateTime::try_from(value)?;
-        let seconds = value.0.time_zone as i32 * 60 /* seconds per minute */;
+        // Localtime = UTC - TimeZone, so the UTC offset has the inverted sign.
+        let seconds = -(value.0.time_zone as i32) * 60 /* seconds per minute */;
         let offset = Offset::from_seconds(seconds)
             .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e)))?;
         let timezone = TimeZone::fixed(offset);
@@ -115,8 +116,9 @@ impl TryFrom<Zoned> for Time {
                 .map_err(|_e| TimeConversionError(ConversionErrorInner::InvalidComponent))?,
             nanosecond: u32::try_from(value.subsec_nanosecond())
                 .map_err(|_e| TimeConversionError(ConversionErrorInner::InvalidComponent))?,
+            // Localtime = UTC - TimeZone, so TimeZone has the inverted sign.
             time_zone: Some(
-                i16::try_from(value.offset().seconds() / 60 /* seconds per minute */)
+                i16::try_from(-value.offset().seconds() / 60 /* seconds per minute */)
                     .map_err(|_e| TimeConversionError(ConversionErrorInner::InvalidComponent))?,
             ),
             daylight: Default::default(),
@@ -163,7 +165,7 @@ mod tests {
     // jiff-specific edge case: offset minute precision
     #[test]
     fn half_hour_timezone_roundtrip() {
-        let t = test_helpers::sample_time(90); // +01:30
+        let t = test_helpers::sample_time(90); // UTC-01:30
 
         let z: Zoned = t.try_into().unwrap();
         let back: Time = z.try_into().unwrap();
@@ -173,11 +175,27 @@ mod tests {
 
     #[test]
     fn negative_half_hour_timezone_roundtrip() {
-        let t = test_helpers::sample_time(-330); // -05:30
+        let t = test_helpers::sample_time(-330); // UTC+05:30
 
         let z: Zoned = t.try_into().unwrap();
         let back: Time = z.try_into().unwrap();
 
         assert_eq!(back.0.time_zone, -330);
+    }
+
+    /// 480 is Pacific Standard Time (UTC-08:00), as the spec defines
+    /// `Localtime = UTC - TimeZone`.
+    #[test]
+    fn timezone_sign_to_offset() {
+        let z: Zoned = test_helpers::sample_time(480).try_into().unwrap();
+        assert_eq!(z.offset().seconds(), -480 * 60);
+    }
+
+    #[test]
+    fn timezone_sign_from_offset() {
+        let tz = TimeZone::fixed(Offset::from_hours(-8).unwrap());
+        let z = jiff::Timestamp::UNIX_EPOCH.to_zoned(tz);
+        let t: Time = z.try_into().unwrap();
+        assert_eq!(t.0.time_zone, 480);
     }
 }

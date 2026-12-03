@@ -10,18 +10,17 @@ use crate::{Boolean, Event, Guid, IpAddress, MacAddress, Status, guid, newtype_e
 #[repr(C)]
 pub struct SimpleNetworkProtocol {
     pub revision: u64,
-    pub start: unsafe extern "efiapi" fn(this: *const Self) -> Status,
-    pub stop: unsafe extern "efiapi" fn(this: *const Self) -> Status,
+    pub start: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+    pub stop: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
     pub initialize: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         extra_receive_buffer_size: usize,
         extra_transmit_buffer_size: usize,
     ) -> Status,
-    pub reset:
-        unsafe extern "efiapi" fn(this: *const Self, extended_verification: Boolean) -> Status,
-    pub shutdown: unsafe extern "efiapi" fn(this: *const Self) -> Status,
+    pub reset: unsafe extern "efiapi" fn(this: *mut Self, extended_verification: Boolean) -> Status,
+    pub shutdown: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
     pub receive_filters: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         enable: ReceiveFlags,
         disable: ReceiveFlags,
         reset_multicast_filter: Boolean,
@@ -29,12 +28,12 @@ pub struct SimpleNetworkProtocol {
         multicast_filter: *const MacAddress,
     ) -> Status,
     pub station_address: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         reset: Boolean,
         new: *const MacAddress,
     ) -> Status,
     pub statistics: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         reset: Boolean,
         statistics_size: *mut usize,
         statistics_table: *mut NetworkStatistics,
@@ -46,28 +45,28 @@ pub struct SimpleNetworkProtocol {
         mac: *mut MacAddress,
     ) -> Status,
     pub non_volatile_data: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         read: Boolean,
         offset: usize,
         buffer_size: usize,
         buffer: *mut ffi::c_void,
     ) -> Status,
     pub get_status: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         interrupt_status: *mut InterruptStatus,
         transmit_buffer: *mut *mut ffi::c_void,
     ) -> Status,
     pub transmit: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         header_size: usize,
         buffer_size: usize,
-        buffer: *const ffi::c_void,
+        buffer: *mut ffi::c_void,
         source_address: *const MacAddress,
         dest_address: *const MacAddress,
         protocol: *const u16,
     ) -> Status,
     pub receive: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         header_size: *mut usize,
         buffer_size: *mut usize,
         buffer: *mut ffi::c_void,

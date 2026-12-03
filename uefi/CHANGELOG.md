@@ -9,7 +9,8 @@
 - `CString16::pop`.
 - `proto::console::gop::EdidActive`.
 - `proto::console::gop::EdidOverride`, `EdidOverrideAttributes`, and
-`EdidOVerrideData`.
+  `EdidOverrideData`.
+- `proto::console::text::ScanCode::PAUSE`.
 
 ## Changed
 
@@ -20,6 +21,11 @@
   `revision()` and `partition_type()` methods instead of public fields).
 - Improve the debug format of `CStr8`, `CStr16`, and `CString16`.
 - Preserve the leading separator in `fs::Path::parent`.
+
+## Fixed
+- The conversions between `runtime::Time` and the `jiff` and `time` types
+  inverted the time zone. The spec defines `Localtime = UTC - TimeZone`, so a
+  UEFI time zone of `480` is the offset UTC-08:00.
 
 ## Removed
 

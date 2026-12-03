@@ -9,7 +9,7 @@
 - `PartitionInfoProtocol` and MBR/GPT partition record types under `protocol::disk`.
 - `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.
-- `EdidOverrideProtocolol`.
+- `EdidOverrideProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.
@@ -18,6 +18,15 @@
 - **Breaking**: `udp_read()`'s `header_size` parameter is now mutable. The spec
   declares it as in but EDK2 may shrink if the payload is too small to fill in a
   whole header.
+- **Breaking**: All functions of `SimpleNetworkProtocol` except
+  `multicast_ip_to_mac` take `this` as `*mut Self`, as they change the state of
+  the driver.
+- **Breaking**: The `buffer` parameter of `SimpleNetworkProtocol::transmit` is
+  now `*mut c_void`, as the driver fills in the media header.
+
+## Fixed
+- `Time`'s `Display` implementation printed the time zone with the wrong sign.
+  The spec defines `Localtime = UTC - TimeZone`, so `480` is UTC-8, not UTC+8.
 
 ## Removed
 

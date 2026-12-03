@@ -68,6 +68,9 @@ pub struct TimeParams {
 
     /// Offset in minutes from UTC in the range `-1440..=1440`, or
     /// local time if `None`.
+    ///
+    /// The sign is inverted compared to ISO 8601: positive values are west of
+    /// UTC. For example, Pacific Standard Time (UTC-08:00) is `480`.
     pub time_zone: Option<i16>,
 
     /// Daylight savings time information.
@@ -241,6 +244,9 @@ impl Time {
     }
 
     /// Query the time offset in minutes from UTC, or None if using local time.
+    ///
+    /// The sign is inverted compared to ISO 8601: positive values are west of
+    /// UTC. For example, Pacific Standard Time (UTC-08:00) is `480`.
     #[must_use]
     pub const fn time_zone(&self) -> Option<i16> {
         if self.0.time_zone == Self::UNSPECIFIED_TIMEZONE {

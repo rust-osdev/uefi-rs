@@ -3,12 +3,72 @@
 //! Bindings for HII Font protocols and data types
 
 use super::image::ImageOutput;
-use super::{HiiHandle, StringId};
+use super::{HiiHandle, HiiPackageHeader, StringId};
 use crate::protocol::console::GraphicsOutputBltPixel;
 use crate::{Char8, Char16, Guid, Status, guid};
 use core::ffi;
 
 pub type FontHandle = *mut ffi::c_void;
+
+bitflags::bitflags! {
+    /// Attributes of a [`NarrowGlyph`] or [`WideGlyph`] (`EFI_GLYPH_*`).
+    #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+    #[repr(transparent)]
+    pub struct GlyphAttributes: u8 {
+        /// The glyph is drawn over the previous character cell.
+        const NON_SPACING = 0x01;
+        /// The glyph is two character cells wide.
+        const WIDE = 0x02;
+    }
+}
+
+/// `EFI_NARROW_GLYPH`: an 8x19 glyph of the simplified font package.
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct NarrowGlyph {
+    pub unicode_weight: Char16,
+    pub attributes: GlyphAttributes,
+    pub glyph_col1: [u8; Self::HEIGHT],
+}
+
+impl NarrowGlyph {
+    /// Height of a glyph in pixels (`EFI_GLYPH_HEIGHT`).
+    pub const HEIGHT: usize = 19;
+    /// Width of a narrow glyph in pixels (`EFI_GLYPH_WIDTH`).
+    pub const WIDTH: usize = 8;
+}
+
+/// `EFI_WIDE_GLYPH`: a 16x19 glyph of the simplified font package.
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct WideGlyph {
+    pub unicode_weight: Char16,
+    pub attributes: GlyphAttributes,
+    pub glyph_col1: [u8; NarrowGlyph::HEIGHT],
+    pub glyph_col2: [u8; NarrowGlyph::HEIGHT],
+    pub pad: [u8; 3],
+}
+
+/// `EFI_HII_SIMPLE_FONT_PACKAGE_HDR`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiSimpleFontPackageHdr {
+    pub header: HiiPackageHeader,
+    pub number_of_narrow_glyphs: u16,
+    pub number_of_wide_glyphs: u16,
+    /// The narrow glyphs, followed by `number_of_wide_glyphs` [`WideGlyph`]s.
+    pub narrow_glyphs: [NarrowGlyph; 0],
+}
+
+// Compile-time ABI check.
+const _: () = {
+    assert!(size_of::<NarrowGlyph>() == 22);
+    assert!(align_of::<NarrowGlyph>() == 1);
+    assert!(size_of::<WideGlyph>() == 44);
+    assert!(align_of::<WideGlyph>() == 1);
+    assert!(size_of::<HiiSimpleFontPackageHdr>() == 8);
+    assert!(align_of::<HiiSimpleFontPackageHdr>() == 1);
+};
 
 /// `EFI_HII_GLYPH_INFO`
 #[derive(Debug, Clone, Copy)]

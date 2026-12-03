@@ -3,10 +3,13 @@
 ## Added
 - `proto::console::text::ScanCode` implements `Default`, which is
   `ScanCode::NULL`.
+- `proto::console::pointer::AbsolutePointerStateActiveButtons`.
 
 ## Changed
 - `proto::console::text::ScanCode` is a re-export of
   `uefi_raw::protocol::console::ScanCode`, so both crates share one type.
+- **Breaking**: `proto::console::pointer::AbsolutePointerState::active_buttons`
+  is now an `AbsolutePointerStateActiveButtons` instead of a `u32`.
 
 ## Removed
 

@@ -74,6 +74,8 @@
   `OpenProtocolAttributes` instead of `u32`.
 - **Breaking**: `InputKey::scan_code` is now a `ScanCode` instead of a `u16`.
   `ScanCode` implements `Default`, which is `ScanCode::NULL`.
+- **Breaking**: `AbsolutePointerState::active_buttons` is now an
+  `AbsolutePointerStateActiveButtons` instead of a `u32`.
 
 ## Removed
 

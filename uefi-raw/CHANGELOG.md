@@ -77,6 +77,7 @@
 - `table::boot::event_group::HII_SET_KEYBOARD_LAYOUT`.
 - `HiiPackageListProtocol`.
 - `HiiImageDecoderProtocol`.
+- `HiiFontGlyphGeneratorProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -135,6 +135,8 @@
   `ConfigKeywordHandlerProtocol::{set_data, get_data}` is now a
   `*mut ConfigKeywordHandlerError` instead of a `*mut u32`.
 - **Breaking**: `IfrSpan::flags` is now an `IfrSpanFlags` instead of a `u8`.
+- **Breaking**: Moved `SERVICE_BINDING_GUID` from `TlsConfigurationProtocol` to
+  `TlsProtocol`, where the spec defines it.
 
 ## Removed
 

@@ -11,6 +11,7 @@
 - `EdidActiveProtocol`.
 - `EdidOverrideProtocol`.
 - `LastAttemptStatus`.
+- `Revision::EFI_2_110`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

@@ -31,6 +31,7 @@ use core::fmt;
 /// assert_eq!(Revision::EFI_2_30.to_string(), "2.3");
 /// assert_eq!(Revision::EFI_2_31.to_string(), "2.3.1");
 /// assert_eq!(Revision::EFI_2_100.to_string(), "2.10");
+/// assert_eq!(Revision::EFI_2_110.to_string(), "2.11");
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
@@ -54,6 +55,7 @@ impl Revision {
     pub const EFI_2_80: Self = Self::new(2, 80);
     pub const EFI_2_90: Self = Self::new(2, 90);
     pub const EFI_2_100: Self = Self::new(2, 100);
+    pub const EFI_2_110: Self = Self::new(2, 110);
 }
 
 impl Revision {

@@ -118,6 +118,24 @@ impl Default for HttpRequestData {
     }
 }
 
+/// Request data that [`HttpRequestOrResponse::request`] points to for
+/// [`HttpMethod::CONNECT`].
+#[derive(Debug)]
+#[repr(C)]
+pub struct HttpConnectRequestData {
+    pub base: HttpRequestData,
+    pub proxy_url: *const Char16,
+}
+
+impl Default for HttpConnectRequestData {
+    fn default() -> Self {
+        Self {
+            base: HttpRequestData::default(),
+            proxy_url: ptr::null(),
+        }
+    }
+}
+
 newtype_enum! {
     #[derive(Default)]
     pub enum HttpMethod: i32 => {

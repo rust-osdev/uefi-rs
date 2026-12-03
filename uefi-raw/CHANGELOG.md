@@ -115,6 +115,7 @@
 - `Dns6Protocol`.
 - `Mtftp4Protocol`.
 - `Mtftp6Protocol`.
+- `HttpConnectRequestData`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

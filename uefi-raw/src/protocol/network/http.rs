@@ -118,6 +118,26 @@ impl Default for HttpRequestData {
     }
 }
 
+/// Request data for [`HttpMethod::CONNECT`].
+///
+/// If the method is `CONNECT`, the HTTP driver casts the
+/// [`HttpRequestOrResponse::request`] pointer to this type.
+#[derive(Debug)]
+#[repr(C)]
+pub struct HttpConnectRequestData {
+    pub base: HttpRequestData,
+    pub proxy_url: *const Char16,
+}
+
+impl Default for HttpConnectRequestData {
+    fn default() -> Self {
+        Self {
+            base: HttpRequestData::default(),
+            proxy_url: ptr::null(),
+        }
+    }
+}
+
 newtype_enum! {
     #[derive(Default)]
     pub enum HttpMethod: i32 => {

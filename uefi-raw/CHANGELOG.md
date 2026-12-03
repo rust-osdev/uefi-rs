@@ -131,6 +131,7 @@
 - `Dns6Protocol`.
 - `Mtftp4Protocol`.
 - `Mtftp6Protocol`.
+- `HttpConnectRequestData`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

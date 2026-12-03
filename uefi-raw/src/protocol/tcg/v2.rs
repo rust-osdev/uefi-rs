@@ -15,7 +15,6 @@
 use super::EventType;
 use crate::{Boolean, Guid, PhysicalAddress, Status, guid};
 use bitflags::bitflags;
-use core::ffi::c_void;
 
 /// Version information.
 #[repr(C)]
@@ -187,7 +186,7 @@ pub struct Tcg2Protocol {
         flags: Tcg2HashLogExtendEventFlags,
         data_to_hash: PhysicalAddress,
         data_to_hash_len: u64,
-        event: *const c_void,
+        event: *const Tcg2Event,
     ) -> Status,
 
     pub submit_command: unsafe extern "efiapi" fn(

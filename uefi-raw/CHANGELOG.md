@@ -219,6 +219,8 @@
 - **Breaking**: `IfrSpan::flags` is now an `IfrSpanFlags` instead of a `u8`.
 - **Breaking**: Moved `SERVICE_BINDING_GUID` from `TlsConfigurationProtocol` to
   `TlsProtocol`, where the spec defines it.
+- **Breaking**: The `event` parameter of `Tcg2Protocol::hash_log_extend_event`
+  is now a `*const Tcg2Event` instead of a `*const c_void`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

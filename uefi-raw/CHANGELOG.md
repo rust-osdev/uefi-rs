@@ -59,6 +59,7 @@
 - `DebugPortProtocol`.
 - `DecompressProtocol`.
 - `RegularExpressionProtocol`.
+- `BootManagerPolicyProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

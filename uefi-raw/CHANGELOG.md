@@ -124,6 +124,7 @@
   DEFAULT_TOS}`, and `PxeBaseCodeIpFilter::MAX_IPCNT`.
 - `PxeBaseCodeCallbackProtocol`.
 - `IScsiInitiatorNameProtocol`.
+- `RestProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

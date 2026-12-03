@@ -95,6 +95,7 @@
 - `SdMmcPassThruProtocol`.
 - `RamDiskProtocol`.
 - `UfsDeviceConfigProtocol`.
+- `NvdimmLabelProtocol` and the Label Storage Area types.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

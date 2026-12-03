@@ -116,6 +116,7 @@ use core::ops::Deref;
 use core::{error, ptr};
 use ptr_meta::Pointee;
 use uefi_raw::protocol::device_path::DevicePathProtocol;
+use uefi_raw::protocol::loaded_image::LoadedImageProtocol;
 #[cfg(feature = "alloc")]
 use {
     crate::boot::{self, OpenProtocolAttributes, OpenProtocolParams, ScopedProtocol, SearchType},
@@ -910,7 +911,7 @@ pub enum NodeConversionError {
 /// [`load_image`]: crate::boot::load_image
 /// [`Protocol`]: uefi::proto::Protocol
 #[repr(transparent)]
-#[unsafe_protocol("bc62157e-3e33-4fec-9920-2d3b36d750df")]
+#[unsafe_protocol(LoadedImageProtocol::DEVICE_PATH_GUID)]
 #[derive(Debug, Pointee)]
 pub struct LoadedImageDevicePath(DevicePath);
 

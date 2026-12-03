@@ -31,6 +31,8 @@
   the spec.
 - **Breaking**: `Tcp4Protocol::get_mode_data` takes `this` as `*const Self`, as
   it only reads state.
+- **Breaking**: `ExtScsiPassThruMode::attributes` is now of the new type
+  `ExtScsiPassThruAttributes` instead of `u32`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

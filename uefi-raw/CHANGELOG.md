@@ -93,6 +93,8 @@
 - `ConfigKeywordHandlerError`.
 - HII formset class GUIDs on `FormBrowser2Protocol` and
   `IfrFormMapMethod::STANDARD_FORM_GUID`.
+- `IfrSpanFlags` and the `IfrDefaultStore::DEFAULT_CLASS_*` default store
+  identifiers.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

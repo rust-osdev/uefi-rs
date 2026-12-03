@@ -371,6 +371,19 @@ pub struct IfrDefaultStore {
     pub default_id: DefaultId,
 }
 
+/// Default store identifiers (`EFI_HII_DEFAULT_CLASS_*`).
+impl IfrDefaultStore {
+    pub const DEFAULT_CLASS_STANDARD: DefaultId = 0x0000;
+    pub const DEFAULT_CLASS_MANUFACTURING: DefaultId = 0x0001;
+    pub const DEFAULT_CLASS_SAFE: DefaultId = 0x0002;
+    pub const DEFAULT_CLASS_PLATFORM_BEGIN: DefaultId = 0x4000;
+    pub const DEFAULT_CLASS_PLATFORM_END: DefaultId = 0x7fff;
+    pub const DEFAULT_CLASS_HARDWARE_BEGIN: DefaultId = 0x8000;
+    pub const DEFAULT_CLASS_HARDWARE_END: DefaultId = 0xbfff;
+    pub const DEFAULT_CLASS_FIRMWARE_BEGIN: DefaultId = 0xc000;
+    pub const DEFAULT_CLASS_FIRMWARE_END: DefaultId = 0xffff;
+}
+
 /// `EFI_IFR_DISABLE_IF`
 #[derive(Debug, Clone, Copy)]
 #[repr(C, packed)]
@@ -1022,7 +1035,16 @@ pub struct IfrShiftRight {
 #[repr(C, packed)]
 pub struct IfrSpan {
     pub header: IfrOpHeader,
+    /// See [`IfrSpanFlags`].
     pub flags: u8,
+}
+
+newtype_enum! {
+    /// Values of [`IfrSpan::flags`] (`EFI_IFR_FLAGS_FIRST_*`).
+    pub enum IfrSpanFlags: u8 => {
+        FIRST_MATCHING = 0x00,
+        FIRST_NON_MATCHING = 0x01,
+    }
 }
 
 bitflags! {

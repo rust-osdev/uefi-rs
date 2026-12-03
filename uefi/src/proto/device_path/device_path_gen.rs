@@ -2763,6 +2763,8 @@ pub mod messaging {
         pub const VT_UTF8: Guid = guid!("ad15a0d6-8bec-4acf-a073-d01de77e2d88");
         /// UART flow control GUID.
         pub const UART_FLOW_CONTROL: Guid = guid!("37499a9d-542f-4c89-a026-35da142094e4");
+        /// Serial Attached SCSI (SAS) GUID.
+        pub const SAS: Guid = guid!("d487ddb4-008b-11d9-afdc-001083ffca4d");
     }
 
     newtype_enum! { # [doc = " iSCSI network protocol."] pub enum IscsiProtocol : u16 => { # [doc = " TCP."] TCP = 0x0000 , }

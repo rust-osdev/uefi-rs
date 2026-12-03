@@ -63,6 +63,7 @@
 - `ScanCode`.
 - `SimpleTextOutputForegroundColor` and `SimpleTextOutputBackgroundColor`.
 - `SimpleTextOutputDrawingChar`.
+- `AbsolutePointerStateActiveButtons`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

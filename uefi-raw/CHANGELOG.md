@@ -116,6 +116,8 @@
 - `SimpleNetworkProtocol::REVISION`, `NetworkMode::MAX_MCAST_FILTER_COUNT`, and
   `Ip4Config2InterfaceInfo::NAME_SIZE`.
 - `ManagedNetworkProtocol`.
+- `Clone`, `Copy`, `Default`, `PartialEq`, `Eq`, and `Hash` derives for
+  `Ip4ConfigData` and `Ip4IcmpType`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

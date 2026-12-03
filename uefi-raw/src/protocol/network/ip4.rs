@@ -42,7 +42,7 @@ pub struct Ip4ModeData {
 }
 
 /// Defined in [UEFI Specification, Section 28.3.5](https://uefi.org/specs/UEFI/2.11/28_Network_Protocols_TCP_IP_and_Configuration.html#efi-ip4-protocol-getmodedata)
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[repr(C)]
 pub struct Ip4IcmpType {
     /// ICMP message type.
@@ -51,7 +51,7 @@ pub struct Ip4IcmpType {
     pub code: u8,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[repr(C)]
 pub struct Ip4ConfigData {
     /// Default protocol to be used.

@@ -75,4 +75,13 @@ impl ConfigurationTable {
     ///
     /// [`ConformanceProfilesTable`]: crate::table::conformance_profiles::ConformanceProfilesTable
     pub const CONFORMANCE_PROFILES_GUID: Guid = guid!("36122546-f7e7-4c8f-bd9b-eb8525b50c0b");
+
+    /// Entry pointing to the Devicetree in Flattened Devicetree Blob (DTB)
+    /// format (`EFI_DTB_TABLE_GUID`).
+    ///
+    /// The DTB is located in memory of type [`MemoryType::ACPI_RECLAIM`], and
+    /// its address is physical.
+    ///
+    /// [`MemoryType::ACPI_RECLAIM`]: crate::table::boot::MemoryType::ACPI_RECLAIM
+    pub const DTB_GUID: Guid = guid!("b1b621d5-f19c-41a5-830b-d9152c69aae0");
 }

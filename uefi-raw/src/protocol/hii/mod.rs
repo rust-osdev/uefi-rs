@@ -28,6 +28,8 @@ pub type DefaultId = u16;
 #[derive(Debug, Clone, Copy)]
 #[repr(C, packed)]
 pub struct HiiPackageHeader {
+    /// Bits 0..23 hold the package length in bytes, including this header.
+    /// Bits 24..31 hold the [`HiiPackageType`].
     pub length_and_type: u32,
     pub data: [u8; 0],
 }
@@ -37,6 +39,28 @@ const _: () = {
     assert!(size_of::<HiiPackageHeader>() == 4);
     assert!(align_of::<HiiPackageHeader>() == 1);
 };
+
+newtype_enum! {
+    /// HII package type (`EFI_HII_PACKAGE_*`), stored in the upper eight bits
+    /// of [`HiiPackageHeader::length_and_type`].
+    pub enum HiiPackageType: u8 => {
+        /// Matches all package types when searching. Not a valid package type.
+        TYPE_ALL = 0x00,
+        TYPE_GUID = 0x01,
+        FORMS = 0x02,
+        STRINGS = 0x04,
+        FONTS = 0x05,
+        IMAGES = 0x06,
+        SIMPLE_FONTS = 0x07,
+        DEVICE_PATH = 0x08,
+        KEYBOARD_LAYOUT = 0x09,
+        ANIMATIONS = 0x0A,
+        /// Marks the end of a package list.
+        END = 0xDF,
+        TYPE_SYSTEM_BEGIN = 0xE0,
+        TYPE_SYSTEM_END = 0xFF,
+    }
+}
 
 /// `EFI_HII_PACKAGE_LIST_HEADER`
 #[derive(Debug, Clone, Copy)]

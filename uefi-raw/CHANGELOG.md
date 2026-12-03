@@ -65,6 +65,7 @@
 - `SimpleTextOutputDrawingChar`.
 - `AbsolutePointerStateActiveButtons`.
 - `SerialIoProtocol_1_1::TERMINAL_DEVICE_TYPE_GUID`.
+- `HiiPackageType`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

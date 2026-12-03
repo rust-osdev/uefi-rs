@@ -76,6 +76,7 @@
 - `SimpleTextOutputForegroundColor` and `SimpleTextOutputBackgroundColor`.
 - `SimpleTextOutputDrawingChar`.
 - `AbsolutePointerStateActiveButtons`.
+- `SerialIoProtocol_1_1::TERMINAL_DEVICE_TYPE_GUID`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

@@ -140,6 +140,7 @@
   DEFAULT_TOS}`, and `PxeBaseCodeIpFilter::MAX_IPCNT`.
 - `PxeBaseCodeCallbackProtocol`.
 - `IScsiInitiatorNameProtocol`.
+- `RestProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

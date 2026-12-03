@@ -16,6 +16,7 @@ pub mod mtftp4;
 pub mod mtftp6;
 pub mod nii;
 pub mod pxe;
+pub mod rest;
 pub mod snp;
 pub mod tcp4;
 pub mod tcp6;

@@ -112,4 +112,9 @@ impl ConfigurationTable {
     ///
     /// [`Tcg2FinalEventsTable`]: crate::protocol::tcg::v2::Tcg2FinalEventsTable
     pub const TCG2_FINAL_EVENTS_GUID: Guid = guid!("1e2ed096-30e2-4254-bd89-863bbef82325");
+
+    /// Entry pointing to the [`CcFinalEventsTable`].
+    ///
+    /// [`CcFinalEventsTable`]: crate::protocol::cc_measurement::CcFinalEventsTable
+    pub const CC_FINAL_EVENTS_GUID: Guid = guid!("dd4a4648-2de7-4665-964d-21d9ef5fb446");
 }

@@ -74,4 +74,10 @@ impl ConfigurationTable {
     ///
     /// [`ConformanceProfilesTable`]: crate::table::conformance_profiles::ConformanceProfilesTable
     pub const CONFORMANCE_PROFILES_GUID: Guid = guid!("36122546-f7e7-4c8f-bd9b-eb8525b50c0b");
+
+    /// Entry pointing to a flattened devicetree blob (DTB) at a physical
+    /// address, in [`MemoryType::ACPI_RECLAIM`] memory.
+    ///
+    /// [`MemoryType::ACPI_RECLAIM`]: crate::table::boot::MemoryType::ACPI_RECLAIM
+    pub const DTB_GUID: Guid = guid!("b1b621d5-f19c-41a5-830b-d9152c69aae0");
 }

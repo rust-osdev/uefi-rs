@@ -34,6 +34,8 @@
   `CertBlockRsa2048Sha256` in the new `secure_boot` module.
 - `VariableAuthentication2`, `VariableAuthentication3`,
   `VariableAuthentication3CertId`, and `VariableAuthentication3Nonce`.
+- `SignatureList`, `SignatureData`, `SignatureType`, `CertX509Sha256`,
+  `CertX509Sha384`, `CertX509Sha512`, and `CertX509Sm3`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

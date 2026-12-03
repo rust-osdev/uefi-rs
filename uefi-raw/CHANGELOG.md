@@ -17,6 +17,10 @@
   declares it as in but EDK2 may shrink if the payload is too small to fill in a
   whole header.
 
+## Fixed
+- `Time`'s `Display` implementation printed the time zone with the wrong sign.
+  The spec defines `Localtime = UTC - TimeZone`, so `480` is UTC-8, not UTC+8.
+
 ## Removed
 
 

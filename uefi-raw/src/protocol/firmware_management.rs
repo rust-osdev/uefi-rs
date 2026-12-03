@@ -26,6 +26,9 @@ pub struct FirmwareManagementCapsuleHeader {
 }
 
 impl FirmwareManagementCapsuleHeader {
+    /// GUID of FMP capsules (`EFI_FIRMWARE_MANAGEMENT_CAPSULE_ID_GUID`).
+    pub const GUID: Guid = guid!("6dcbd5ed-e82d-4c44-bda1-7194199ad92a");
+
     pub const INIT_VERSION: u32 = 1;
 }
 

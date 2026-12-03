@@ -27,6 +27,7 @@
 - `JsonCapsuleHeader`, `JsonConfigDataItem`, `JsonCapsuleConfigData`, and
   `ConfigurationTable::{JSON_CONFIG_DATA_GUID, JSON_CAPSULE_DATA_GUID,
   JSON_CAPSULE_RESULT_GUID}`.
+- `FirmwareManagementCapsuleHeader::GUID`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

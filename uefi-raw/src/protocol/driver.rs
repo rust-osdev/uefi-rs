@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::protocol::device_path::DevicePathProtocol;
+use crate::protocol::hii::{HiiHandle, StringId};
 use crate::{Char8, Char16, Guid, Handle, Status, guid, newtype_enum};
 use core::ffi::c_void;
 
@@ -272,4 +273,69 @@ pub struct DriverFamilyOverrideProtocol {
 
 impl DriverFamilyOverrideProtocol {
     pub const GUID: Guid = guid!("b1ee129e-da36-4181-91f8-04a4923766a7");
+}
+
+newtype_enum! {
+    /// Health status of a controller, returned by
+    /// [`DriverHealthProtocol::get_health_status`].
+    pub enum DriverHealthStatus: i32 => {
+        /// The controller is healthy.
+        HEALTHY                = 0,
+        /// The controller needs a [`DriverHealthProtocol::repair`] call.
+        REPAIR_REQUIRED        = 1,
+        /// The controller requires configuration changes by the user, for
+        /// example through the HII form of the returned HII handle.
+        CONFIGURATION_REQUIRED = 2,
+        /// The controller failed and cannot be repaired.
+        FAILED                 = 3,
+        /// The controller must be disconnected and connected again.
+        RECONNECT_REQUIRED     = 4,
+        /// The platform must be rebooted.
+        REBOOT_REQUIRED        = 5,
+    }
+}
+
+/// Warning or error message of a controller, returned by
+/// [`DriverHealthProtocol::get_health_status`].
+///
+/// Lists of messages end with an entry whose `hii_handle` is null.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct DriverHealthHiiMessage {
+    /// HII handle of the string package that contains `string_id`.
+    pub hii_handle: HiiHandle,
+    pub string_id: StringId,
+    /// Numeric code of the message, or 0 if not specified.
+    pub message_code: u64,
+}
+
+/// Reports and repairs the health of the controllers of a driver.
+///
+/// See UEFI 2.11 section 11.10.
+#[derive(Debug)]
+#[repr(C)]
+pub struct DriverHealthProtocol {
+    /// Returns the health of a controller, or of all controllers of the
+    /// driver if `controller_handle` is null. The caller frees the returned
+    /// `message_list` with `FreePool()`.
+    pub get_health_status: unsafe extern "efiapi" fn(
+        this: *const Self,
+        controller_handle: Handle,
+        child_handle: Handle,
+        health_status: *mut DriverHealthStatus,
+        message_list: *mut *mut DriverHealthHiiMessage,
+        form_hii_handle: *mut HiiHandle,
+    ) -> Status,
+
+    /// Repairs a controller. `repair_notify` may receive progress updates.
+    pub repair: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        controller_handle: Handle,
+        child_handle: Handle,
+        repair_notify: Option<unsafe extern "efiapi" fn(value: usize, limit: usize) -> Status>,
+    ) -> Status,
+}
+
+impl DriverHealthProtocol {
+    pub const GUID: Guid = guid!("2a534210-9280-41d8-ae79-cada01a2b127");
 }

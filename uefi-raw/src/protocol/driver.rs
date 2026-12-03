@@ -306,7 +306,11 @@ newtype_enum! {
         /// [`DriverHealthProtocol::repair`].
         REPAIR_REQUIRED        = 1,
         /// The controller requires configuration changes by the user, for
-        /// example through the HII form of the returned HII handle.
+        /// example through the HII form of the returned HII handle. That form
+        /// is the first enabled form in the formset class
+        /// [`FormBrowser2Protocol::DRIVER_HEALTH_FORMSET_GUID`].
+        ///
+        /// [`FormBrowser2Protocol::DRIVER_HEALTH_FORMSET_GUID`]: crate::protocol::hii::form_browser::FormBrowser2Protocol::DRIVER_HEALTH_FORMSET_GUID
         CONFIGURATION_REQUIRED = 2,
         /// The controller failed and cannot be repaired.
         FAILED                 = 3,

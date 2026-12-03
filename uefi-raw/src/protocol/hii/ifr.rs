@@ -6,7 +6,7 @@ use super::{
     AnimationId, DefaultId, FormId, HiiDate, HiiRef, HiiTime, ImageId, QuestionId, StringId,
     VarstoreId,
 };
-use crate::{Boolean, Guid, newtype_enum};
+use crate::{Boolean, Guid, guid, newtype_enum};
 use bitflags::bitflags;
 use core::fmt;
 
@@ -472,6 +472,12 @@ pub struct IfrForm {
 pub struct IfrFormMapMethod {
     pub method_title: StringId,
     pub method_identifier: Guid,
+}
+
+impl IfrFormMapMethod {
+    /// Method identifier of a standards map form that is identical to a
+    /// normal [`IfrForm`] (`EFI_HII_STANDARD_FORM_GUID`).
+    pub const STANDARD_FORM_GUID: Guid = guid!("3bd2f4ec-e524-46e4-a9d8-510117425562");
 }
 
 /// `EFI_IFR_FORM_MAP`

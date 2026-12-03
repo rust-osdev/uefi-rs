@@ -68,4 +68,23 @@ pub struct FormBrowser2Protocol {
 
 impl FormBrowser2Protocol {
     pub const GUID: Guid = guid!("b9d4c360-bcfb-4f9b-9298-53c136982258");
+
+    /// Formset class GUID of forms for platform configuration
+    /// (`EFI_HII_PLATFORM_SETUP_FORMSET_GUID`).
+    pub const PLATFORM_SETUP_FORMSET_GUID: Guid = guid!("93039971-8545-4b04-b45e-32eb8326040e");
+
+    /// Formset class GUID of forms that support the Driver Health Protocol
+    /// (`EFI_HII_DRIVER_HEALTH_FORMSET_GUID`). See
+    /// [`DriverHealthStatus::CONFIGURATION_REQUIRED`].
+    ///
+    /// [`DriverHealthStatus::CONFIGURATION_REQUIRED`]: crate::protocol::driver::DriverHealthStatus::CONFIGURATION_REQUIRED
+    pub const DRIVER_HEALTH_FORMSET_GUID: Guid = guid!("f22fc20c-8cf4-45eb-8e06-ad4e50b95dd3");
+
+    /// Formset class GUID of forms that support the User Credential Protocol
+    /// (`EFI_HII_USER_CREDENTIAL_FORMSET_GUID`).
+    pub const USER_CREDENTIAL_FORMSET_GUID: Guid = guid!("337f4407-5aee-4b83-b2a7-4eadca3088cd");
+
+    /// Formset class GUID of forms for configuration in the REST architectural
+    /// style (`EFI_HII_REST_STYLE_FORMSET_GUID`).
+    pub const REST_STYLE_FORMSET_GUID: Guid = guid!("790217bd-becf-485b-9170-5ff711318b27");
 }

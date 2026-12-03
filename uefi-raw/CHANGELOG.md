@@ -54,6 +54,7 @@
 - `Pkcs7VerifyProtocol`.
 - `FirmwareImageAuthentication`.
 - `LoadedImageProtocol::{REVISION, DEVICE_PATH_GUID}`.
+- `DeferredImageLoadProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

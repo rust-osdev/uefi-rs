@@ -119,6 +119,7 @@
 - `Clone`, `Copy`, `Default`, `PartialEq`, `Eq`, and `Hash` derives for
   `Ip4ConfigData` and `Ip4IcmpType`.
 - `Ip4Protocol`.
+- `Ip6Protocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

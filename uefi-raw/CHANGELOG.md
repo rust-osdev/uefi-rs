@@ -150,6 +150,8 @@
 - `ShellStatus`.
 - `ShellProtocol::{MAJOR_VERSION, MINOR_VERSION}`.
 - `ShellDynamicCommandProtocol`.
+- `protocol::tcg::EventType::{EFI_SPDM_DEVICE_POLICY,
+  EFI_SPDM_DEVICE_AUTHORITY}`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

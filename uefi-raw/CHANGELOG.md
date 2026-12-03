@@ -33,6 +33,8 @@
   it only reads state.
 - **Breaking**: `ExtScsiPassThruMode::attributes` is now of the new type
   `ExtScsiPassThruAttributes` instead of `u32`.
+- **Breaking**: `HiiGlyphInfo` is now packed to match EDK2, which declares it
+  inside `#pragma pack(1)`. The font package embeds it at odd offsets.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

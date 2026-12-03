@@ -105,6 +105,7 @@
 - `Ip4Protocol`.
 - `Ip6Protocol`.
 - `Ip6ConfigProtocol`.
+- `ArpProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

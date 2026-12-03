@@ -35,6 +35,8 @@
   `ExtScsiPassThruAttributes` instead of `u32`.
 - **Breaking**: `HiiGlyphInfo` is now packed to match EDK2, which declares it
   inside `#pragma pack(1)`. The font package embeds it at odd offsets.
+- **Breaking**: Renamed `PortFeature::OVER_CURRENT_CHARGE` to
+  `OVER_CURRENT_CHANGE` to match `EfiUsbPortOverCurrentChange`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

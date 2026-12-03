@@ -121,6 +121,7 @@
 - `Ip4Protocol`.
 - `Ip6Protocol`.
 - `Ip6ConfigProtocol`.
+- `ArpProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

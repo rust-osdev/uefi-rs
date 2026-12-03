@@ -91,6 +91,7 @@
 - `NvmExpressFusedOperation`.
 - `EraseBlockProtocol`.
 - `BlockIoCryptoProtocol`.
+- `TapeIoProtocol` and `TapeHeader`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

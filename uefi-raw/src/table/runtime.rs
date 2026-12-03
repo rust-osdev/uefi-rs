@@ -91,6 +91,9 @@ pub struct RuntimeServices {
 impl RuntimeServices {
     /// Signature of the runtime services table's [`Header`] (`"RUNTSERV"`).
     pub const SIGNATURE: u64 = 0x5652_4553_544e_5552;
+
+    /// `convert_pointer()` flag: the pointer may be null (`EFI_OPTIONAL_PTR`).
+    pub const OPTIONAL_PTR: usize = 0x1;
 }
 
 newtype_enum! {

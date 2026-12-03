@@ -5,6 +5,7 @@
 - `BootServices::SIGNATURE` and `RuntimeServices::SIGNATURE`.
 - `LocateSearchType`.
 - `OpenProtocolAttributes`.
+- `RuntimeServices::OPTIONAL_PTR`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

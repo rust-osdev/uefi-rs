@@ -29,6 +29,7 @@
 pub mod acpi;
 pub mod ata;
 pub mod block;
+pub mod boot_manager_policy;
 pub mod console;
 pub mod debug;
 pub mod decompress;

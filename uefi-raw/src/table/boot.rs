@@ -237,6 +237,11 @@ pub struct BootServices {
     ) -> Status,
 }
 
+impl BootServices {
+    /// Signature of the boot services table's [`Header`] (`"BOOTSERV"`).
+    pub const SIGNATURE: u64 = 0x5652_4553_544f_4f42;
+}
+
 bitflags! {
     /// Flags describing the type of a UEFI event and its attributes.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]

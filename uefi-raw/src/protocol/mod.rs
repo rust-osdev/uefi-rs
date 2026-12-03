@@ -48,6 +48,7 @@ pub mod media;
 pub mod memory_protection;
 pub mod misc;
 pub mod network;
+pub mod nvdimm;
 pub mod nvme;
 pub mod pci;
 pub mod pkcs7_verify;

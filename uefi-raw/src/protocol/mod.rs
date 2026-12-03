@@ -47,6 +47,7 @@ pub mod misc;
 pub mod network;
 pub mod nvme;
 pub mod pci;
+pub mod pkcs7_verify;
 pub mod rng;
 pub mod scsi;
 pub mod security;

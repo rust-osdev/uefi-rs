@@ -51,6 +51,7 @@
 - `VariableVendor::DEVICE_SECURITY_DATABASE`.
 - `ImageExecutionInfoTable`, `ImageExecutionInfo`, and
   `ImageExecutionAction`.
+- `Pkcs7VerifyProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

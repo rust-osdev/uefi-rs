@@ -14,6 +14,7 @@
 - `ImageEntryPointFn`.
 - `Status::{NETWORK_UNREACHABLE, HOST_UNREACHABLE, PROTOCOL_UNREACHABLE,
   PORT_UNREACHABLE, CONNECTION_FIN, CONNECTION_RESET, CONNECTION_REFUSED}`.
+- `MemoryAttributesTable` and `MemoryAttributesFlags`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

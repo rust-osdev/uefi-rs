@@ -50,6 +50,7 @@
 - `DriverSupportedEfiVersionProtocol`.
 - `DriverFamilyOverrideProtocol`.
 - `DriverHealthProtocol`.
+- `AdapterInformationProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

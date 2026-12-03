@@ -339,3 +339,39 @@ pub struct DriverHealthProtocol {
 impl DriverHealthProtocol {
     pub const GUID: Guid = guid!("2a534210-9280-41d8-ae79-cada01a2b127");
 }
+
+/// Gets and sets information blocks of an adapter, such as its media state.
+///
+/// See UEFI 2.11 section 11.11, and section 11.12 for the information blocks.
+#[derive(Debug)]
+#[repr(C)]
+pub struct AdapterInformationProtocol {
+    /// Returns the information block of type `information_type`. The caller
+    /// must free it with `FreePool()`.
+    pub get_information: unsafe extern "efiapi" fn(
+        this: *const Self,
+        information_type: *const Guid,
+        information_block: *mut *mut c_void,
+        information_block_size: *mut usize,
+    ) -> Status,
+
+    /// Sets the information block of type `information_type`.
+    pub set_information: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        information_type: *const Guid,
+        information_block: *const c_void,
+        information_block_size: usize,
+    ) -> Status,
+
+    /// Returns the array of supported information type GUIDs. The caller must
+    /// free it with `FreePool()`.
+    pub get_supported_types: unsafe extern "efiapi" fn(
+        this: *const Self,
+        info_types_buffer: *mut *mut Guid,
+        info_types_buffer_count: *mut usize,
+    ) -> Status,
+}
+
+impl AdapterInformationProtocol {
+    pub const GUID: Guid = guid!("e5dd1403-d622-c24e-8488-c71b17f5e802");
+}

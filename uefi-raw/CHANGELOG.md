@@ -127,6 +127,7 @@
 - `RestProtocol`.
 - `RestExProtocol` and related types.
 - `RestJsonStructureProtocol` and related types.
+- `RngAlgorithmType::ALGORITHM_ARM_RNDR`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

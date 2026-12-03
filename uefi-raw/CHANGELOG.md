@@ -109,6 +109,7 @@
 - `VlanConfigProtocol`.
 - `NetworkInterfaceIdentifierProtocol`.
 - `Udp4Protocol`.
+- `Dhcp6Protocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -60,7 +60,7 @@ pub struct SimpleNetworkProtocol {
         this: *mut Self,
         header_size: usize,
         buffer_size: usize,
-        buffer: *const ffi::c_void,
+        buffer: *mut ffi::c_void,
         source_address: *const MacAddress,
         dest_address: *const MacAddress,
         protocol: *const u16,

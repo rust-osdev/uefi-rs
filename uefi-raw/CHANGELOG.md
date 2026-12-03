@@ -19,6 +19,8 @@
 - **Breaking**: All functions of `SimpleNetworkProtocol` except
   `multicast_ip_to_mac` take `this` as `*mut Self`, as they change the state of
   the driver.
+- **Breaking**: The `buffer` parameter of `SimpleNetworkProtocol::transmit` is
+  now `*mut c_void`, as the driver fills in the media header.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

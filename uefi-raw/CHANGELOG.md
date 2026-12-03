@@ -10,6 +10,7 @@
 - `OsIndications`.
 - `boot_manager` module with `LoadOption`, `LoadOptionAttributes`, and
   `BootOptionSupport`.
+- `boot_manager::{KeyOption, BootKeyData}`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

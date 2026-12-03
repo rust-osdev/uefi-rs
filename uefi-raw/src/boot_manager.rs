@@ -5,6 +5,7 @@
 //! See UEFI 2.11 chapter 3.
 
 use crate::Char16;
+use crate::protocol::console::InputKey;
 use bitflags::bitflags;
 
 /// Header of a load option (`EFI_LOAD_OPTION`).
@@ -71,3 +72,57 @@ bitflags! {
         const COUNT = 0x0000_0300;
     }
 }
+
+/// Hot key of a `Boot####` load option (`EFI_KEY_OPTION`).
+///
+/// The header is followed by the number of [`InputKey`]s given in
+/// [`BootKeyData::INPUT_KEY_COUNT`].
+#[derive(Debug)]
+#[repr(C, packed)]
+pub struct KeyOption {
+    /// Modifier keys and key count.
+    pub key_data: BootKeyData,
+    /// CRC-32 of the whole [`LoadOption`] that `boot_option` refers to.
+    pub boot_option_crc: u32,
+    /// Number `####` of the `Boot####` load option.
+    pub boot_option: u16,
+    /// Start of the keys.
+    pub keys: [InputKey; 0],
+}
+
+const _: () = assert!(size_of::<KeyOption>() == 10);
+
+bitflags! {
+    /// Options of a [`KeyOption`] (`EFI_BOOT_KEY_DATA`).
+    ///
+    /// A cleared modifier key flag means that the key must not be pressed.
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct BootKeyData: u32 {
+        /// Mask of the revision, must be 0.
+        const REVISION = 0x0000_00ff;
+
+        /// Shift key pressed.
+        const SHIFT_PRESSED = 0x0000_0100;
+
+        /// Control key pressed.
+        const CONTROL_PRESSED = 0x0000_0200;
+
+        /// Alt key pressed.
+        const ALT_PRESSED = 0x0000_0400;
+
+        /// Logo key pressed.
+        const LOGO_PRESSED = 0x0000_0800;
+
+        /// Menu key pressed.
+        const MENU_PRESSED = 0x0000_1000;
+
+        /// SysReq key pressed.
+        const SYS_REQ_PRESSED = 0x0000_2000;
+
+        /// Mask of the number of [`KeyOption::keys`] (0 to 3).
+        const INPUT_KEY_COUNT = 0xc000_0000;
+    }
+}
+
+const _: () = assert!(size_of::<BootKeyData>() == 4);

@@ -99,7 +99,7 @@ newtype_enum! {
         CONNECT_CHANGE = 16,
         ENABLE_CHANGE = 17,
         SUSPEND_CHANGE = 18,
-        OVER_CURRENT_CHARGE = 19,
+        OVER_CURRENT_CHANGE = 19,
         RESET_CHANGE = 20,
     }
 }

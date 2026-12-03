@@ -12,6 +12,7 @@
 - `EdidOverrideProtocol`.
 - `LastAttemptStatus`.
 - `Revision::EFI_2_110`.
+- `BootServices::SIGNATURE` and `RuntimeServices::SIGNATURE`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

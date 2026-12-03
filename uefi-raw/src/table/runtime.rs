@@ -85,6 +85,11 @@ pub struct RuntimeServices {
     ) -> Status,
 }
 
+impl RuntimeServices {
+    /// Signature of the runtime services table's [`Header`] (`"RUNTSERV"`).
+    pub const SIGNATURE: u64 = 0x5652_4553_544e_5552;
+}
+
 newtype_enum! {
     #[derive(Default)]
     /// The type of system reset.

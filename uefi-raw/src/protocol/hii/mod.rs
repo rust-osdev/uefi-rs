@@ -13,7 +13,7 @@ pub mod popup;
 pub mod string;
 
 use crate::protocol::device_path::DevicePathProtocol;
-use crate::{Char16, Guid, newtype_enum};
+use crate::{Char16, Guid, guid, newtype_enum};
 use bitflags::bitflags;
 use core::ffi;
 
@@ -80,6 +80,22 @@ const _: () = {
     assert!(size_of::<HiiPackageListHeader>() == 20);
     assert!(align_of::<HiiPackageListHeader>() == 1);
 };
+
+/// `EFI_HII_PACKAGE_LIST_PROTOCOL`: the HII package list of a loaded image.
+///
+/// `LoadImage()` installs this protocol on the image handle if the image
+/// contains a PE/COFF resource of type `HII`. In C, the protocol type is a
+/// pointer to `EFI_HII_PACKAGE_LIST_HEADER`, so the protocol interface points
+/// directly to the package list.
+#[derive(Debug)]
+#[repr(transparent)]
+pub struct HiiPackageListProtocol {
+    pub header: HiiPackageListHeader,
+}
+
+impl HiiPackageListProtocol {
+    pub const GUID: Guid = guid!("6a1ee763-d47a-43b4-aabe-ef1de2ab56fc");
+}
 
 newtype_enum! {
     /// EFI_KEY: A physical key on a keyboard.

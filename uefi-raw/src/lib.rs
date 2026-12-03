@@ -38,6 +38,7 @@ pub mod boot_manager;
 pub mod capsule;
 pub mod firmware_storage;
 pub mod protocol;
+pub mod secure_boot;
 pub mod table;
 pub mod time;
 

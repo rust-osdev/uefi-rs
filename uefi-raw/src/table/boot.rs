@@ -284,6 +284,19 @@ pub enum InterfaceType: u32 => {
     NATIVE_INTERFACE = 0,
 }}
 
+newtype_enum! {
+/// Search type of `locate_handle()` and `locate_handle_buffer()`.
+///
+/// This is `i32` to match the `search_ty` parameter of these functions.
+pub enum LocateSearchType: i32 => {
+    /// All handles, ignoring the protocol and the search key.
+    ALL_HANDLES = 0,
+    /// Next new handle for the `register_protocol_notify()` search key.
+    BY_REGISTER_NOTIFY = 1,
+    /// All handles that support the protocol.
+    BY_PROTOCOL = 2,
+}}
+
 /// Raw event notification function.
 ///
 /// The firmware passes the context of `CreateEvent()`/`CreateEventEx()`

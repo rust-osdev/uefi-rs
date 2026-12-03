@@ -27,6 +27,8 @@
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.
   The spec defines `Localtime = UTC - TimeZone`, so `480` is UTC-8, not UTC+8.
+- The documentation of `Ip4ConfigData::{receive_timeout, transmit_timeout}`
+  stated milliseconds, but the unit is microseconds.
 
 ## Removed
 

@@ -81,8 +81,10 @@ pub struct Ip4ConfigData {
     pub do_not_fragment: Boolean,
     /// Set to `TRUE` to enable raw data mode.
     pub raw_data: Boolean,
-    /// Receive timeout in milliseconds.
+    /// Receive timeout in microseconds for each assembled packet. Zero
+    /// means that assembled packets are never dropped.
     pub receive_timeout: u32,
-    /// Transmit timeout in milliseconds.
+    /// Transmit timeout in microseconds for each outgoing packet. Zero
+    /// means that outgoing packets are never dropped.
     pub transmit_timeout: u32,
 }

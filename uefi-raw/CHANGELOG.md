@@ -2,6 +2,7 @@
 
 ## Added
 
+- `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.
 - `EdidOverrideProtocolol`.
 

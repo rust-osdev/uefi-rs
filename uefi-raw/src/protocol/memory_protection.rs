@@ -14,14 +14,14 @@ pub struct MemoryAttributeProtocol {
     ) -> Status,
 
     pub set_memory_attributes: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         base_address: PhysicalAddress,
         length: u64,
         attributes: MemoryAttribute,
     ) -> Status,
 
     pub clear_memory_attributes: unsafe extern "efiapi" fn(
-        this: *const Self,
+        this: *mut Self,
         base_address: PhysicalAddress,
         length: u64,
         attributes: MemoryAttribute,

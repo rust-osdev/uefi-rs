@@ -40,6 +40,9 @@
 - **Breaking**: The `lang_id_table` parameter of
   `UsbIoProtocol::get_supported_languages` is now `*mut *const u16`, as the
   table is owned by the firmware.
+- **Breaking**: `MemoryAttributeProtocol::{set_memory_attributes,
+  clear_memory_attributes}` take `this` as `*mut Self`, as they change the
+  memory attributes.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

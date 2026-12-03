@@ -17,14 +17,14 @@ pub struct ConfigKeywordHandlerProtocol {
         this: *mut Self,
         keyword_string: *const Char16,
         progress: *mut *const Char16,
-        progress_err: *mut u32,
+        progress_err: *mut ConfigKeywordHandlerError,
     ) -> Status,
     pub get_data: unsafe extern "efiapi" fn(
         this: *const Self,
         namespace_id: *const Char16,
         keyword_string: *const Char16,
         progress: *mut *const Char16,
-        progress_err: *mut u32,
+        progress_err: *mut ConfigKeywordHandlerError,
         results: *mut *mut Char16,
     ) -> Status,
 }

@@ -93,6 +93,9 @@
   `AbsolutePointerStateActiveButtons` instead of a `u32`.
 - **Breaking**: `KeyDescriptor::affected_attribute` is now a
   `KeyDescriptorAffectedAttribute` instead of a `u16`.
+- **Breaking**: The `progress_err` parameter of
+  `ConfigKeywordHandlerProtocol::{set_data, get_data}` is now a
+  `*mut ConfigKeywordHandlerError` instead of a `*mut u32`.
 
 ## Removed
 

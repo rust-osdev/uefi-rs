@@ -80,6 +80,9 @@ pub struct SimpleNetworkProtocol {
 
 impl SimpleNetworkProtocol {
     pub const GUID: Guid = guid!("a19832b9-ac25-11d3-9a2d-0090273fc14d");
+
+    /// Revision of the protocol as described in UEFI 2.11 Section 24.1.1.
+    pub const REVISION: u64 = 0x00010000;
 }
 
 bitflags! {
@@ -373,7 +376,7 @@ pub struct NetworkMode {
     /// The current number of multicast address receive filters
     pub mcast_filter_count: u32,
     /// The array containing the addresses of the current multicast address receive filters
-    pub mcast_filter: [MacAddress; 16],
+    pub mcast_filter: [MacAddress; Self::MAX_MCAST_FILTER_COUNT],
     /// The current hardware MAC address for the network interface
     pub current_address: MacAddress,
     /// The current hardware MAC address for broadcast packets
@@ -390,6 +393,11 @@ pub struct NetworkMode {
     pub media_present_supported: Boolean,
     /// Tells if media are connected to the network interface
     pub media_present: Boolean,
+}
+
+impl NetworkMode {
+    /// Capacity of [`NetworkMode::mcast_filter`] (`MAX_MCAST_FILTER_CNT`).
+    pub const MAX_MCAST_FILTER_COUNT: usize = 16;
 }
 
 newtype_enum! {

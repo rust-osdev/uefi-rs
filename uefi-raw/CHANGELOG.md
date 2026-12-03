@@ -87,6 +87,7 @@
   `device_path::messaging::Vendor::UART_FLOW_CONTROL`.
 - `device_path::messaging::Sas` and `device_path::messaging::Vendor::SAS`.
 - `SimpleFileSystemProtocol::REVISION`.
+- `ScsiIoTargetStatus::ACA_ACTIVE` and `ScsiIoTargetStatus::TASK_ABORTED`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

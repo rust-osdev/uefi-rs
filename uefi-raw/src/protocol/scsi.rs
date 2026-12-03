@@ -62,7 +62,8 @@ newtype_enum! {
 }
 
 newtype_enum! {
-    /// Corresponds to the `EFI_SCSI_IO_STATUS_TARGET_*` defines.
+    /// Corresponds to the `EFI_SCSI_IO_STATUS_TARGET_*` and
+    /// `EFI_EXT_SCSI_STATUS_TARGET_*` defines.
     #[derive(Default)]
     pub enum ScsiIoTargetStatus: u8 => {
         GOOD = 0x00,
@@ -73,7 +74,13 @@ newtype_enum! {
         INTERMEDIATE_CONDITION_MET = 0x14,
         RESERVATION_CONFLICT = 0x18,
         COMMAND_TERMINATED = 0x22,
+        /// Named `EFI_EXT_SCSI_STATUS_TARGET_TASK_SET_FULL` for the Extended
+        /// SCSI Pass Thru protocol.
         QUEUE_FULL = 0x28,
+        /// Only defined for the Extended SCSI Pass Thru protocol.
+        ACA_ACTIVE = 0x30,
+        /// Only defined for the Extended SCSI Pass Thru protocol.
+        TASK_ABORTED = 0x40,
     }
 }
 

@@ -93,6 +93,7 @@
 - `BlockIoCryptoProtocol`.
 - `TapeIoProtocol` and `TapeHeader`.
 - `SdMmcPassThruProtocol`.
+- `RamDiskProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

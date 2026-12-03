@@ -16,6 +16,9 @@
 - **Breaking**: `udp_read()`'s `header_size` parameter is now mutable. The spec
   declares it as in but EDK2 may shrink if the payload is too small to fill in a
   whole header.
+- **Breaking**: All functions of `SimpleNetworkProtocol` except
+  `multicast_ip_to_mac` take `this` as `*mut Self`, as they change the state of
+  the driver.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

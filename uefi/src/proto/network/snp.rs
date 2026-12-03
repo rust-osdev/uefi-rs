@@ -36,13 +36,13 @@ impl SimpleNetwork {
     /// Change the state of a network from "Stopped" to "Started".
     pub fn start(&mut self) -> Result {
         // SAFETY: The memory is valid.
-        unsafe { (self.0.start)(&self.0) }.to_result()
+        unsafe { (self.0.start)(&mut self.0) }.to_result()
     }
 
     /// Change the state of a network interface from "Started" to "Stopped".
     pub fn stop(&mut self) -> Result {
         // SAFETY: The memory is valid.
-        unsafe { (self.0.stop)(&self.0) }.to_result()
+        unsafe { (self.0.stop)(&mut self.0) }.to_result()
     }
 
     /// Reset a network adapter and allocate the transmit and receive buffers
@@ -54,7 +54,7 @@ impl SimpleNetwork {
         extra_tx_buffer_size: usize,
     ) -> Result {
         // SAFETY: The memory is valid.
-        unsafe { (self.0.initialize)(&self.0, extra_rx_buffer_size, extra_tx_buffer_size) }
+        unsafe { (self.0.initialize)(&mut self.0, extra_rx_buffer_size, extra_tx_buffer_size) }
             .to_result()
     }
 
@@ -62,14 +62,14 @@ impl SimpleNetwork {
     /// provided in the previous call to `initialize`.
     pub fn reset(&mut self, extended_verification: bool) -> Result {
         // SAFETY: The memory is valid.
-        unsafe { (self.0.reset)(&self.0, Boolean::from(extended_verification)) }.to_result()
+        unsafe { (self.0.reset)(&mut self.0, Boolean::from(extended_verification)) }.to_result()
     }
 
     /// Reset a network adapter, leaving it in a state that is safe
     /// for another driver to initialize
     pub fn shutdown(&mut self) -> Result {
         // SAFETY: The memory is valid.
-        unsafe { (self.0.shutdown)(&self.0) }.to_result()
+        unsafe { (self.0.shutdown)(&mut self.0) }.to_result()
     }
 
     /// Manage the multicast receive filters of a network.
@@ -88,7 +88,7 @@ impl SimpleNetwork {
         // SAFETY: The memory is valid.
         unsafe {
             (self.0.receive_filters)(
-                &self.0,
+                &mut self.0,
                 enable,
                 disable,
                 Boolean::from(reset_mcast_filter),
@@ -104,7 +104,7 @@ impl SimpleNetwork {
         // SAFETY: The memory is valid.
         unsafe {
             (self.0.station_address)(
-                &self.0,
+                &mut self.0,
                 Boolean::from(reset),
                 new.map(ptr::from_ref).unwrap_or(ptr::null()),
             )
@@ -117,7 +117,7 @@ impl SimpleNetwork {
         // SAFETY: The memory is valid.
         unsafe {
             (self.0.statistics)(
-                &self.0,
+                ptr::from_ref(&self.0).cast_mut(),
                 Boolean::from(true),
                 ptr::null_mut(),
                 ptr::null_mut(),
@@ -133,7 +133,7 @@ impl SimpleNetwork {
         // SAFETY: The memory is valid.
         let status = unsafe {
             (self.0.statistics)(
-                &self.0,
+                ptr::from_ref(&self.0).cast_mut(),
                 Boolean::from(false),
                 &mut stats_size,
                 &mut stats_table,
@@ -164,7 +164,7 @@ impl SimpleNetwork {
         // SAFETY: The memory is valid.
         unsafe {
             (self.0.non_volatile_data)(
-                &self.0,
+                ptr::from_ref(&self.0).cast_mut(),
                 Boolean::from(true),
                 offset,
                 dst_buffer.len(),
@@ -180,7 +180,7 @@ impl SimpleNetwork {
         // SAFETY: The memory is valid.
         unsafe {
             (self.0.non_volatile_data)(
-                &self.0,
+                ptr::from_ref(&self.0).cast_mut(),
                 Boolean::from(false),
                 offset,
                 src_buffer.len(),
@@ -197,7 +197,7 @@ impl SimpleNetwork {
         let mut interrupt_status = InterruptStatus::empty();
         let status =
             // SAFETY: The memory is valid.
-            unsafe { (self.0.get_status)(&self.0, &mut interrupt_status, ptr::null_mut()) };
+            unsafe { (self.0.get_status)(&mut self.0, &mut interrupt_status, ptr::null_mut()) };
         status.to_result_with_val(|| interrupt_status)
     }
 
@@ -206,7 +206,7 @@ impl SimpleNetwork {
     pub fn get_recycled_transmit_buffer_status(&mut self) -> Result<Option<NonNull<u8>>> {
         let mut tx_buf: *mut c_void = ptr::null_mut();
         // SAFETY: The memory is valid.
-        let status = unsafe { (self.0.get_status)(&self.0, ptr::null_mut(), &mut tx_buf) };
+        let status = unsafe { (self.0.get_status)(&mut self.0, ptr::null_mut(), &mut tx_buf) };
         status.to_result_with_val(|| NonNull::new(tx_buf.cast()))
     }
 
@@ -249,7 +249,7 @@ impl SimpleNetwork {
         // SAFETY: The memory is valid.
         unsafe {
             (self.0.transmit)(
-                &self.0,
+                ptr::from_ref(&self.0).cast_mut(),
                 header_size,
                 buffer.len(),
                 buffer.as_mut_ptr().cast(),
@@ -276,7 +276,7 @@ impl SimpleNetwork {
         // SAFETY: The memory is valid.
         let status = unsafe {
             (self.0.receive)(
-                &self.0,
+                ptr::from_ref(&self.0).cast_mut(),
                 header_size.map(ptr::from_mut).unwrap_or(ptr::null_mut()),
                 &mut buffer_size,
                 buffer.as_mut_ptr().cast(),

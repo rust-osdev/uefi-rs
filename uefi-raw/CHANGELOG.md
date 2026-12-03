@@ -73,6 +73,7 @@
 - `RegularExpressionProtocol`.
 - `BootManagerPolicyProtocol`.
 - `ScanCode`.
+- `SimpleTextOutputForegroundColor` and `SimpleTextOutputBackgroundColor`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

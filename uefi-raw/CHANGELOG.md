@@ -37,6 +37,9 @@
   inside `#pragma pack(1)`. The font package embeds it at odd offsets.
 - **Breaking**: Renamed `PortFeature::OVER_CURRENT_CHARGE` to
   `OVER_CURRENT_CHANGE` to match `EfiUsbPortOverCurrentChange`.
+- **Breaking**: The `lang_id_table` parameter of
+  `UsbIoProtocol::get_supported_languages` is now `*mut *const u16`, as the
+  table is owned by the firmware.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

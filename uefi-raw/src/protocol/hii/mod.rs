@@ -11,6 +11,7 @@ pub mod image;
 pub mod popup;
 pub mod string;
 
+use crate::protocol::device_path::DevicePathProtocol;
 use crate::{Char16, Guid, newtype_enum};
 use core::ffi;
 
@@ -325,4 +326,35 @@ pub struct HiiFormPackageHdr {
 const _: () = {
     assert!(size_of::<HiiFormPackageHdr>() == 4);
     assert!(align_of::<HiiFormPackageHdr>() == 1);
+};
+
+/// `EFI_HII_DEVICE_PATH_PACKAGE_HDR` (`EFI_HII_DEVICE_PATH_PACKAGE` in the
+/// spec)
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiDevicePathPackageHdr {
+    pub header: HiiPackageHeader,
+    pub device_path: [DevicePathProtocol; 0],
+}
+
+// Compile-time ABI check.
+const _: () = {
+    assert!(size_of::<HiiDevicePathPackageHdr>() == 4);
+    assert!(align_of::<HiiDevicePathPackageHdr>() == 1);
+};
+
+/// `EFI_HII_GUID_PACKAGE_HDR`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGuidPackageHdr {
+    pub header: HiiPackageHeader,
+    /// Describes the format of the data that follows.
+    pub guid: Guid,
+    pub data: [u8; 0],
+}
+
+// Compile-time ABI check.
+const _: () = {
+    assert!(size_of::<HiiGuidPackageHdr>() == 20);
+    assert!(align_of::<HiiGuidPackageHdr>() == 1);
 };

@@ -157,6 +157,7 @@
 - **Breaking**: The `progress_err` parameter of
   `ConfigKeywordHandlerProtocol::{set_data, get_data}` is now a
   `*mut ConfigKeywordHandlerError` instead of a `*mut u32`.
+- **Breaking**: `IfrSpan::flags` is now an `IfrSpanFlags` instead of a `u8`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

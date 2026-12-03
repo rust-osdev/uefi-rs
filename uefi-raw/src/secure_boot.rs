@@ -355,6 +355,77 @@ pub struct CertX509Sm3 {
     pub time_of_revocation: Time,
 }
 
+/// Action that the firmware took for an image (`EFI_IMAGE_EXECUTION_ACTION`).
+///
+/// The bits of [`Self::AUTHENTICATION`] hold one of the `AUTH_*` results or
+/// [`Self::POLICY_FAILED`], and [`Self::INITIALIZED`] indicates whether the
+/// image was initialized.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(transparent)]
+pub struct ImageExecutionAction(pub u32);
+
+impl ImageExecutionAction {
+    /// Mask of the authentication result.
+    pub const AUTHENTICATION: Self = Self(0x0000_0007);
+
+    /// The image contained no certificates.
+    pub const AUTH_UNTESTED: Self = Self(0x0000_0000);
+
+    /// The image signature check failed, or an image certificate or its
+    /// digest is in the forbidden database.
+    pub const AUTH_SIG_FAILED: Self = Self(0x0000_0001);
+
+    /// An image certificate or the image digest is in the authorized
+    /// database.
+    pub const AUTH_SIG_PASSED: Self = Self(0x0000_0002);
+
+    /// Neither the image certificates nor the image digest are in the
+    /// authorized database.
+    pub const AUTH_SIG_NOT_FOUND: Self = Self(0x0000_0003);
+
+    /// The image digest is in the forbidden database.
+    pub const AUTH_SIG_FOUND: Self = Self(0x0000_0004);
+
+    /// Authentication failed because of firmware security policy.
+    pub const POLICY_FAILED: Self = Self(0x0000_0005);
+
+    /// The image was initialized.
+    pub const INITIALIZED: Self = Self(0x0000_0008);
+}
+
+/// Header of an entry of the [`ImageExecutionInfoTable`]
+/// (`EFI_IMAGE_EXECUTION_INFO`).
+///
+/// The header is followed by the null-terminated `CHAR16` name of the image,
+/// the device path of the image, and a [`SignatureList`] with zero or more
+/// image signatures.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct ImageExecutionInfo {
+    /// Action that the firmware took for the image.
+    pub action: ImageExecutionAction,
+
+    /// Size of the entire entry in bytes.
+    pub info_size: u32,
+}
+
+/// Header of the image execution information table
+/// (`EFI_IMAGE_EXECUTION_INFO_TABLE`).
+///
+/// The firmware installs this table in the system configuration table with
+/// the GUID [`ConfigurationTable::IMAGE_SECURITY_DATABASE_GUID`]. It lists
+/// images whose signature check failed or, in audit mode, all validated
+/// images. The header is followed by `number_of_images`
+/// [`ImageExecutionInfo`] entries of variable size.
+///
+/// [`ConfigurationTable::IMAGE_SECURITY_DATABASE_GUID`]: crate::table::configuration::ConfigurationTable::IMAGE_SECURITY_DATABASE_GUID
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct ImageExecutionInfoTable {
+    /// Number of entries.
+    pub number_of_images: usize,
+}
+
 const _: () = {
     assert!(size_of::<WinCertificate>() == 8);
     // The C definitions end with `[ANYSIZE_ARRAY]` or `[1]`, so only the
@@ -379,4 +450,6 @@ const _: () = {
     assert!(size_of::<CertX509Sha384>() == 64);
     assert!(size_of::<CertX509Sha512>() == 80);
     assert!(size_of::<CertX509Sm3>() == 48);
+
+    assert!(size_of::<ImageExecutionInfo>() == 8);
 };

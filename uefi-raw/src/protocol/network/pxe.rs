@@ -109,6 +109,57 @@ impl PxeBaseCodeProtocol {
     pub const BOOT_LAYER_INITIAL: u16 = 0x0000;
 }
 
+/// PXE base code callback protocol, invoked when the PXE base code
+/// protocol is about to transmit, has received, or is waiting to receive a
+/// packet.
+///
+/// It must be installed on the same handle as the [`PxeBaseCodeProtocol`].
+/// See UEFI 2.11 section 24.4.
+#[derive(Debug)]
+#[repr(C)]
+pub struct PxeBaseCodeCallbackProtocol {
+    pub revision: u64,
+    /// The spec omits `EFIAPI` here, but EDK2 declares it.
+    pub callback: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        function: PxeBaseCodeFunction,
+        received: Boolean,
+        packet_len: u32,
+        packet: *const PxeBaseCodePacket,
+    ) -> PxeBaseCodeCallbackStatus,
+}
+
+impl PxeBaseCodeCallbackProtocol {
+    pub const GUID: Guid = guid!("245dca21-fb7b-11d3-8f01-00a0c969723b");
+    pub const REVISION: u64 = 0x00010000;
+}
+
+newtype_enum! {
+    /// PXE base code function that triggered a
+    /// [`PxeBaseCodeCallbackProtocol::callback`].
+    pub enum PxeBaseCodeFunction: i32 => {
+        FIRST     = 0,
+        DHCP      = 1,
+        DISCOVER  = 2,
+        MTFTP     = 3,
+        UDP_WRITE = 4,
+        UDP_READ  = 5,
+        ARP       = 6,
+        IGMP      = 7,
+        LAST      = 8,
+    }
+}
+
+newtype_enum! {
+    /// Return value of [`PxeBaseCodeCallbackProtocol::callback`].
+    pub enum PxeBaseCodeCallbackStatus: i32 => {
+        FIRST    = 0,
+        CONTINUE = 1,
+        ABORT    = 2,
+        LAST     = 3,
+    }
+}
+
 newtype_enum! {
     pub enum PxeBaseCodeBootType: u16 => {
         BOOTSTRAP = 0,

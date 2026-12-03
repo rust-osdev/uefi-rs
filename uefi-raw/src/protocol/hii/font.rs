@@ -5,7 +5,7 @@
 use super::image::ImageOutput;
 use super::{HiiHandle, HiiPackageHeader, StringId};
 use crate::protocol::console::GraphicsOutputBltPixel;
-use crate::{Char8, Char16, Guid, Status, guid, newtype_enum};
+use crate::{Boolean, Char8, Char16, Guid, Status, guid, newtype_enum};
 use core::ffi;
 
 pub type FontHandle = *mut ffi::c_void;
@@ -456,4 +456,32 @@ pub struct HiiFontExProtocol {
 
 impl HiiFontExProtocol {
     pub const GUID: Guid = guid!("849e6875-db35-4df8-b41e-c8f33718073f");
+}
+
+// NOTE: This protocol is declared in the UEFI spec, but not defined in edk2.
+/// `EFI_HII_FONT_GLYPH_GENERATOR_PROTOCOL`
+#[derive(Debug)]
+#[repr(C)]
+pub struct HiiFontGlyphGeneratorProtocol {
+    pub generate_glyph: unsafe extern "efiapi" fn(
+        this: *const Self,
+        char: Char16,
+        font_info: *const FontDisplayInfo,
+        glyph_block: *mut HiiGibtVariabilityBlock,
+    ) -> Status,
+    // NOTE: UEFI 2.11 passes `BltX` and `BltY` as `IN INT32 *`.
+    pub generate_glyph_image: unsafe extern "efiapi" fn(
+        this: *const Self,
+        cell: *const HiiGlyphInfo,
+        glyph_buffer: *const u8,
+        font_info: *const FontDisplayInfo,
+        image: *mut ImageOutput,
+        blt_x: *const i32,
+        blt_y: *const i32,
+        transparent: Boolean,
+    ) -> Status,
+}
+
+impl HiiFontGlyphGeneratorProtocol {
+    pub const GUID: Guid = guid!("f7102853-7787-4dc2-a8a8-21b5dd05c89b");
 }

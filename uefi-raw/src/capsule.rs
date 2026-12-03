@@ -5,8 +5,10 @@
 //! Capsules are used to pass information to the firmware, for example to
 //! trigger a firmware update.
 
-use crate::{Guid, PhysicalAddress};
+use crate::table::boot::MemoryType;
+use crate::{Guid, PhysicalAddress, guid};
 use bitflags::bitflags;
+use core::mem::offset_of;
 
 /// Descriptor that defines a scatter-gather list for passing a set of capsules
 /// to the firmware.
@@ -124,4 +126,75 @@ pub struct CapsuleHeader {
 
     /// Size in bytes of the entire capsule, including the header.
     pub capsule_image_size: u32,
+}
+
+/// Memory range descriptor (`EFI_MEMORY_RANGE`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct MemoryRange {
+    /// Physical address of the memory range.
+    pub address: PhysicalAddress,
+
+    /// Length in bytes of the memory range.
+    pub length: u64,
+}
+
+/// Capsule that describes memory ranges which the firmware should leave
+/// untouched across the next reset (`EFI_MEMORY_RANGE_CAPSULE`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct MemoryRangeCapsule {
+    /// Capsule header. [`CapsuleHeader::capsule_guid`] must be
+    /// [`MemoryRangeCapsule::GUID`] and [`CapsuleHeader::flags`] must be
+    /// [`CapsuleFlags::PERSIST_ACROSS_RESET`].
+    pub header: CapsuleHeader,
+
+    /// Memory type that the memory ranges get in the memory map after the
+    /// reset. Must be in the range `0x8000_0000..=0xffff_ffff`.
+    pub os_requested_memory_type: MemoryType,
+
+    /// Number of entries in [`memory_ranges`], must be at least 1.
+    ///
+    /// [`memory_ranges`]: Self::memory_ranges
+    pub number_of_memory_ranges: u64,
+
+    /// Array of memory ranges.
+    pub memory_ranges: [MemoryRange; 0],
+}
+
+impl MemoryRangeCapsule {
+    /// GUID of this capsule type (`EFI_MEMORY_RANGE_CAPSULE_GUID`).
+    ///
+    /// Platforms that support this capsule also publish a
+    /// [`MemoryRangeCapsuleResult`] configuration table with the same GUID,
+    /// [`ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID`].
+    ///
+    /// [`ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID`]: crate::table::configuration::ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID
+    pub const GUID: Guid = guid!("0de9f0ec-88b6-428f-977a-258f1d0e5e72");
+}
+
+const _: () = {
+    assert!(offset_of!(MemoryRangeCapsule, os_requested_memory_type) == 28);
+    assert!(offset_of!(MemoryRangeCapsule, number_of_memory_ranges) == 32);
+    assert!(offset_of!(MemoryRangeCapsule, memory_ranges) == 40);
+    assert!(size_of::<MemoryRangeCapsule>() == 40);
+};
+
+/// Result of processing a [`MemoryRangeCapsule`]
+/// (`EFI_MEMORY_RANGE_CAPSULE_RESULT`).
+///
+/// Its configuration table GUID is
+/// [`ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID`].
+///
+/// [`ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID`]: crate::table::configuration::ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct MemoryRangeCapsuleResult {
+    /// Maximum amount of memory in bytes that the firmware requires to
+    /// initialize.
+    pub firmware_memory_requirement: u64,
+
+    /// Number of memory ranges of the processed [`MemoryRangeCapsule`], or 0 if
+    /// none was processed.
+    pub number_of_memory_ranges: u64,
 }

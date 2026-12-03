@@ -1035,8 +1035,7 @@ pub struct IfrShiftRight {
 #[repr(C, packed)]
 pub struct IfrSpan {
     pub header: IfrOpHeader,
-    /// See [`IfrSpanFlags`].
-    pub flags: u8,
+    pub flags: IfrSpanFlags,
 }
 
 newtype_enum! {

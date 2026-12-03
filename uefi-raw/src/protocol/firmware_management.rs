@@ -189,6 +189,14 @@ impl FirmwareImageDescriptor {
     pub const VERSION: u32 = 4;
 }
 
+/// Progress callback of [`FirmwareManagementProtocol::set_image`]
+/// (`EFI_FIRMWARE_MANAGEMENT_UPDATE_IMAGE_PROGRESS`).
+///
+/// `completion` is in percent (1 to 100), or 0 if the driver cannot report
+/// progress.
+pub type FirmwareManagementUpdateImageProgressFn =
+    unsafe extern "efiapi" fn(completion: usize) -> Status;
+
 /// EFI_FIRMWARE_MANAGEMENT_PROTOCOL
 #[derive(Debug)]
 #[repr(C)]
@@ -215,7 +223,7 @@ pub struct FirmwareManagementProtocol {
         image: *const c_void,
         image_size: usize,
         vendor_code: *const c_void,
-        progress: unsafe extern "efiapi" fn(completion: usize) -> Status,
+        progress: FirmwareManagementUpdateImageProgressFn,
         abort_reason: *mut *mut Char16,
     ) -> Status,
     pub check_image: unsafe extern "efiapi" fn(

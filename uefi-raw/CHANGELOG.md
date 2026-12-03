@@ -108,6 +108,7 @@
 - `ArpProtocol`.
 - `VlanConfigProtocol`.
 - `NetworkInterfaceIdentifierProtocol`.
+- `Udp4Protocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

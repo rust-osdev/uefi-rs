@@ -4,8 +4,9 @@
 
 use super::{HiiHandle, HiiPackageHeader, ImageId};
 use crate::protocol::console::{GraphicsOutputBltPixel, GraphicsOutputProtocol};
-use crate::{Guid, Status, guid, newtype_enum};
-use core::{fmt, ptr};
+use crate::{Boolean, Char16, Guid, Status, guid, newtype_enum};
+use core::mem::offset_of;
+use core::{ffi, fmt, ptr};
 
 bitflags::bitflags! {
     /// EFI_HII_DRAW_FLAGS
@@ -174,6 +175,113 @@ pub struct HiiImageExProtocol {
 
 impl HiiImageExProtocol {
     pub const GUID: Guid = guid!("1a1241e6-8f19-41a9-bc0e-e8ef39e06546");
+}
+
+newtype_enum! {
+    /// `EFI_HII_IMAGE_DECODER_COLOR_TYPE`
+    pub enum HiiImageDecoderColorType: i32 => {
+        RGB = 0x00,
+        RGBA = 0x01,
+        CMYK = 0x02,
+        UNKNOWN = 0xFF,
+    }
+}
+
+/// `EFI_HII_IMAGE_DECODER_IMAGE_INFO_HEADER`
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct HiiImageDecoderImageInfoHeader {
+    /// One of the names returned by
+    /// [`HiiImageDecoderProtocol::get_image_decoder_name`].
+    pub decoder_name: Guid,
+    /// Size of the whole image information structure in bytes.
+    pub image_info_size: u16,
+    pub image_width: u16,
+    pub image_height: u16,
+    pub color_type: HiiImageDecoderColorType,
+    pub color_depth_in_bits: u8,
+}
+
+newtype_enum! {
+    /// Scan type of a JPEG image (`EFI_IMAGE_JPEG_SCANTYPE_*`).
+    pub enum HiiImageDecoderJpegScanType: u16 => {
+        PROGRESSIVE = 0x01,
+        INTERLACED = 0x02,
+    }
+}
+
+/// `EFI_HII_IMAGE_DECODER_JPEG_INFO`
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct HiiImageDecoderJpegInfo {
+    pub header: HiiImageDecoderImageInfoHeader,
+    pub scan_type: HiiImageDecoderJpegScanType,
+    pub reserved: u64,
+}
+
+/// `EFI_HII_IMAGE_DECODER_PNG_INFO`
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct HiiImageDecoderPngInfo {
+    pub header: HiiImageDecoderImageInfoHeader,
+    /// Number of channels in the PNG image.
+    pub channels: u16,
+    pub reserved: u64,
+}
+
+/// `EFI_HII_IMAGE_DECODER_OTHER_INFO`
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct HiiImageDecoderOtherInfo {
+    pub header: HiiImageDecoderImageInfoHeader,
+    /// Null-terminated file extension of the image format, for example
+    /// `GIF`. The spec spells this field `ImageExtenion`.
+    pub image_extension: [Char16; 0],
+}
+
+// Compile-time ABI checks. The C structs are not packed. The offsets do not
+// depend on the alignment of `u64`, which differs between some 32-bit targets.
+const _: () = {
+    assert!(size_of::<HiiImageDecoderImageInfoHeader>() == 32);
+    assert!(offset_of!(HiiImageDecoderImageInfoHeader, color_type) == 24);
+    assert!(offset_of!(HiiImageDecoderImageInfoHeader, color_depth_in_bits) == 28);
+    assert!(offset_of!(HiiImageDecoderJpegInfo, scan_type) == 32);
+    assert!(offset_of!(HiiImageDecoderPngInfo, channels) == 32);
+    assert!(offset_of!(HiiImageDecoderOtherInfo, image_extension) == 32);
+};
+
+/// `EFI_HII_IMAGE_DECODER_PROTOCOL`
+#[derive(Debug)]
+#[repr(C)]
+pub struct HiiImageDecoderProtocol {
+    pub get_image_decoder_name: unsafe extern "efiapi" fn(
+        this: *const Self,
+        decoder_name: *mut *const Guid,
+        number_of_decoder_name: *mut u16,
+    ) -> Status,
+    pub get_image_info: unsafe extern "efiapi" fn(
+        this: *const Self,
+        image: *const ffi::c_void,
+        size_of_image: usize,
+        image_info: *mut *mut HiiImageDecoderImageInfoHeader,
+    ) -> Status,
+    pub decode_image: unsafe extern "efiapi" fn(
+        this: *const Self,
+        image: *const ffi::c_void,
+        image_raw_data_size: usize,
+        bitmap: *mut *mut ImageOutput,
+        transparent: Boolean,
+    ) -> Status,
+}
+
+impl HiiImageDecoderProtocol {
+    pub const GUID: Guid = guid!("9e66f251-727c-418c-bfd6-c2b4252818ea");
+
+    /// Decoder name for JPEG images (`EFI_HII_IMAGE_DECODER_NAME_JPEG_GUID`).
+    pub const NAME_JPEG_GUID: Guid = guid!("efefd093-0d9b-46eb-a856-48350700c908");
+
+    /// Decoder name for PNG images (`EFI_HII_IMAGE_DECODER_NAME_PNG_GUID`).
+    pub const NAME_PNG_GUID: Guid = guid!("af060190-5e3a-4025-afbd-e1f905bfaa4c");
 }
 
 /// `EFI_HII_IMAGE_PACKAGE_HDR`

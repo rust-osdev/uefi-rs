@@ -55,7 +55,7 @@ use core::{mem, slice};
 use uefi_raw::protocol::device_path::DevicePathProtocol;
 use uefi_raw::table::boot::{
     AllocateType as RawAllocateType, BootServices, EventNotifyFn as RawEventNotifyFn,
-    InterfaceType, TimerDelay,
+    InterfaceType, LocateSearchType, TimerDelay,
 };
 #[cfg(feature = "alloc")]
 use {alloc::vec::Vec, uefi::ResultExt};
@@ -1041,11 +1041,17 @@ pub fn locate_handle<'buf>(
 
     // Obtain the needed data from the parameters.
     let (ty, guid, key) = match search_ty {
-        SearchType::AllHandles => (0, ptr::null(), ptr::null()),
-        SearchType::ByRegisterNotify(registration) => {
-            (1, ptr::null(), registration.0.as_ptr().cast_const())
-        }
-        SearchType::ByProtocol(guid) => (2, ptr::from_ref(guid), ptr::null()),
+        SearchType::AllHandles => (LocateSearchType::ALL_HANDLES, ptr::null(), ptr::null()),
+        SearchType::ByRegisterNotify(registration) => (
+            LocateSearchType::BY_REGISTER_NOTIFY,
+            ptr::null(),
+            registration.0.as_ptr().cast_const(),
+        ),
+        SearchType::ByProtocol(guid) => (
+            LocateSearchType::BY_PROTOCOL,
+            ptr::from_ref(guid),
+            ptr::null(),
+        ),
     };
 
     let mut buffer_size = buffer.len() * size_of::<Handle>();
@@ -1094,11 +1100,17 @@ pub fn locate_handle_buffer(search_ty: SearchType) -> Result<HandleBuffer> {
     let bt = unsafe { bt.as_ref() };
 
     let (ty, guid, key) = match search_ty {
-        SearchType::AllHandles => (0, ptr::null(), ptr::null()),
-        SearchType::ByRegisterNotify(registration) => {
-            (1, ptr::null(), registration.0.as_ptr().cast_const())
-        }
-        SearchType::ByProtocol(guid) => (2, ptr::from_ref(guid), ptr::null()),
+        SearchType::AllHandles => (LocateSearchType::ALL_HANDLES, ptr::null(), ptr::null()),
+        SearchType::ByRegisterNotify(registration) => (
+            LocateSearchType::BY_REGISTER_NOTIFY,
+            ptr::null(),
+            registration.0.as_ptr().cast_const(),
+        ),
+        SearchType::ByProtocol(guid) => (
+            LocateSearchType::BY_PROTOCOL,
+            ptr::from_ref(guid),
+            ptr::null(),
+        ),
     };
 
     let mut num_handles: usize = 0;

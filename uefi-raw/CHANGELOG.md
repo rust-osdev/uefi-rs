@@ -61,6 +61,9 @@
   `Dhcp4ModeData::reply_packet`.
 - **Breaking**: `FirmwareImageDescriptor::last_attempt_status` is now a
   `LastAttemptStatus` instead of a `u32`.
+- **Breaking**: The `search_ty` parameter of
+  `BootServices::{locate_handle, locate_handle_buffer}` is now a
+  `LocateSearchType` instead of an `i32`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

@@ -128,6 +128,8 @@
 - `RestExProtocol` and related types.
 - `RestJsonStructureProtocol` and related types.
 - `RngAlgorithmType::ALGORITHM_ARM_RNDR`.
+- `Usb2HostControllerProtocol::{MAX_BULK_BUFFER_NUM, MAX_ISO_BUFFER_NUM,
+  MAX_ISO_BUFFER_NUM1}`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

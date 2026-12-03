@@ -296,6 +296,45 @@ impl GptPartitionEntry {
     }
 }
 
+/// GPT Header (`EFI_PARTITION_TABLE_HEADER`), see UEFI 2.11 section 5.3.2.
+///
+/// The primary GPT Header is located at LBA 1, the backup at the last LBA of
+/// the disk. The rest of the block after the header is reserved and must be
+/// zero.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(C, packed)]
+pub struct GptHeader {
+    /// Must be [`GptHeader::SIGNATURE`].
+    pub signature: u64,
+    /// Must be [`GptHeader::REVISION`].
+    pub revision: u32,
+    /// Size of the header in bytes, at least 92 and at most the block size.
+    pub header_size: u32,
+    /// CRC32 of the first `header_size` bytes, computed with this field set
+    /// to zero.
+    pub header_crc32: u32,
+    pub reserved: u32,
+    /// LBA of this header.
+    pub my_lba: u64,
+    /// LBA of the other GPT Header.
+    pub alternate_lba: u64,
+    pub first_usable_lba: u64,
+    pub last_usable_lba: u64,
+    pub disk_guid: Guid,
+    /// Starting LBA of the GPT Partition Entry Array.
+    pub partition_entry_lba: u64,
+    pub number_of_partition_entries: u32,
+    /// Size of each partition entry in bytes, `128 * 2^n` with `n >= 0`.
+    pub size_of_partition_entry: u32,
+    pub partition_entry_array_crc32: u32,
+}
+
+impl GptHeader {
+    /// `EFI PART` in ASCII.
+    pub const SIGNATURE: u64 = 0x5452_4150_2049_4645;
+    pub const REVISION: u32 = 0x0001_0000;
+}
+
 newtype_enum! {
     /// Partition type reported by [`PartitionInfoProtocol`].
     pub enum PartitionType: u32 => {
@@ -365,6 +404,8 @@ const _: () = {
     assert!(align_of::<MbrPartitionRecord>() == 1);
     assert!(size_of::<GptPartitionEntry>() == 128);
     assert!(align_of::<GptPartitionEntry>() == 1);
+    assert!(size_of::<GptHeader>() == 92);
+    assert!(align_of::<GptHeader>() == 1);
     assert!(size_of::<PartitionInfoProtocol>() == 144);
     assert!(align_of::<PartitionInfoProtocol>() == 1);
     assert!(offset_of!(PartitionInfoProtocol, record) == 16);

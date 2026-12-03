@@ -13,6 +13,8 @@
 - `LastAttemptStatus`.
 - Terminal GUIDs `PC_ANSI`, `VT_100`, `VT_100_PLUS`, and `VT_UTF8` on
   `device_path::messaging::Vendor`.
+- `Clone`, `Copy`, `Default`, `PartialEq`, `Eq`, and `Hash` derives for
+  `Ip4ConfigData` and `Ip4IcmpType`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

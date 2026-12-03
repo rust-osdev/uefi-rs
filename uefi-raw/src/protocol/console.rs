@@ -38,7 +38,21 @@ pub struct AbsolutePointerState {
     pub current_x: u64,
     pub current_y: u64,
     pub current_z: u64,
+    /// See [`AbsolutePointerStateActiveButtons`].
     pub active_buttons: u32,
+}
+
+bitflags! {
+    /// Bits of [`AbsolutePointerState::active_buttons`].
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+    pub struct AbsolutePointerStateActiveButtons: u32 {
+        /// The touch sensor is active (`EFI_ABSP_TouchActive`).
+        const TOUCH_ACTIVE = 0x0000_0001;
+
+        /// The alternate button input is active (`EFI_ABS_AltActive`).
+        const ALT_ACTIVE = 0x0000_0002;
+    }
 }
 
 #[derive(Debug)]

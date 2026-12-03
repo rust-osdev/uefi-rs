@@ -75,6 +75,7 @@
 - `ScanCode`.
 - `SimpleTextOutputForegroundColor` and `SimpleTextOutputBackgroundColor`.
 - `SimpleTextOutputDrawingChar`.
+- `AbsolutePointerStateActiveButtons`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

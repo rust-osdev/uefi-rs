@@ -146,6 +146,7 @@
 - `RngAlgorithmType::ALGORITHM_ARM_RNDR`.
 - `Usb2HostControllerProtocol::{MAX_BULK_BUFFER_NUM, MAX_ISO_BUFFER_NUM,
   MAX_ISO_BUFFER_NUM1}`.
+- `FirmwareManagementUpdateImageProgressFn`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

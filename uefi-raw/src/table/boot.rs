@@ -4,6 +4,7 @@
 
 use crate::protocol::device_path::DevicePathProtocol;
 use crate::table::Header;
+use crate::table::system::SystemTable;
 use crate::{
     Boolean, Char16, Event, Guid, Handle, PhysicalAddress, Status, VirtualAddress, newtype_enum,
 };
@@ -304,6 +305,11 @@ pub enum LocateSearchType: i32 => {
 /// function may write through, hence `*mut`. Note that `CreateEventEx()`
 /// declares the very same pointer `IN CONST VOID *NotifyContext`.
 pub type EventNotifyFn = unsafe extern "efiapi" fn(event: Event, context: *mut c_void);
+
+/// Entry point of a UEFI image (application, boot service driver, or runtime
+/// driver), called by `start_image()`.
+pub type ImageEntryPointFn =
+    unsafe extern "efiapi" fn(image_handle: Handle, system_table: *const SystemTable) -> Status;
 
 bitflags! {
     /// Flags describing the capabilities of a memory range.

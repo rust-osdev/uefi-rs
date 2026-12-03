@@ -132,6 +132,34 @@ pub struct Tcg2EventHeader {
     pub event_type: EventType,
 }
 
+impl Tcg2EventHeader {
+    /// Value of [`header_version`] for this version of the spec.
+    ///
+    /// [`header_version`]: Self::header_version
+    pub const VERSION: u16 = 1;
+}
+
+/// Event to measure with [`Tcg2Protocol::hash_log_extend_event`].
+///
+/// The corresponding C type is `EFI_TCG2_EVENT`.
+#[derive(Debug)]
+#[repr(C, packed)]
+pub struct Tcg2Event {
+    /// Total size of the event, including this field, the header, and the
+    /// event data.
+    pub size: u32,
+    pub header: Tcg2EventHeader,
+    pub event: [u8; 0],
+}
+
+// Compile-time ABI check.
+const _: () = {
+    assert!(size_of::<Tcg2EventHeader>() == 14);
+    // One byte less than `sizeof(EFI_TCG2_EVENT)`, which counts the first
+    // byte of the `Event[1]` member.
+    assert!(size_of::<Tcg2Event>() == 18);
+};
+
 /// Protocol for interacting with TPM devices.
 ///
 /// This protocol can be used for interacting with older TPM 1.1/1.2

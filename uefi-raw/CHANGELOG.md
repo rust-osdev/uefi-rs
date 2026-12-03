@@ -7,6 +7,7 @@
 - `OpenProtocolAttributes`.
 - `RuntimeServices::OPTIONAL_PTR`.
 - `VariableVendor::HARDWARE_ERROR_VARIABLE`.
+- `OsIndications`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -52,6 +52,7 @@
 - `ImageExecutionInfoTable`, `ImageExecutionInfo`, and
   `ImageExecutionAction`.
 - `Pkcs7VerifyProtocol`.
+- `FirmwareImageAuthentication`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

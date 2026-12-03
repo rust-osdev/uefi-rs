@@ -122,6 +122,7 @@
 - `Ip6Protocol`.
 - `Ip6ConfigProtocol`.
 - `ArpProtocol`.
+- `VlanConfigProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

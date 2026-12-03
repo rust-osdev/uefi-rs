@@ -134,6 +134,48 @@ pub struct TimeCapabilities {
 }
 
 bitflags! {
+    /// Bits of the `OsIndications` and `OsIndicationsSupported` global
+    /// variables.
+    ///
+    /// The OS sets bits in `OsIndications` to request features or actions from
+    /// the firmware. The firmware reports the bits it supports in
+    /// `OsIndicationsSupported`. See section 8.5.4 of the UEFI specification.
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct OsIndications: u64 {
+        /// Stop at the firmware user interface on the next boot.
+        const BOOT_TO_FW_UI = 0x01;
+
+        /// The firmware supports timestamp based revocation and the `dbt`
+        /// authorized timestamp database variable.
+        const TIMESTAMP_REVOCATION = 0x02;
+
+        /// Process capsules delivered as files on a mass storage device on the
+        /// next boot.
+        const FILE_CAPSULE_DELIVERY_SUPPORTED = 0x04;
+
+        /// The firmware supports Firmware Management Protocol update capsules.
+        const FMP_CAPSULE_SUPPORTED = 0x08;
+
+        /// The firmware reports the result of deferred capsule processing in
+        /// capsule result variables.
+        const CAPSULE_RESULT_VAR_SUPPORTED = 0x10;
+
+        /// Skip `BootOrder` processing and start OS-defined recovery on the
+        /// next boot.
+        const START_OS_RECOVERY = 0x20;
+
+        /// Skip `BootOrder` processing and start platform-defined recovery on
+        /// the next boot.
+        const START_PLATFORM_RECOVERY = 0x40;
+
+        /// Collect the current configuration data and report it in the EFI
+        /// system configuration table on the next boot.
+        const JSON_CONFIG_DATA_REFRESH = 0x80;
+    }
+}
+
+bitflags! {
     /// Flags describing the attributes of a variable.
     #[repr(transparent)]
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]

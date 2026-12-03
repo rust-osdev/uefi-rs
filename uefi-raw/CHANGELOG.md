@@ -126,6 +126,7 @@
 - `IScsiInitiatorNameProtocol`.
 - `RestProtocol`.
 - `RestExProtocol` and related types.
+- `RestJsonStructureProtocol` and related types.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

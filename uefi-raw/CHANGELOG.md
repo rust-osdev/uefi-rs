@@ -67,6 +67,7 @@
 - `SerialIoProtocol_1_1::TERMINAL_DEVICE_TYPE_GUID`.
 - `HiiPackageType`.
 - `HiiDevicePathPackageHdr`, `HiiGuidPackageHdr`, and `HiiKeyboardPackageHdr`.
+- `HiiSimpleFontPackageHdr`, `NarrowGlyph`, and `WideGlyph`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

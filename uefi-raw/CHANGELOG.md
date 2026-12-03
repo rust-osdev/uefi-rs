@@ -29,6 +29,8 @@
 - **Breaking**: Renamed `Tcp4FragmentData::fragment_buf` to `fragment_buffer`,
   now a `*mut c_void`, and `Tcp4ReceiveData::urgent` to `urgent_flag`, to match
   the spec.
+- **Breaking**: `Tcp4Protocol::get_mode_data` takes `this` as `*const Self`, as
+  it only reads state.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

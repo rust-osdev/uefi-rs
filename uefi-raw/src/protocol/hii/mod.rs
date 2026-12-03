@@ -260,8 +260,7 @@ pub struct KeyDescriptor {
     pub shifted_alt_gr_unicode: Char16,
     /// See [`Modifier`].
     pub modifier: u16,
-    /// See [`KeyDescriptorAffectedAttribute`].
-    pub affected_attribute: u16,
+    pub affected_attribute: KeyDescriptorAffectedAttribute,
 }
 
 // Compile-time ABI check.

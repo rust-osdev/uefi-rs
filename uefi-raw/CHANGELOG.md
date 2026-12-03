@@ -78,6 +78,7 @@
 - `HiiPackageListProtocol`.
 - `HiiImageDecoderProtocol`.
 - `HiiFontGlyphGeneratorProtocol`.
+- `ConfigKeywordHandlerError`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

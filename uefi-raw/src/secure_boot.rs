@@ -5,7 +5,7 @@
 //! See UEFI 2.11 chapter 32 "Secure Boot and Driver Signing", and section
 //! 8.2 "Variable Services" for the authenticated variable descriptors.
 
-use crate::protocol::hash::HashAlgorithm;
+use crate::protocol::hash::{HashAlgorithm, Sha256Hash, Sha384Hash, Sha512Hash};
 use crate::time::Time;
 use crate::{Guid, guid, newtype_enum};
 use bitflags::bitflags;
@@ -207,6 +207,154 @@ pub struct VariableAuthentication3Nonce {
     pub nonce: [u8; 0],
 }
 
+newtype_enum! {
+    /// Type of the signatures in a [`SignatureList`] (`EFI_CERT_*_GUID`).
+    ///
+    /// Unless noted otherwise, `signature_header_size` is zero and
+    /// `signature_size` is the size of a [`SignatureData`] (16 bytes) plus
+    /// the size given below.
+    pub enum SignatureType: Guid => {
+        /// SHA-256 hash (32 bytes).
+        SHA256 = guid!("c1c41626-504c-4092-aca9-41f936934328"),
+
+        /// RSA-2048 key (256 bytes). Only the modulus is stored, in
+        /// big-endian order, because the public exponent is `0x10001`.
+        RSA2048 = guid!("3c5766e8-269c-4e34-aa14-ed776e85b3b6"),
+
+        /// RSA-2048 signature of a SHA-256 hash (256 bytes).
+        RSA2048_SHA256 = guid!("e2b36190-879b-4a3d-ad8d-f2e7bba32784"),
+
+        /// SHA-1 hash (20 bytes).
+        SHA1 = guid!("826ca512-cf10-4ac9-b187-be01496631bd"),
+
+        /// RSA-2048 signature of a SHA-1 hash (256 bytes).
+        RSA2048_SHA1 = guid!("67f8444f-8743-48f1-a328-1eaab8736080"),
+
+        /// DER-encoded X.509 certificate of variable size. Each certificate
+        /// is therefore normally in a separate [`SignatureList`].
+        X509 = guid!("a5c059a1-94e4-4aa7-87b5-ab155c2bf072"),
+
+        /// SHA-224 hash (28 bytes).
+        SHA224 = guid!("0b6e5233-a65c-44c9-9407-d9ab83bfc8bd"),
+
+        /// SHA-384 hash (48 bytes).
+        SHA384 = guid!("ff3e5307-9fd0-48c9-85f1-8ad56c701e01"),
+
+        /// SHA-512 hash (64 bytes).
+        SHA512 = guid!("093e0fae-a6c4-4f50-9f1b-d41e2b89c19a"),
+
+        /// [`CertX509Sha256`] (48 bytes).
+        X509_SHA256 = guid!("3bd2a492-96c0-4079-b420-fcf98ef103ed"),
+
+        /// [`CertX509Sha384`] (64 bytes).
+        X509_SHA384 = guid!("7076876e-80c2-4ee6-aad2-28b349a6865b"),
+
+        /// [`CertX509Sha512`] (80 bytes).
+        X509_SHA512 = guid!("446dbf63-2502-4cda-bcfa-2465d2b0fe9d"),
+
+        /// SM3 hash (32 bytes).
+        SM3 = guid!("57347f87-7a9b-403a-b93c-dc4afb7a0ebc"),
+
+        /// [`CertX509Sm3`] (48 bytes).
+        X509_SM3 = guid!("60d807e5-10b4-49a9-9331-e40437888d37"),
+
+        /// Pseudo-signature (1 byte, written as zero) that does not
+        /// facilitate authentication. It marks variables that only an
+        /// external management agent can modify.
+        EXTERNAL_MANAGEMENT = guid!("452e8ced-dfff-4b8c-ae01-5118862e682c"),
+    }
+}
+
+/// Signature in a [`SignatureList`] (`EFI_SIGNATURE_DATA`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C, packed)]
+pub struct SignatureData {
+    /// Agent that added the signature to the list.
+    pub signature_owner: Guid,
+
+    /// Signature data whose format depends on the
+    /// [`SignatureList::signature_type`].
+    pub signature_data: [u8; 0],
+}
+
+/// Header of a list of signatures of one type (`EFI_SIGNATURE_LIST`).
+///
+/// A signature database, such as the `db` variable, consists of zero or more
+/// signature lists. This header is followed by a header of
+/// `signature_header_size` bytes and an array of [`SignatureData`] entries of
+/// `signature_size` bytes each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C, packed)]
+pub struct SignatureList {
+    /// Type of the signatures.
+    pub signature_type: SignatureType,
+
+    /// Total size of the list in bytes, including this header.
+    pub signature_list_size: u32,
+
+    /// Size of the signature header in bytes.
+    pub signature_header_size: u32,
+
+    /// Size of each signature in bytes, at least the size of
+    /// [`SignatureData`].
+    pub signature_size: u32,
+}
+
+/// SM3 digest (`EFI_SM3_HASH`).
+pub type Sm3Hash = [u8; 32];
+
+/// SHA-256 hash of the To-Be-Signed contents of an X.509 certificate and its
+/// time of revocation (`EFI_CERT_X509_SHA256`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C, packed)]
+pub struct CertX509Sha256 {
+    /// SHA-256 hash of the To-Be-Signed contents of the certificate.
+    pub to_be_signed_hash: Sha256Hash,
+
+    /// Time from which the certificate is revoked. If zero, the
+    /// certificate is always revoked.
+    pub time_of_revocation: Time,
+}
+
+/// SHA-384 hash of the To-Be-Signed contents of an X.509 certificate and its
+/// time of revocation (`EFI_CERT_X509_SHA384`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C, packed)]
+pub struct CertX509Sha384 {
+    /// SHA-384 hash of the To-Be-Signed contents of the certificate.
+    pub to_be_signed_hash: Sha384Hash,
+
+    /// Time from which the certificate is revoked. If zero, the
+    /// certificate is always revoked.
+    pub time_of_revocation: Time,
+}
+
+/// SHA-512 hash of the To-Be-Signed contents of an X.509 certificate and its
+/// time of revocation (`EFI_CERT_X509_SHA512`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C, packed)]
+pub struct CertX509Sha512 {
+    /// SHA-512 hash of the To-Be-Signed contents of the certificate.
+    pub to_be_signed_hash: Sha512Hash,
+
+    /// Time from which the certificate is revoked. If zero, the
+    /// certificate is always revoked.
+    pub time_of_revocation: Time,
+}
+
+/// SM3 hash of the To-Be-Signed contents of an X.509 certificate and its
+/// time of revocation (`EFI_CERT_X509_SM3`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C, packed)]
+pub struct CertX509Sm3 {
+    /// SM3 hash of the To-Be-Signed contents of the certificate.
+    pub to_be_signed_hash: Sm3Hash,
+
+    /// Time from which the certificate is revoked. If zero, the
+    /// certificate is always revoked.
+    pub time_of_revocation: Time,
+}
+
 const _: () = {
     assert!(size_of::<WinCertificate>() == 8);
     // The C definitions end with `[ANYSIZE_ARRAY]` or `[1]`, so only the
@@ -224,4 +372,11 @@ const _: () = {
     assert!(offset_of!(VariableAuthentication3CertId, id_size) == 4);
     assert!(offset_of!(VariableAuthentication3CertId, id) == 8);
     assert!(offset_of!(VariableAuthentication3Nonce, nonce) == 4);
+
+    assert!(size_of::<SignatureData>() == 16);
+    assert!(size_of::<SignatureList>() == 28);
+    assert!(size_of::<CertX509Sha256>() == 48);
+    assert!(size_of::<CertX509Sha384>() == 64);
+    assert!(size_of::<CertX509Sha512>() == 80);
+    assert!(size_of::<CertX509Sm3>() == 48);
 };

@@ -107,6 +107,7 @@
 - `BlockIoCryptoProtocol`.
 - `TapeIoProtocol` and `TapeHeader`.
 - `SdMmcPassThruProtocol`.
+- `RamDiskProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

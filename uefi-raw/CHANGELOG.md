@@ -98,6 +98,7 @@
 - `NvdimmLabelProtocol` and the Label Storage Area types.
 - BTT layout types `BttInfoBlock`, `BttMapEntry`, and `BttFlog`.
 - `GptHeader`.
+- `MasterBootRecord`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

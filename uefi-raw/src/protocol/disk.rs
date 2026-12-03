@@ -154,6 +154,25 @@ impl MbrPartitionRecord {
     }
 }
 
+/// Legacy Master Boot Record (`MASTER_BOOT_RECORD`), see UEFI 2.11 section
+/// 5.2.1.
+#[repr(C, packed)]
+#[derive(Clone, Copy, Debug)]
+pub struct MasterBootRecord {
+    /// The spec's table gives a length of 424 bytes, but the next field
+    /// starts at byte offset 440.
+    pub boot_code: [u8; 440],
+    pub unique_mbr_disk_signature: u32,
+    pub unknown: u16,
+    pub partition_record: [MbrPartitionRecord; 4],
+    /// Must be [`MasterBootRecord::SIGNATURE`].
+    pub signature: u16,
+}
+
+impl MasterBootRecord {
+    pub const SIGNATURE: u16 = 0xaa55;
+}
+
 newtype_enum! {
     /// GUID that defines the type of partition. Only three values are
     /// defined in the UEFI specification; OS vendors define their own
@@ -397,6 +416,9 @@ const _: () = {
 
     assert!(size_of::<MbrPartitionRecord>() == 16);
     assert!(align_of::<MbrPartitionRecord>() == 1);
+    assert!(size_of::<MasterBootRecord>() == 512);
+    assert!(offset_of!(MasterBootRecord, unique_mbr_disk_signature) == 440);
+    assert!(offset_of!(MasterBootRecord, partition_record) == 446);
     assert!(size_of::<GptPartitionEntry>() == 128);
     assert!(align_of::<GptPartitionEntry>() == 1);
     assert!(size_of::<GptHeader>() == 92);

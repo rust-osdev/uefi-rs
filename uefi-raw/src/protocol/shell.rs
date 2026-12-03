@@ -211,4 +211,10 @@ pub struct ShellProtocol {
 
 impl ShellProtocol {
     pub const GUID: Guid = guid!("6302d008-7f9b-4f30-87ac-60c9fef5da4e");
+
+    /// Major version of the shell spec that this protocol definition follows.
+    pub const MAJOR_VERSION: u32 = 2;
+
+    /// Minor version of the shell spec that this protocol definition follows.
+    pub const MINOR_VERSION: u32 = 2;
 }

@@ -148,6 +148,7 @@
   MAX_ISO_BUFFER_NUM1}`.
 - `FirmwareManagementUpdateImageProgressFn`.
 - `ShellStatus`.
+- `ShellProtocol::{MAJOR_VERSION, MINOR_VERSION}`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

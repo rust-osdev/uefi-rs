@@ -5,8 +5,11 @@
 //! Capsules are used to pass information to the firmware, for example to
 //! trigger a firmware update.
 
+#[cfg(doc)]
+use crate::protocol::firmware_management::FirmwareManagementCapsuleImageHeader;
 use crate::table::boot::MemoryType;
-use crate::{Guid, PhysicalAddress, guid};
+use crate::time::Time;
+use crate::{Char16, Guid, PhysicalAddress, Status, guid};
 use bitflags::bitflags;
 use core::mem::offset_of;
 
@@ -198,3 +201,101 @@ pub struct MemoryRangeCapsuleResult {
     /// none was processed.
     pub number_of_memory_ranges: u64,
 }
+
+/// Header of a capsule processing result
+/// (`EFI_CAPSULE_RESULT_VARIABLE_HEADER`).
+///
+/// The firmware stores the results in variables named `CapsuleNNNN`, where
+/// `NNNN` is a four-digit hex number, with the vendor GUID
+/// [`VariableVendor::CAPSULE_REPORT`]. Depending on [`capsule_guid`], the
+/// header is followed by additional data, for example
+/// [`CapsuleResultVariableFmp`] or [`CapsuleResultVariableJson`].
+///
+/// [`capsule_guid`]: Self::capsule_guid
+/// [`VariableVendor::CAPSULE_REPORT`]: crate::table::runtime::VariableVendor::CAPSULE_REPORT
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct CapsuleResultVariableHeader {
+    /// Size in bytes of the variable, including the additional data after the
+    /// header.
+    pub variable_total_size: u32,
+
+    /// Reserved for alignment.
+    pub reserved: u32,
+
+    /// GUID from the [`CapsuleHeader`] of the processed capsule.
+    pub capsule_guid: Guid,
+
+    /// System time when the processing completed.
+    pub capsule_processed: Time,
+
+    /// Result of the capsule processing.
+    pub capsule_status: Status,
+}
+
+const _: () = {
+    assert!(offset_of!(CapsuleResultVariableHeader, capsule_guid) == 8);
+    assert!(offset_of!(CapsuleResultVariableHeader, capsule_processed) == 24);
+    assert!(offset_of!(CapsuleResultVariableHeader, capsule_status) == 40);
+    assert!(size_of::<CapsuleResultVariableHeader>() == 40 + size_of::<usize>());
+};
+
+/// Additional capsule processing result data for firmware management capsules
+/// (`EFI_CAPSULE_RESULT_VARIABLE_FMP`).
+///
+/// Follows a [`CapsuleResultVariableHeader`] whose `capsule_guid` is
+/// `EFI_FIRMWARE_MANAGEMENT_CAPSULE_ID_GUID`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct CapsuleResultVariableFmp {
+    /// Version of this structure, currently 1.
+    pub version: u16,
+
+    /// Zero-based index of the processed payload within the capsule.
+    pub payload_index: u8,
+
+    /// [`FirmwareManagementCapsuleImageHeader::update_image_index`].
+    pub update_image_index: u8,
+
+    /// [`FirmwareManagementCapsuleImageHeader::update_image_type_id`].
+    pub update_image_type_id: Guid,
+
+    /// Null-terminated file name of the capsule, or an empty string if the
+    /// capsule was not loaded from disk.
+    ///
+    /// It is followed by `CapsuleTarget`, a null-terminated string with the
+    /// text representation of the device path of the device that publishes
+    /// the firmware management protocol, or an empty string if unknown.
+    pub capsule_file_name: [Char16; 0],
+}
+
+const _: () = {
+    assert!(offset_of!(CapsuleResultVariableFmp, update_image_type_id) == 4);
+    assert!(offset_of!(CapsuleResultVariableFmp, capsule_file_name) == 20);
+    assert!(size_of::<CapsuleResultVariableFmp>() == 20);
+};
+
+/// Additional capsule processing result data for JSON capsules
+/// (`EFI_CAPSULE_RESULT_VARIABLE_JSON`).
+///
+/// Follows a [`CapsuleResultVariableHeader`] whose `capsule_guid` is
+/// `EFI_JSON_CAPSULE_ID_GUID`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct CapsuleResultVariableJson {
+    /// Version of this structure, currently 1.
+    pub version: u32,
+
+    /// Identifier of the processed capsule.
+    pub capsule_id: u32,
+
+    /// Length in bytes of [`resp`].
+    ///
+    /// [`resp`]: Self::resp
+    pub resp_length: u32,
+
+    /// JSON payload of the reply.
+    pub resp: [u8; 0],
+}
+
+const _: () = assert!(size_of::<CapsuleResultVariableJson>() == 12);

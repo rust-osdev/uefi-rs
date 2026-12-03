@@ -58,6 +58,7 @@
 - `PlatformDriverOverrideProtocol`.
 - `BusSpecificDriverOverrideProtocol`.
 - `DriverDiagnostics2Protocol`.
+- `PlatformToDriverConfigurationProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

@@ -11,6 +11,8 @@
 - `proto::console::gop::EdidOverride`, `EdidOverrideAttributes`, and
   `EdidOverrideData`.
 - `proto::console::text::ScanCode::PAUSE`.
+- `proto::console::text::ScanCode` implements `Default`, which is
+  `ScanCode::NULL`.
 
 ## Changed
 

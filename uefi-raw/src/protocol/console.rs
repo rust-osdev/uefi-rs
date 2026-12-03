@@ -58,8 +58,7 @@ impl AbsolutePointerProtocol {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[repr(C)]
 pub struct InputKey {
-    /// See [`ScanCode`].
-    pub scan_code: u16,
+    pub scan_code: ScanCode,
     pub unicode_char: Char16,
 }
 
@@ -70,6 +69,7 @@ newtype_enum! {
     /// Codes `0x8000` to `0xFFFF` are reserved for OEM use. Therefore, this C
     /// enum is _not_ safe to model as a Rust enum (where the compiler must know
     /// about all variants at compile time).
+    #[derive(Default)]
     pub enum ScanCode: u16 => {
         /// Null scan code, indicates that the Unicode character should be used.
         NULL = 0x0000,

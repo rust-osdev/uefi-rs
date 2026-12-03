@@ -108,6 +108,7 @@
 - `TapeIoProtocol` and `TapeHeader`.
 - `SdMmcPassThruProtocol`.
 - `RamDiskProtocol`.
+- `UfsDeviceConfigProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

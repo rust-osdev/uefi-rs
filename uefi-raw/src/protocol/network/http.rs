@@ -295,3 +295,38 @@ pub struct HttpUtilitiesProtocol {
 impl HttpUtilitiesProtocol {
     pub const GUID: Guid = guid!("3e35c163-4074-45dd-431e-23989dd86b32");
 }
+
+/// HTTP boot callback protocol (`EFI_HTTP_BOOT_CALLBACK_PROTOCOL`), see
+/// UEFI 2.11 section 24.7.12.
+#[derive(Debug)]
+#[repr(C)]
+pub struct HttpBootCallbackProtocol {
+    /// Returning an error status aborts the HTTP boot.
+    pub callback: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        data_type: HttpBootCallbackDataType,
+        received: Boolean,
+        data_length: u32,
+        data: *const c_void,
+    ) -> Status,
+}
+
+impl HttpBootCallbackProtocol {
+    pub const GUID: Guid = guid!("ba23b311-343d-11e6-9185-5820b1d65299");
+}
+
+newtype_enum! {
+    /// Event and data type of [`HttpBootCallbackProtocol::callback`].
+    pub enum HttpBootCallbackDataType: i32 => {
+        DHCP4            = 0,
+        DHCP6            = 1,
+        /// Data is an [`HttpMessage`] to be transmitted.
+        HTTP_REQUEST     = 2,
+        /// Data is a received [`HttpMessage`].
+        HTTP_RESPONSE    = 3,
+        /// Data is part of the received entity body.
+        HTTP_ENTITY_BODY = 4,
+        HTTP_AUTH_INFO   = 5,
+        TYPE_MAX         = 6,
+    }
+}

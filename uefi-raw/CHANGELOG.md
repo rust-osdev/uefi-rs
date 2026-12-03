@@ -118,6 +118,7 @@
 - `HttpConnectRequestData`.
 - `TlsProtocol` and its session data types.
 - `HttpUtilitiesProtocol`.
+- `HttpBootCallbackProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

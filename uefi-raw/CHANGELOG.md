@@ -57,6 +57,7 @@
 - `DeferredImageLoadProtocol`.
 - `PlatformDriverOverrideProtocol`.
 - `BusSpecificDriverOverrideProtocol`.
+- `DriverDiagnostics2Protocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

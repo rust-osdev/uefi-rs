@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::protocol::device_path::DevicePathProtocol;
-use crate::{Guid, Handle, Status, guid};
+use crate::{Char8, Char16, Guid, Handle, Status, guid, newtype_enum};
 
 #[derive(Debug)]
 #[repr(C)]
@@ -85,6 +85,52 @@ pub struct BusSpecificDriverOverrideProtocol {
 
 impl BusSpecificDriverOverrideProtocol {
     pub const GUID: Guid = guid!("3bc1b285-8a15-4a82-aabf-4d7d13fb3265");
+}
+
+newtype_enum! {
+    /// Type of diagnostics to run with [`DriverDiagnostics2Protocol`].
+    pub enum DriverDiagnosticType: i32 => {
+        /// Standard diagnostics. Every implementation must support this type.
+        STANDARD      = 0,
+        /// Diagnostics that may take an extended amount of time.
+        EXTENDED      = 1,
+        /// Diagnostics for a manufacturing and test environment.
+        MANUFACTURING = 2,
+        /// Cancels diagnostics that are still running after a previous call
+        /// returned `NOT_READY`.
+        CANCEL        = 3,
+        MAXIMUM       = 4,
+    }
+}
+
+/// Runs diagnostics on a controller that a driver manages.
+///
+/// See UEFI 2.11 section 11.4.
+#[derive(Debug)]
+#[repr(C)]
+pub struct DriverDiagnostics2Protocol {
+    /// Runs diagnostics on a controller.
+    ///
+    /// On return, `buffer` holds a null-terminated string followed by data
+    /// whose format `error_type` defines. The caller must free `buffer` with
+    /// `FreePool()`.
+    pub run_diagnostics: unsafe extern "efiapi" fn(
+        this: *const Self,
+        controller_handle: Handle,
+        child_handle: Handle,
+        diagnostic_type: DriverDiagnosticType,
+        language: *const Char8,
+        error_type: *mut *const Guid,
+        buffer_size: *mut usize,
+        buffer: *mut *mut Char16,
+    ) -> Status,
+
+    /// Null-terminated ASCII string of supported RFC 4646 language codes.
+    pub supported_languages: *const Char8,
+}
+
+impl DriverDiagnostics2Protocol {
+    pub const GUID: Guid = guid!("4d330321-025f-4aac-90d8-5ed900173b63");
 }
 
 #[derive(Debug)]

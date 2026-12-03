@@ -59,5 +59,6 @@ pub mod shell;
 pub mod shell_params;
 pub mod status_code;
 pub mod string;
+pub mod tape;
 pub mod tcg;
 pub mod usb;

@@ -704,6 +704,9 @@ mod messaging {
 
         /// UART flow control GUID.
         pub const UART_FLOW_CONTROL: Guid = guid!("37499a9d-542f-4c89-a026-35da142094e4");
+
+        /// Serial Attached SCSI (SAS) GUID.
+        pub const SAS: Guid = guid!("d487ddb4-008b-11d9-afdc-001083ffca4d");
     }
 
     // The spec defines a couple specific messaging-vendor types here,
@@ -748,6 +751,34 @@ mod messaging {
             const XON_XOFF = 0x0000_0002;
         }
     }
+
+    /// Serial Attached SCSI (SAS) messaging device path node. This is a
+    /// [`Vendor`] node with the [`Vendor::SAS`] GUID. See also [`SasEx`].
+    #[raw]
+    #[repr(C, packed)]
+    pub struct Sas {
+        pub header: DevicePathHeader,
+
+        /// Set to [`Vendor::SAS`].
+        pub vendor_guid: Guid,
+
+        pub _reserved: u32,
+
+        /// SAS address.
+        pub sas_address: u64,
+
+        /// Logical Unit Number.
+        pub logical_unit_number: u64,
+
+        /// Information about the device and its interconnect.
+        pub info: u16,
+
+        /// Relative Target Port (RTP).
+        pub relative_target_port: u16,
+    }
+
+    #[raw]
+    const _: () = assert!(size_of::<Sas>() == 44);
 
     /// Serial Attached SCSI (SAS) extended messaging device path node.
     // The spec says 32, but it seems to be wrong.

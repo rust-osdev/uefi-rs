@@ -69,4 +69,9 @@ impl ConfigurationTable {
     ///
     /// [`RtPropertiesTable`]: crate::table::rt_properties::RtPropertiesTable
     pub const RT_PROPERTIES_GUID: Guid = guid!("eb66918a-7eef-402a-842e-931d21c38ae9");
+
+    /// Entry pointing to the [`ConformanceProfilesTable`].
+    ///
+    /// [`ConformanceProfilesTable`]: crate::table::conformance_profiles::ConformanceProfilesTable
+    pub const CONFORMANCE_PROFILES_GUID: Guid = guid!("36122546-f7e7-4c8f-bd9b-eb8525b50c0b");
 }

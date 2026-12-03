@@ -133,6 +133,7 @@
 - `FirmwareManagementUpdateImageProgressFn`.
 - `ShellStatus`.
 - `ShellProtocol::{MAJOR_VERSION, MINOR_VERSION}`.
+- `ShellDynamicCommandProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -59,6 +59,7 @@ pub mod scsi;
 pub mod sd_mmc;
 pub mod security;
 pub mod shell;
+pub mod shell_dynamic_command;
 pub mod shell_params;
 pub mod status_code;
 pub mod string;

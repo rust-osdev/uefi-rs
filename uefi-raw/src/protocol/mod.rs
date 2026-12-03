@@ -30,6 +30,7 @@ pub mod acpi;
 pub mod ata;
 pub mod block;
 pub mod console;
+pub mod debug;
 pub mod device_path;
 pub mod disk;
 pub mod driver;

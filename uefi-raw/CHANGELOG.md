@@ -55,6 +55,7 @@
   `AdapterInfoNetworkBoot`, `AdapterInfoSanMacAddress`,
   `AdapterInfoUndiIpv6Support`, `AdapterInfoMediaType`, and
   `AdapterInfoCdatType`.
+- `DebugSupportProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

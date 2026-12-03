@@ -132,6 +132,7 @@
   MAX_ISO_BUFFER_NUM1}`.
 - `FirmwareManagementUpdateImageProgressFn`.
 - `ShellStatus`.
+- `ShellProtocol::{MAJOR_VERSION, MINOR_VERSION}`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -2,9 +2,9 @@
 
 //! Bindings for HII Image protocols and data types
 
-use super::{HiiHandle, ImageId};
+use super::{HiiHandle, HiiPackageHeader, ImageId};
 use crate::protocol::console::{GraphicsOutputBltPixel, GraphicsOutputProtocol};
-use crate::{Guid, Status, guid};
+use crate::{Guid, Status, guid, newtype_enum};
 use core::{fmt, ptr};
 
 bitflags::bitflags! {
@@ -175,3 +175,291 @@ pub struct HiiImageExProtocol {
 impl HiiImageExProtocol {
     pub const GUID: Guid = guid!("1a1241e6-8f19-41a9-bc0e-e8ef39e06546");
 }
+
+/// `EFI_HII_IMAGE_PACKAGE_HDR`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiImagePackageHdr {
+    pub header: HiiPackageHeader,
+    /// Offset of the first image block from the start of the package, or 0
+    /// if there are no images.
+    pub image_info_offset: u32,
+    /// Offset of the palette information from the start of the package, or
+    /// 0 if there are no palettes.
+    pub palette_info_offset: u32,
+}
+
+newtype_enum! {
+    /// Image block type (`EFI_HII_IIBT_*`).
+    pub enum HiiImageBlockType: u8 => {
+        END = 0x00,
+        IMAGE_1BIT = 0x10,
+        IMAGE_1BIT_TRANS = 0x11,
+        IMAGE_4BIT = 0x12,
+        IMAGE_4BIT_TRANS = 0x13,
+        IMAGE_8BIT = 0x14,
+        IMAGE_8BIT_TRANS = 0x15,
+        IMAGE_24BIT = 0x16,
+        IMAGE_24BIT_TRANS = 0x17,
+        IMAGE_JPEG = 0x18,
+        IMAGE_PNG = 0x19,
+        DUPLICATE = 0x20,
+        SKIP2 = 0x21,
+        SKIP1 = 0x22,
+        EXT1 = 0x30,
+        EXT2 = 0x31,
+        EXT4 = 0x32,
+    }
+}
+
+/// `EFI_HII_IMAGE_BLOCK`: the common header of all image blocks.
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiImageBlock {
+    pub block_type: HiiImageBlockType,
+}
+
+/// `EFI_HII_IIBT_END_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtEndBlock {
+    pub header: HiiImageBlock,
+}
+
+/// `EFI_HII_IIBT_EXT1_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtExt1Block {
+    pub header: HiiImageBlock,
+    pub block_type2: u8,
+    pub length: u8,
+}
+
+/// `EFI_HII_IIBT_EXT2_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtExt2Block {
+    pub header: HiiImageBlock,
+    pub block_type2: u8,
+    pub length: u16,
+}
+
+/// `EFI_HII_IIBT_EXT4_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtExt4Block {
+    pub header: HiiImageBlock,
+    pub block_type2: u8,
+    pub length: u32,
+}
+
+/// `EFI_HII_IIBT_IMAGE_1BIT_BASE`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage1BitBase {
+    pub width: u16,
+    pub height: u16,
+    pub data: [u8; 0],
+}
+
+/// `EFI_HII_IIBT_IMAGE_1BIT_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage1BitBlock {
+    pub header: HiiImageBlock,
+    pub palette_index: u8,
+    pub bitmap: HiiIibtImage1BitBase,
+}
+
+/// `EFI_HII_IIBT_IMAGE_1BIT_TRANS_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage1BitTransBlock {
+    pub header: HiiImageBlock,
+    pub palette_index: u8,
+    pub bitmap: HiiIibtImage1BitBase,
+}
+
+/// `EFI_HII_IIBT_IMAGE_4BIT_BASE`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage4BitBase {
+    pub width: u16,
+    pub height: u16,
+    pub data: [u8; 0],
+}
+
+/// `EFI_HII_IIBT_IMAGE_4BIT_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage4BitBlock {
+    pub header: HiiImageBlock,
+    pub palette_index: u8,
+    pub bitmap: HiiIibtImage4BitBase,
+}
+
+/// `EFI_HII_IIBT_IMAGE_4BIT_TRANS_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage4BitTransBlock {
+    pub header: HiiImageBlock,
+    pub palette_index: u8,
+    pub bitmap: HiiIibtImage4BitBase,
+}
+
+/// `EFI_HII_IIBT_IMAGE_8BIT_BASE`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage8BitBase {
+    pub width: u16,
+    pub height: u16,
+    pub data: [u8; 0],
+}
+
+/// `EFI_HII_IIBT_IMAGE_8BIT_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage8BitBlock {
+    pub header: HiiImageBlock,
+    pub palette_index: u8,
+    pub bitmap: HiiIibtImage8BitBase,
+}
+
+/// `EFI_HII_IIBT_IMAGE_8BIT_TRANS_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage8BitTransBlock {
+    pub header: HiiImageBlock,
+    pub palette_index: u8,
+    pub bitmap: HiiIibtImage8BitBase,
+}
+
+/// `EFI_HII_RGB_PIXEL`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiRgbPixel {
+    pub b: u8,
+    pub g: u8,
+    pub r: u8,
+}
+
+/// `EFI_HII_IIBT_IMAGE_24BIT_BASE`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage24BitBase {
+    pub width: u16,
+    pub height: u16,
+    pub bitmap: [HiiRgbPixel; 0],
+}
+
+/// `EFI_HII_IIBT_IMAGE_24BIT_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage24BitBlock {
+    pub header: HiiImageBlock,
+    pub bitmap: HiiIibtImage24BitBase,
+}
+
+/// `EFI_HII_IIBT_IMAGE_24BIT_TRANS_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtImage24BitTransBlock {
+    pub header: HiiImageBlock,
+    pub bitmap: HiiIibtImage24BitBase,
+}
+
+/// `EFI_HII_IIBT_DUPLICATE_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtDuplicateBlock {
+    pub header: HiiImageBlock,
+    pub image_id: ImageId,
+}
+
+/// `EFI_HII_IIBT_JPEG_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtJpegBlock {
+    pub header: HiiImageBlock,
+    /// Size of `data` in bytes.
+    pub size: u32,
+    pub data: [u8; 0],
+}
+
+/// `EFI_HII_IIBT_PNG_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtPngBlock {
+    pub header: HiiImageBlock,
+    /// Size of `data` in bytes.
+    pub size: u32,
+    pub data: [u8; 0],
+}
+
+/// `EFI_HII_IIBT_SKIP1_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtSkip1Block {
+    pub header: HiiImageBlock,
+    pub skip_count: u8,
+}
+
+/// `EFI_HII_IIBT_SKIP2_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiIibtSkip2Block {
+    pub header: HiiImageBlock,
+    pub skip_count: u16,
+}
+
+/// `EFI_HII_IMAGE_PALETTE_INFO_HEADER`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiImagePaletteInfoHeader {
+    pub palette_count: u16,
+}
+
+/// `EFI_HII_IMAGE_PALETTE_INFO`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiImagePaletteInfo {
+    /// Size of the palette information.
+    pub palette_size: u16,
+    pub palette_value: [HiiRgbPixel; 0],
+}
+
+// Compile-time ABI checks.
+//
+// EDK2 declares these C structs inside `#pragma pack(1)`. The types that end
+// in a zero-length array are smaller than their C counterparts by exactly that
+// array, as described in the API guidelines.
+const _: () = {
+    check_abi! {
+        HiiImagePackageHdr => 12,
+        HiiImageBlock => 1,
+        HiiIibtEndBlock => 1,
+        HiiIibtExt1Block => 3,
+        HiiIibtExt2Block => 4,
+        HiiIibtExt4Block => 6,
+        HiiIibtImage1BitBase => 4,
+        HiiIibtImage1BitBlock => 6,
+        HiiIibtImage1BitTransBlock => 6,
+        HiiIibtImage4BitBase => 4,
+        HiiIibtImage4BitBlock => 6,
+        HiiIibtImage4BitTransBlock => 6,
+        HiiIibtImage8BitBase => 4,
+        HiiIibtImage8BitBlock => 6,
+        HiiIibtImage8BitTransBlock => 6,
+        HiiRgbPixel => 3,
+        HiiIibtImage24BitBase => 4,
+        HiiIibtImage24BitBlock => 5,
+        HiiIibtImage24BitTransBlock => 5,
+        HiiIibtDuplicateBlock => 3,
+        HiiIibtJpegBlock => 5,
+        HiiIibtPngBlock => 5,
+        HiiIibtSkip1Block => 2,
+        HiiIibtSkip2Block => 3,
+        HiiImagePaletteInfoHeader => 2,
+        HiiImagePaletteInfo => 2,
+    }
+};

@@ -69,6 +69,8 @@
 - **Breaking**: The `attributes` parameter of `BootServices::open_protocol`
   and `OpenProtocolInformationEntry::attributes` are now
   `OpenProtocolAttributes` instead of `u32`.
+- **Breaking**: `InputKey::scan_code` is now a `ScanCode` instead of a `u16`.
+  `ScanCode` implements `Default`, which is `ScanCode::NULL`.
 
 ## Removed
 

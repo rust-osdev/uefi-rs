@@ -123,10 +123,10 @@ impl TryFrom<InputKey> for Key {
     /// Fails if the key carries a character that is not valid UCS-2, such
     /// as a surrogate code unit.
     fn try_from(k: InputKey) -> result::Result<Self, Self::Error> {
-        if k.scan_code == ScanCode::NULL.0 {
+        if k.scan_code == ScanCode::NULL {
             Char16::try_from(k.unicode_char).map(Self::Printable)
         } else {
-            Ok(Self::Special(ScanCode(k.scan_code)))
+            Ok(Self::Special(k.scan_code))
         }
     }
 }
@@ -230,8 +230,8 @@ impl InputEx {
         let raw_key_data = RawKeyData {
             key: InputKey {
                 scan_code: match key_data.key {
-                    Key::Special(s) => s.0,
-                    Key::Printable(_) => ScanCode::NULL.0,
+                    Key::Special(s) => s,
+                    Key::Printable(_) => ScanCode::NULL,
                 },
                 unicode_char: match key_data.key {
                     Key::Printable(c) => c.into(),
@@ -331,7 +331,7 @@ mod tests {
     #[test]
     fn test_key_from_raw() {
         let raw = InputKey {
-            scan_code: ScanCode::NULL.0,
+            scan_code: ScanCode::NULL,
             unicode_char: u16::from(b'a'),
         };
         assert_eq!(
@@ -340,14 +340,14 @@ mod tests {
         );
 
         let raw = InputKey {
-            scan_code: ScanCode::ESCAPE.0,
+            scan_code: ScanCode::ESCAPE,
             unicode_char: 0,
         };
         assert_eq!(Key::try_from(raw), Ok(Key::Special(ScanCode::ESCAPE)));
 
         // A surrogate is not a valid UCS-2 character.
         let raw = InputKey {
-            scan_code: ScanCode::NULL.0,
+            scan_code: ScanCode::NULL,
             unicode_char: 0xd800,
         };
         assert!(Key::try_from(raw).is_err());

@@ -1,6 +1,8 @@
 # uefi - [Unreleased]
 
 ## Added
+- `proto::console::text::ScanCode` implements `Default`, which is
+  `ScanCode::NULL`.
 
 ## Changed
 - `proto::console::text::ScanCode` is a re-export of

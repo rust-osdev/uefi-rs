@@ -51,6 +51,10 @@
 - `DriverFamilyOverrideProtocol`.
 - `DriverHealthProtocol`.
 - `AdapterInformationProtocol`.
+- `AdapterInformationProtocol` information blocks: `AdapterInfoMediaState`,
+  `AdapterInfoNetworkBoot`, `AdapterInfoSanMacAddress`,
+  `AdapterInfoUndiIpv6Support`, `AdapterInfoMediaType`, and
+  `AdapterInfoCdatType`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

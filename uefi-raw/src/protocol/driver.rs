@@ -2,7 +2,7 @@
 
 use crate::protocol::device_path::DevicePathProtocol;
 use crate::protocol::hii::{HiiHandle, StringId};
-use crate::{Char8, Char16, Guid, Handle, Status, guid, newtype_enum};
+use crate::{Boolean, Char8, Char16, Guid, Handle, MacAddress, Status, guid, newtype_enum};
 use core::ffi::c_void;
 
 #[derive(Debug)]
@@ -375,3 +375,105 @@ pub struct AdapterInformationProtocol {
 impl AdapterInformationProtocol {
     pub const GUID: Guid = guid!("e5dd1403-d622-c24e-8488-c71b17f5e802");
 }
+
+/// Network media state information block of [`AdapterInformationProtocol`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoMediaState {
+    /// `SUCCESS` if media is attached, `NOT_READY` if media is reattaching,
+    /// or `NO_MEDIA` if no media is attached.
+    pub media_state: Status,
+}
+
+impl AdapterInfoMediaState {
+    pub const GUID: Guid = guid!("d7c74207-a831-4a26-b1f5-d193065ce8b6");
+}
+
+/// iSCSI and FCoE boot information block of [`AdapterInformationProtocol`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoNetworkBoot {
+    /// Supports iSCSI boot over IPv4.
+    pub iscsi_ipv4_boot_capability: Boolean,
+    /// Supports iSCSI boot over IPv6.
+    pub iscsi_ipv6_boot_capability: Boolean,
+    /// Supports FCoE boot.
+    pub fcoe_boot_capability: Boolean,
+    /// Supports an iSCSI or FCoE boot offload engine.
+    pub offload_capability: Boolean,
+    /// Supports multipath I/O for iSCSI boot.
+    pub iscsi_mpio_capability: Boolean,
+    /// Configured for iSCSI boot over IPv4.
+    pub iscsi_ipv4_boot: Boolean,
+    /// Configured for iSCSI boot over IPv6.
+    pub iscsi_ipv6_boot: Boolean,
+    /// Configured for FCoE boot.
+    pub fcoe_boot: Boolean,
+}
+
+impl AdapterInfoNetworkBoot {
+    pub const GUID: Guid = guid!("1fbd2960-4130-41e5-94ac-d2cf037fb37c");
+}
+
+/// SAN MAC address information block of [`AdapterInformationProtocol`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoSanMacAddress {
+    /// MAC address that the fabric assigned to the port at login.
+    pub san_mac_address: MacAddress,
+}
+
+impl AdapterInfoSanMacAddress {
+    pub const GUID: Guid = guid!("114da5ef-2cf1-4e12-9bbb-c470b55205d9");
+}
+
+/// UNDI IPv6 support information block of [`AdapterInformationProtocol`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoUndiIpv6Support {
+    /// The UNDI supports IPv6 traffic.
+    pub ipv6_support: Boolean,
+}
+
+impl AdapterInfoUndiIpv6Support {
+    pub const GUID: Guid = guid!("4bd56be3-4975-4d8a-a0ad-c491204b5d4d");
+}
+
+/// Network media type information block of [`AdapterInformationProtocol`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct AdapterInfoMediaType {
+    /// 1 for Ethernet, 2 for wireless Ethernet. Other values are reserved.
+    pub media_type: u8,
+}
+
+impl AdapterInfoMediaType {
+    pub const GUID: Guid = guid!("8484472f-71ec-411a-b39c-62cd94d9916e");
+}
+
+/// Coherent Device Attribute Table (CDAT) information block of
+/// [`AdapterInformationProtocol`], for CXL and similar devices.
+///
+/// Named `EFI_ADAPTER_INFO_CDAT_TYPE_TYPE` in the spec.
+#[derive(Debug)]
+#[repr(C)]
+pub struct AdapterInfoCdatType {
+    /// Size of `cdat` in bytes.
+    pub cdat_size: usize,
+    /// CDAT structures.
+    pub cdat: [u8; 0],
+}
+
+impl AdapterInfoCdatType {
+    pub const GUID: Guid = guid!("77af24d1-b6f0-42b9-83f5-8fe6e83eb6f0");
+}
+
+// Compile-time ABI checks.
+const _: () = {
+    assert!(size_of::<AdapterInfoMediaState>() == size_of::<usize>());
+    assert!(size_of::<AdapterInfoNetworkBoot>() == 8);
+    assert!(size_of::<AdapterInfoSanMacAddress>() == 32);
+    assert!(size_of::<AdapterInfoUndiIpv6Support>() == 1);
+    assert!(size_of::<AdapterInfoMediaType>() == 1);
+    assert!(size_of::<AdapterInfoCdatType>() == size_of::<usize>());
+};

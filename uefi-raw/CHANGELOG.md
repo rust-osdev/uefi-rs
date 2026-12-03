@@ -29,6 +29,7 @@
   JSON_CAPSULE_RESULT_GUID}`.
 - `FirmwareManagementCapsuleHeader::GUID`.
 - `HashProtocol`.
+- `Hash2Protocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

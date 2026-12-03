@@ -8,7 +8,10 @@ use core::fmt::{self, Debug, Formatter};
 newtype_enum! {
     /// Hash algorithm GUIDs (`EFI_HASH_ALGORITHM_*_GUID`).
     ///
-    /// UEFI 2.11 lists only the `*_NOPAD` algorithms for [`HashProtocol`].
+    /// UEFI 2.11 lists only the `*_NOPAD` algorithms for [`HashProtocol`],
+    /// and all other algorithms for [`Hash2Protocol`].
+    ///
+    /// [`Hash2Protocol`]: super::hash2::Hash2Protocol
     pub enum HashAlgorithm: Guid => {
         /// SHA-1.
         SHA1 = guid!("2ae9d80f-3fb2-4095-b7b1-e93157b946b6"),

@@ -134,6 +134,7 @@
 - `HttpConnectRequestData`.
 - `TlsProtocol` and its session data types.
 - `HttpUtilitiesProtocol`.
+- `HttpBootCallbackProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

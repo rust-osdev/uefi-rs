@@ -115,6 +115,7 @@
 - `MasterBootRecord`.
 - `SimpleNetworkProtocol::REVISION`, `NetworkMode::MAX_MCAST_FILTER_COUNT`, and
   `Ip4Config2InterfaceInfo::NAME_SIZE`.
+- `ManagedNetworkProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

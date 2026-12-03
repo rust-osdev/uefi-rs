@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! NVDIMM label protocol, see UEFI 2.11 section 13.19.
+//! NVDIMM label protocol and BTT layout. See UEFI 2.11 sections 13.19 and 6.
 
 use crate::{Char8, Guid, Status, guid, newtype_enum};
 use bitflags::bitflags;
@@ -129,6 +129,89 @@ pub struct NvdimmLabelSetCookieInfo {
     pub mapping: [NvdimmLabelSetCookieMap; 0],
 }
 
+bitflags! {
+    /// Flags of a [`BttInfoBlock`].
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+    #[repr(transparent)]
+    pub struct BttInfoBlockFlags: u32 {
+        const ERROR = 0x0000_0001;
+    }
+}
+
+/// BTT arena info block (`EFI_BTT_INFO_BLOCK`), see UEFI 2.11 section 6.2.1.
+///
+/// All `*_off` fields are relative to the start of the arena.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(C)]
+pub struct BttInfoBlock {
+    pub sig: [Char8; 16],
+    pub uuid: Guid,
+    /// UUID of the containing namespace.
+    pub parent_uuid: Guid,
+    pub flags: BttInfoBlockFlags,
+    pub major: u16,
+    pub minor: u16,
+    pub external_lba_size: u32,
+    pub external_n_lba: u32,
+    pub internal_lba_size: u32,
+    pub internal_n_lba: u32,
+    pub n_free: u32,
+    pub info_size: u32,
+    /// Offset of the next arena, or zero if no arena follows.
+    pub next_off: u64,
+    pub data_off: u64,
+    pub map_off: u64,
+    pub flog_off: u64,
+    pub info_off: u64,
+    pub unused: [Char8; 3968],
+    /// Fletcher64 checksum of this info block.
+    pub checksum: u64,
+}
+
+impl BttInfoBlock {
+    /// Alignment of all BTT structures in bytes.
+    pub const ALIGNMENT: u64 = 4096;
+    pub const MAJOR_VERSION: u16 = 2;
+    pub const MINOR_VERSION: u16 = 0;
+}
+
+bitflags! {
+    /// Entry of the BTT map (`EFI_BTT_MAP_ENTRY`), see UEFI 2.11 section
+    /// 6.2.2.
+    ///
+    /// With both flags set, the entry is a normal mapping. With none set, it
+    /// is still the initial identity mapping.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+    #[repr(transparent)]
+    pub struct BttMapEntry: u32 {
+        /// Mask of the post-map LBA in the arena's data area.
+        const POST_MAP_LBA = 0x3fff_ffff;
+        /// Reads return an error, unless [`Self::ZERO`] is also set.
+        const ERROR = 1 << 30;
+        /// Reads return zeros, unless [`Self::ERROR`] is also set.
+        const ZERO = 1 << 31;
+    }
+}
+
+/// Entry of the BTT flog (`EFI_BTT_FLOG`), see UEFI 2.11 section 6.2.3.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[repr(C)]
+pub struct BttFlog {
+    pub lba0: u32,
+    pub old_map0: u32,
+    pub new_map0: u32,
+    pub seq0: u32,
+    pub lba1: u32,
+    pub old_map1: u32,
+    pub new_map1: u32,
+    pub seq1: u32,
+}
+
+impl BttFlog {
+    /// Alignment of each flog entry in bytes.
+    pub const ALIGNMENT: u64 = 64;
+}
+
 // Compile-time ABI checks, derived from the C definitions.
 const _: () = {
     use core::mem::offset_of;
@@ -141,4 +224,8 @@ const _: () = {
     assert!(offset_of!(NvdimmLabel, type_guid) == 128);
     assert!(offset_of!(NvdimmLabel, checksum) == 248);
     assert!(size_of::<NvdimmLabelSetCookieMap>() == 48);
+    assert!(size_of::<BttInfoBlock>() == 4096);
+    assert!(offset_of!(BttInfoBlock, next_off) == 80);
+    assert!(offset_of!(BttInfoBlock, checksum) == 4088);
+    assert!(size_of::<BttFlog>() == 32);
 };

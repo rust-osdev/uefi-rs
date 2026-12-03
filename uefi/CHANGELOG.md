@@ -15,6 +15,9 @@
   `ScanCode::NULL`.
 - `proto::console::pointer::AbsolutePointerStateActiveButtons`.
 - `proto::device_path::messaging::Vendor::{UART_FLOW_CONTROL, SAS}`.
+- `ConfigTableEntry::{RT_PROPERTIES_GUID, CONFORMANCE_PROFILES_GUID, DTB_GUID,
+  MEMORY_RANGE_CAPSULE_GUID, JSON_CONFIG_DATA_GUID, JSON_CAPSULE_DATA_GUID,
+  JSON_CAPSULE_RESULT_GUID, TCG2_FINAL_EVENTS_GUID, CC_FINAL_EVENTS_GUID}`.
 
 ## Changed
 

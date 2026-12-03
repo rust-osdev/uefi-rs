@@ -541,3 +541,32 @@ newtype_enum! {
         RELATIVE = 2,
     }
 }
+
+/// Standard UEFI and PI event group GUIDs for [`BootServices::create_event_ex`].
+pub mod event_group {
+    use crate::{Guid, guid};
+
+    /// Signaled when `ExitBootServices()` is invoked.
+    pub const EXIT_BOOT_SERVICES: Guid = guid!("27abf055-b1b8-4c26-8048-748f37baa2df");
+
+    /// Signaled immediately before `ExitBootServices()` processes notifications.
+    pub const BEFORE_EXIT_BOOT_SERVICES: Guid = guid!("8be0e274-3970-4b44-80c5-1ab9502f3bfc");
+
+    /// Signaled when `SetVirtualAddressMap()` is invoked.
+    pub const VIRTUAL_ADDRESS_CHANGE: Guid = guid!("13fa7698-c831-49c7-87ea-8f43fcc25196");
+
+    /// Signaled when the UEFI memory map changes.
+    pub const MEMORY_MAP_CHANGE: Guid = guid!("78bee926-692f-48fd-9edb-01422ef0d7ab");
+
+    /// Signaled when the boot manager is about to load and execute a boot option.
+    pub const READY_TO_BOOT: Guid = guid!("7ce88fb3-4bd7-4679-87a8-a8d8dee50d2b");
+
+    /// Signaled immediately after `READY_TO_BOOT` event notifications complete.
+    pub const AFTER_READY_TO_BOOT: Guid = guid!("3a2a00ad-98b9-4cdf-a478-702777f1c10b");
+
+    /// Signaled during DXE dispatcher execution (PI specification).
+    pub const DXE_DISPATCH: Guid = guid!("7081e22f-cac6-4053-9468-675782cf88e5");
+
+    /// Signaled prior to invoking any UEFI drivers, applications, or connecting consoles (PI specification).
+    pub const END_OF_DXE: Guid = guid!("02ce967a-dd7e-4ffc-9ee7-810cf0470880");
+}

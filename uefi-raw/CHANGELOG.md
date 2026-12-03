@@ -45,6 +45,7 @@
 - `DeferredImageLoadProtocol`.
 - `PlatformDriverOverrideProtocol`.
 - `BusSpecificDriverOverrideProtocol`.
+- `DriverDiagnostics2Protocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

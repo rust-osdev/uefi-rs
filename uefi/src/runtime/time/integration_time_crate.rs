@@ -56,8 +56,10 @@ impl TryFrom<Time> for OffsetDateTime {
             ));
         }
 
-        let h = (value.0.time_zone / 60) as i8;
-        let m = (value.0.time_zone % 60) as i8;
+        // Localtime = UTC - TimeZone, so the UTC offset has the inverted sign.
+        let offset_minutes = -value.0.time_zone;
+        let h = (offset_minutes / 60) as i8;
+        let m = (offset_minutes % 60) as i8;
 
         let offset = UtcOffset::from_hms(h, m, 0)
             .map_err(time::Error::ComponentRange)
@@ -104,8 +106,9 @@ impl TryFrom<OffsetDateTime> for Time {
             minute: value.minute(),
             second: value.second(),
             nanosecond: value.nanosecond(),
+            // Localtime = UTC - TimeZone, so TimeZone has the inverted sign.
             time_zone: Some(
-                i16::try_from(timezone_offset_minutes)
+                i16::try_from(-timezone_offset_minutes)
                     .map_err(|_e| TimeConversionError(ConversionErrorInner::InvalidComponent))?,
             ),
             daylight: Default::default(),
@@ -154,7 +157,7 @@ mod tests {
     // important real-world offset edge case
     #[test]
     fn half_hour_timezone_roundtrip() {
-        let t = test_helpers::sample_time(90); // +01:30
+        let t = test_helpers::sample_time(90); // UTC-01:30
 
         let dt: OffsetDateTime = t.try_into().unwrap();
         let back: Time = dt.try_into().unwrap();
@@ -164,11 +167,27 @@ mod tests {
 
     #[test]
     fn negative_half_hour_timezone_roundtrip() {
-        let t = test_helpers::sample_time(-330); // -05:30
+        let t = test_helpers::sample_time(-330); // UTC+05:30
 
         let dt: OffsetDateTime = t.try_into().unwrap();
         let back: Time = dt.try_into().unwrap();
 
         assert_eq!(back.0.time_zone, -330);
+    }
+
+    /// 480 is Pacific Standard Time (UTC-08:00), as the spec defines
+    /// `Localtime = UTC - TimeZone`.
+    #[test]
+    fn timezone_sign_to_offset() {
+        let dt: OffsetDateTime = test_helpers::sample_time(480).try_into().unwrap();
+        assert_eq!(dt.offset().whole_minutes(), -480);
+    }
+
+    #[test]
+    fn timezone_sign_from_offset() {
+        let offset = UtcOffset::from_hms(-8, 0, 0).unwrap();
+        let dt = OffsetDateTime::UNIX_EPOCH.to_offset(offset);
+        let t: Time = dt.try_into().unwrap();
+        assert_eq!(t.0.time_zone, 480);
     }
 }

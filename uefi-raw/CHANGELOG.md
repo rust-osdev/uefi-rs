@@ -69,6 +69,7 @@
 - `HiiDevicePathPackageHdr`, `HiiGuidPackageHdr`, and `HiiKeyboardPackageHdr`.
 - `HiiSimpleFontPackageHdr`, `NarrowGlyph`, and `WideGlyph`.
 - `HiiFontPackageHdr` and the glyph blocks of the font package.
+- `HiiStringPackageHdr` and the string blocks of the string package.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

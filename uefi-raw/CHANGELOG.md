@@ -89,6 +89,7 @@
 - `SimpleFileSystemProtocol::REVISION`.
 - `ScsiIoTargetStatus::ACA_ACTIVE` and `ScsiIoTargetStatus::TASK_ABORTED`.
 - `NvmExpressFusedOperation`.
+- `EraseBlockProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

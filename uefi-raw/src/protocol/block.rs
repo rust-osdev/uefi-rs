@@ -98,3 +98,33 @@ pub struct BlockIo2Protocol {
 impl BlockIo2Protocol {
     pub const GUID: Guid = guid!("a77b2472-e282-4e9f-a245-c2c0e27bbcc1");
 }
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct EraseBlockToken {
+    /// Signaled on completion, or null for blocking I/O.
+    pub event: Event,
+    pub transaction_status: Status,
+}
+
+/// Erase Block protocol (`EFI_ERASE_BLOCK_PROTOCOL`), see UEFI 2.11
+/// section 13.12.
+#[derive(Debug)]
+#[repr(C)]
+pub struct EraseBlockProtocol {
+    pub revision: u64,
+    /// In logical blocks.
+    pub erase_length_granularity: u32,
+    pub erase_blocks: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        media_id: u32,
+        lba: Lba,
+        token: *mut EraseBlockToken,
+        size: usize,
+    ) -> Status,
+}
+
+impl EraseBlockProtocol {
+    pub const GUID: Guid = guid!("95a9a93e-a86e-4926-aaef-9918e772d987");
+    pub const REVISION: u64 = (2 << 16) | 60;
+}

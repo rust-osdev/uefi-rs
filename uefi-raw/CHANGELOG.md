@@ -113,6 +113,7 @@
 - `Udp6Protocol`.
 - `Dns4Protocol`.
 - `Dns6Protocol`.
+- `Mtftp4Protocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

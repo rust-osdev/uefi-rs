@@ -44,6 +44,7 @@
 - `LoadedImageProtocol::{REVISION, DEVICE_PATH_GUID}`.
 - `DeferredImageLoadProtocol`.
 - `PlatformDriverOverrideProtocol`.
+- `BusSpecificDriverOverrideProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

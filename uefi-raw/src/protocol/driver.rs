@@ -65,6 +65,22 @@ impl PlatformDriverOverrideProtocol {
     pub const GUID: Guid = guid!("6b30c738-a391-11d4-9a3b-0090273fc14d");
 }
 
+/// Lets a bus driver override the drivers that `ConnectController()` matches
+/// to a child controller.
+///
+/// See UEFI 2.11 section 11.3.
+#[derive(Debug)]
+#[repr(C)]
+pub struct BusSpecificDriverOverrideProtocol {
+    /// Returns the next override driver. A null handle gets the first one.
+    pub get_driver:
+        unsafe extern "efiapi" fn(this: *const Self, driver_image_handle: *mut Handle) -> Status,
+}
+
+impl BusSpecificDriverOverrideProtocol {
+    pub const GUID: Guid = guid!("3bc1b285-8a15-4a82-aabf-4d7d13fb3265");
+}
+
 #[derive(Debug)]
 #[repr(C)]
 pub struct ComponentName2Protocol {

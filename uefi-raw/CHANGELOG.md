@@ -117,6 +117,7 @@
 - `Mtftp6Protocol`.
 - `HttpConnectRequestData`.
 - `TlsProtocol` and its session data types.
+- `HttpUtilitiesProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

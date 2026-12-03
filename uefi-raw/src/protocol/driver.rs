@@ -2,6 +2,7 @@
 
 use crate::protocol::device_path::DevicePathProtocol;
 use crate::{Char8, Char16, Guid, Handle, Status, guid, newtype_enum};
+use core::ffi::c_void;
 
 #[derive(Debug)]
 #[repr(C)]
@@ -159,4 +160,85 @@ pub struct ServiceBindingProtocol {
     pub create_child:
         unsafe extern "efiapi" fn(this: *mut Self, child_handle: *mut Handle) -> Status,
     pub destroy_child: unsafe extern "efiapi" fn(this: *mut Self, child_handle: Handle) -> Status,
+}
+
+newtype_enum! {
+    /// Action that a driver reports with
+    /// [`PlatformToDriverConfigurationProtocol::response`].
+    pub enum PlatformConfigurationAction: i32 => {
+        /// The controller is usable with the updated configuration.
+        NONE               = 0,
+        /// The controller is not usable and must be stopped.
+        STOP_CONTROLLER    = 1,
+        /// The controller is usable only after a restart.
+        RESTART_CONTROLLER = 2,
+        /// The controller is usable only after a platform restart.
+        RESTART_PLATFORM   = 3,
+        /// Like `NONE`, but saving the configuration to NVRAM failed.
+        NVRAM_FAILED       = 4,
+        /// The driver does not support the parameter block format.
+        UNSUPPORTED_GUID   = 5,
+        MAXIMUM            = 6,
+    }
+}
+
+/// Lets a driver query configuration data from the platform in `Start()`.
+///
+/// See UEFI 2.11 section 11.7.
+#[derive(Debug)]
+#[repr(C)]
+pub struct PlatformToDriverConfigurationProtocol {
+    /// Returns the parameter block at `instance`. The platform owns the
+    /// returned GUID and block. Each successful call needs a `response` call.
+    pub query: unsafe extern "efiapi" fn(
+        this: *const Self,
+        controller_handle: Handle,
+        child_handle: Handle,
+        instance: *const usize,
+        parameter_type_guid: *mut *const Guid,
+        parameter_block: *mut *mut c_void,
+        parameter_block_size: *mut usize,
+    ) -> Status,
+
+    /// Reports the action that the driver took for a block from `query`.
+    pub response: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        controller_handle: Handle,
+        child_handle: Handle,
+        instance: *const usize,
+        parameter_type_guid: *const Guid,
+        parameter_block: *const c_void,
+        parameter_block_size: usize,
+        configuration_action: PlatformConfigurationAction,
+    ) -> Status,
+}
+
+impl PlatformToDriverConfigurationProtocol {
+    pub const GUID: Guid = guid!("642cd590-8059-4c0a-a958-c5ec07d23c4b");
+}
+
+/// Parameter block for DMTF SM CLP commands, returned by
+/// [`PlatformToDriverConfigurationProtocol::query`].
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct ConfigureClpParameterBlk {
+    /// Null-terminated UTF-8 CLP command line, allocated by the platform.
+    pub clp_command: *const Char8,
+    /// Length of `clp_command` in bytes.
+    pub clp_command_length: u32,
+    /// Null-terminated UTF-8 CLP return status, allocated by the driver.
+    pub clp_return_string: *mut Char8,
+    /// Length of `clp_return_string` in bytes.
+    pub clp_return_string_length: u32,
+    /// SM CLP command status.
+    pub clp_cmd_status: u8,
+    /// SM CLP processing error value.
+    pub clp_error_value: u8,
+    /// SM CLP message code. Bit 15 is the OEM message code flag.
+    pub clp_msg_code: u16,
+}
+
+impl ConfigureClpParameterBlk {
+    /// Parameter type GUID (`EFI_PLATFORM_TO_DRIVER_CONFIGURATION_CLP_GUID`).
+    pub const GUID: Guid = guid!("345ecc0e-0cb6-4b75-bb57-1b129c47333e");
 }

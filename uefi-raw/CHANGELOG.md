@@ -46,6 +46,7 @@
 - `PlatformDriverOverrideProtocol`.
 - `BusSpecificDriverOverrideProtocol`.
 - `DriverDiagnostics2Protocol`.
+- `PlatformToDriverConfigurationProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -2,6 +2,7 @@
 
 ## Added
 
+- `PartitionInfoProtocol` and MBR/GPT partition record types under `protocol::disk`.
 - `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.
 - `EdidOverrideProtocolol`.

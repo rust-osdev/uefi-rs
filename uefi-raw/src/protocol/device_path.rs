@@ -18,8 +18,7 @@
 //! an [`END_ENTIRE`] node.
 //!
 //! Each node represents a step in the path: PCI device, partition, filesystem,
-//! file path, etc. Each node represents a step in the path: PCI device,
-//! partition, filesystem, file path, etc.
+//! file path, etc.
 //!
 //! Example of what a device path containing two instances (each comprised of
 //! three nodes) might look like:

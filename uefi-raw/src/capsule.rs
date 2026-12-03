@@ -6,7 +6,9 @@
 //! trigger a firmware update.
 
 #[cfg(doc)]
-use crate::protocol::firmware_management::FirmwareManagementCapsuleImageHeader;
+use crate::protocol::firmware_management::{
+    FirmwareManagementCapsuleHeader, FirmwareManagementCapsuleImageHeader,
+};
 use crate::table::boot::MemoryType;
 use crate::time::Time;
 use crate::{Char16, Guid, PhysicalAddress, Status, guid};
@@ -244,7 +246,7 @@ const _: () = {
 /// (`EFI_CAPSULE_RESULT_VARIABLE_FMP`).
 ///
 /// Follows a [`CapsuleResultVariableHeader`] whose `capsule_guid` is
-/// `EFI_FIRMWARE_MANAGEMENT_CAPSULE_ID_GUID`.
+/// [`FirmwareManagementCapsuleHeader::GUID`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(C)]
 pub struct CapsuleResultVariableFmp {

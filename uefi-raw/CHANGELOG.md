@@ -57,6 +57,7 @@
   `AdapterInfoCdatType`.
 - `DebugSupportProtocol`.
 - `DebugPortProtocol`.
+- `DecompressProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

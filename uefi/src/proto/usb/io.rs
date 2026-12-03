@@ -276,7 +276,7 @@ impl UsbIo {
 
     /// Returns all of the language ID codes that the USB device supports.
     pub fn supported_languages(&mut self) -> Result<&[u16]> {
-        let mut lang_id_table_ptr = ptr::null_mut();
+        let mut lang_id_table_ptr = ptr::null();
         let mut lang_id_table_size = 0;
 
         // SAFETY: The memory is valid.
@@ -379,12 +379,12 @@ mod tests {
     /// `lang_id_table` and `table_size` must be valid for writing.
     unsafe extern "efiapi" fn mock_no_supported_languages(
         _: *mut UsbIoProtocol,
-        lang_id_table: *mut *mut u16,
+        lang_id_table: *mut *const u16,
         table_size: *mut u16,
     ) -> Status {
         // SAFETY: Guaranteed by the caller.
         unsafe {
-            *lang_id_table = ptr::null_mut();
+            *lang_id_table = ptr::null();
             *table_size = 0;
         }
         Status::SUCCESS

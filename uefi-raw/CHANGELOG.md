@@ -36,6 +36,9 @@
   `ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID`.
 - `CapsuleResultVariableHeader`, `CapsuleResultVariableFmp`,
   `CapsuleResultVariableJson`, and `VariableVendor::CAPSULE_REPORT`.
+- `JsonCapsuleHeader`, `JsonConfigDataItem`, `JsonCapsuleConfigData`, and
+  `ConfigurationTable::{JSON_CONFIG_DATA_GUID, JSON_CAPSULE_DATA_GUID,
+  JSON_CAPSULE_RESULT_GUID}`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

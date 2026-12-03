@@ -93,4 +93,32 @@ impl ConfigurationTable {
     /// [`MemoryRangeCapsule::GUID`]: crate::capsule::MemoryRangeCapsule::GUID
     /// [`MemoryRangeCapsuleResult`]: crate::capsule::MemoryRangeCapsuleResult
     pub const MEMORY_RANGE_CAPSULE_GUID: Guid = guid!("0de9f0ec-88b6-428f-977a-258f1d0e5e72");
+
+    /// Entry pointing to the [`JsonCapsuleConfigData`]
+    /// (`EFI_JSON_CONFIG_DATA_TABLE_GUID`). Its address is virtual.
+    ///
+    /// [`JsonCapsuleConfigData`]: crate::capsule::JsonCapsuleConfigData
+    pub const JSON_CONFIG_DATA_GUID: Guid = guid!("87367f87-1119-41ce-aaec-8be0111f558a");
+
+    /// Entry pointing to the received JSON capsules
+    /// (`EFI_JSON_CAPSULE_DATA_TABLE_GUID`).
+    ///
+    /// For a single capsule, the table points to its [`CapsuleHeader`],
+    /// followed by a [`JsonCapsuleHeader`]. For multiple capsules, it points
+    /// to a `usize` count followed by that many pointers to capsules. Its
+    /// address is physical.
+    ///
+    /// [`CapsuleHeader`]: crate::capsule::CapsuleHeader
+    /// [`JsonCapsuleHeader`]: crate::capsule::JsonCapsuleHeader
+    pub const JSON_CAPSULE_DATA_GUID: Guid = guid!("35e7a725-8dd2-4cac-8011-33cda8109056");
+
+    /// Entry pointing to the processing result of a JSON capsule
+    /// (`EFI_JSON_CAPSULE_RESULT_TABLE_GUID`).
+    ///
+    /// The table consists of a [`CapsuleResultVariableHeader`] followed by a
+    /// [`CapsuleResultVariableJson`]. Its address is virtual.
+    ///
+    /// [`CapsuleResultVariableHeader`]: crate::capsule::CapsuleResultVariableHeader
+    /// [`CapsuleResultVariableJson`]: crate::capsule::CapsuleResultVariableJson
+    pub const JSON_CAPSULE_RESULT_GUID: Guid = guid!("dbc461c3-b3de-422a-b9b4-9886fd49a1e5");
 }

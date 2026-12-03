@@ -279,7 +279,10 @@ const _: () = {
 /// (`EFI_CAPSULE_RESULT_VARIABLE_JSON`).
 ///
 /// Follows a [`CapsuleResultVariableHeader`] whose `capsule_guid` is
-/// `EFI_JSON_CAPSULE_ID_GUID`.
+/// [`JsonCapsuleHeader::GUID`]. Both together also form the configuration
+/// table [`ConfigurationTable::JSON_CAPSULE_RESULT_GUID`].
+///
+/// [`ConfigurationTable::JSON_CAPSULE_RESULT_GUID`]: crate::table::configuration::ConfigurationTable::JSON_CAPSULE_RESULT_GUID
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(C)]
 pub struct CapsuleResultVariableJson {
@@ -299,3 +302,78 @@ pub struct CapsuleResultVariableJson {
 }
 
 const _: () = assert!(size_of::<CapsuleResultVariableJson>() == 12);
+
+/// Header at the start of the body of a JSON capsule
+/// (`EFI_JSON_CAPSULE_HEADER`).
+///
+/// Follows the [`CapsuleHeader`] of a capsule whose `capsule_guid` is
+/// [`JsonCapsuleHeader::GUID`]. The firmware publishes the received JSON
+/// capsules as configuration table
+/// [`ConfigurationTable::JSON_CAPSULE_DATA_GUID`].
+///
+/// [`ConfigurationTable::JSON_CAPSULE_DATA_GUID`]: crate::table::configuration::ConfigurationTable::JSON_CAPSULE_DATA_GUID
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C, packed)]
+pub struct JsonCapsuleHeader {
+    /// Version of this structure, initially 1.
+    pub version: u32,
+
+    /// Identifier of this capsule.
+    pub capsule_id: u32,
+
+    /// Length in bytes of [`payload`].
+    ///
+    /// [`payload`]: Self::payload
+    pub payload_length: u32,
+
+    /// JSON payload to apply to the system.
+    pub payload: [u8; 0],
+}
+
+impl JsonCapsuleHeader {
+    /// GUID of the JSON capsule type (`EFI_JSON_CAPSULE_ID_GUID`).
+    pub const GUID: Guid = guid!("67d6f4cd-d6b8-4573-bf4a-de5e252d61ae");
+}
+
+/// One group of configuration data in a [`JsonCapsuleConfigData`]
+/// (`EFI_JSON_CONFIG_DATA_ITEM`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C, packed)]
+pub struct JsonConfigDataItem {
+    /// Length in bytes of [`config_data`].
+    ///
+    /// [`config_data`]: Self::config_data
+    pub config_data_length: u32,
+
+    /// JSON payload that describes the configuration data.
+    pub config_data: [u8; 0],
+}
+
+/// Configuration data of the system in JSON format
+/// (`EFI_JSON_CAPSULE_CONFIG_DATA`).
+///
+/// Its configuration table GUID is
+/// [`ConfigurationTable::JSON_CONFIG_DATA_GUID`].
+///
+/// [`ConfigurationTable::JSON_CONFIG_DATA_GUID`]: crate::table::configuration::ConfigurationTable::JSON_CONFIG_DATA_GUID
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C, packed)]
+pub struct JsonCapsuleConfigData {
+    /// Version of this structure, initially 1.
+    pub version: u32,
+
+    /// Total length in bytes of this structure, including all items.
+    pub total_length: u32,
+
+    /// Variable-length items, each one directly after the previous one.
+    pub config_data_list: [JsonConfigDataItem; 0],
+}
+
+const _: () = {
+    assert!(size_of::<JsonCapsuleHeader>() == 12);
+    assert!(size_of::<JsonConfigDataItem>() == 4);
+    assert!(size_of::<JsonCapsuleConfigData>() == 8);
+    assert!(align_of::<JsonCapsuleHeader>() == 1);
+    assert!(align_of::<JsonConfigDataItem>() == 1);
+    assert!(align_of::<JsonCapsuleConfigData>() == 1);
+};

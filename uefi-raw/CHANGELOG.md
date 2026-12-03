@@ -74,6 +74,7 @@
   package.
 - `protocol::hii::animation` with the animation package data types.
 - `KeyDescriptorAffectedAttribute`.
+- `table::boot::event_group::HII_SET_KEYBOARD_LAYOUT`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

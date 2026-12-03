@@ -610,4 +610,8 @@ pub mod event_group {
 
     /// Signaled prior to invoking any UEFI drivers, applications, or connecting consoles (PI specification).
     pub const END_OF_DXE: Guid = guid!("02ce967a-dd7e-4ffc-9ee7-810cf0470880");
+
+    /// Signaled when the keyboard layout changes
+    /// (`EFI_HII_SET_KEYBOARD_LAYOUT_EVENT_GUID`).
+    pub const HII_SET_KEYBOARD_LAYOUT: Guid = guid!("14982a4f-b0ed-45b8-a811-5a7a9bc232df");
 }

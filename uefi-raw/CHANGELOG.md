@@ -104,6 +104,7 @@
 - `ScsiIoTargetStatus::ACA_ACTIVE` and `ScsiIoTargetStatus::TASK_ABORTED`.
 - `NvmExpressFusedOperation`.
 - `EraseBlockProtocol`.
+- `BlockIoCryptoProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

@@ -61,6 +61,7 @@ unmodified to the generated output file. An item can be annotated with a
 `#[build]` attribute to put it in the corresponding build module,
 otherwise it will go in the corresponding packed module. Structs, macro
 invocations, and impl blocks that only contain constants also go into
+the `uefi-raw` module. An item annotated with `#[raw]` only goes into
 the `uefi-raw` module.
 
 ## Design notes

@@ -843,3 +843,37 @@ pub struct SystemContextLoongArch64 {
     pub badi: u64,
 }
 const _: () = assert!(size_of::<SystemContextLoongArch64>() == 328);
+
+/// Debugport protocol (`EFI_DEBUGPORT_PROTOCOL`, spec 18.3).
+///
+/// Byte stream link between the debug agent and the remote debug host. The
+/// functions are called in interrupt context.
+#[derive(Debug)]
+#[repr(C)]
+pub struct DebugPortProtocol {
+    pub reset: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+
+    pub write: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        timeout: u32,
+        buffer_size: *mut usize,
+        buffer: *const c_void,
+    ) -> Status,
+
+    pub read: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        timeout: u32,
+        buffer_size: *mut usize,
+        buffer: *mut c_void,
+    ) -> Status,
+
+    pub poll: unsafe extern "efiapi" fn(this: *const Self) -> Status,
+}
+
+impl DebugPortProtocol {
+    /// Protocol GUID.
+    ///
+    /// It is also the vendor GUID of the debugport messaging device path node
+    /// (spec 18.3.7) and of the `DEBUGPORT` variable (spec 18.3.8).
+    pub const GUID: Guid = guid!("eba4e8d2-3858-41ec-a281-2647ba9660d0");
+}

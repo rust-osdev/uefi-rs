@@ -154,6 +154,33 @@ impl MbrPartitionRecord {
     }
 }
 
+/// Legacy Master Boot Record (`MASTER_BOOT_RECORD`), see UEFI 2.11 section
+/// 5.2.1.
+///
+/// It is located at LBA 0 of a disk with the MBR disk layout. A GPT disk has
+/// a protective MBR with the same layout there. The rest of the block after
+/// the MBR is reserved.
+#[repr(C, packed)]
+#[derive(Clone, Copy, Debug)]
+pub struct MasterBootRecord {
+    /// x86 code used on a non-UEFI system. UEFI firmware does not execute it.
+    ///
+    /// The spec's Legacy MBR table gives a length of 424 bytes, but the next
+    /// field starts at byte offset 440, as in EDK2.
+    pub boot_code: [u8; 440],
+    /// Disk signature written by the OS, never by the firmware.
+    pub unique_mbr_disk_signature: u32,
+    /// Must not be used by UEFI firmware.
+    pub unknown: u16,
+    pub partition_record: [MbrPartitionRecord; 4],
+    /// Must be [`MasterBootRecord::SIGNATURE`].
+    pub signature: u16,
+}
+
+impl MasterBootRecord {
+    pub const SIGNATURE: u16 = 0xaa55;
+}
+
 newtype_enum! {
     /// GUID that defines the type of partition. Only three values are
     /// defined in the UEFI specification; OS vendors define their own
@@ -402,6 +429,9 @@ const _: () = {
 
     assert!(size_of::<MbrPartitionRecord>() == 16);
     assert!(align_of::<MbrPartitionRecord>() == 1);
+    assert!(size_of::<MasterBootRecord>() == 512);
+    assert!(offset_of!(MasterBootRecord, unique_mbr_disk_signature) == 440);
+    assert!(offset_of!(MasterBootRecord, partition_record) == 446);
     assert!(size_of::<GptPartitionEntry>() == 128);
     assert!(align_of::<GptPartitionEntry>() == 1);
     assert!(size_of::<GptHeader>() == 92);

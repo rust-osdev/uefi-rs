@@ -76,6 +76,7 @@
 - `KeyDescriptorAffectedAttribute`.
 - `table::boot::event_group::HII_SET_KEYBOARD_LAYOUT`.
 - `HiiPackageListProtocol`.
+- `HiiImageDecoderProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

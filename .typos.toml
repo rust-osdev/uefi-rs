@@ -24,4 +24,5 @@ INE = "INE"
 [default.extend-identifiers]
 # We sometimes use "typ" as "type" is a reserved keyword
 typ = "typ"
-
+# Misspelled in the UEFI spec
+ImageExtenion = "ImageExtenion"

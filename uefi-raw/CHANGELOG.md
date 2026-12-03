@@ -39,6 +39,7 @@
 - `VariableVendor::DEVICE_SECURITY_DATABASE`.
 - `ImageExecutionInfoTable`, `ImageExecutionInfo`, and
   `ImageExecutionAction`.
+- `Pkcs7VerifyProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

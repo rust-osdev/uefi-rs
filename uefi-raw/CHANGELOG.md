@@ -83,6 +83,8 @@
   `IfrFormMapMethod::STANDARD_FORM_GUID`.
 - `IfrSpanFlags` and the `IfrDefaultStore::DEFAULT_CLASS_*` default store
   identifiers.
+- `device_path::messaging::{UartFlowControl, UartFlowControlMap}` and
+  `device_path::messaging::Vendor::UART_FLOW_CONTROL`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

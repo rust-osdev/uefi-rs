@@ -4,6 +4,7 @@
 - `proto::console::text::ScanCode` implements `Default`, which is
   `ScanCode::NULL`.
 - `proto::console::pointer::AbsolutePointerStateActiveButtons`.
+- `proto::device_path::messaging::Vendor::UART_FLOW_CONTROL`.
 
 ## Changed
 - `proto::console::text::ScanCode` is a re-export of

@@ -445,6 +445,8 @@ pub mod messaging {
         pub const VT_100_PLUS: Guid = guid!("7baec70b-57e0-4c76-8e87-2f9e28088343");
         /// VT-UTF8 terminal GUID.
         pub const VT_UTF8: Guid = guid!("ad15a0d6-8bec-4acf-a073-d01de77e2d88");
+        /// UART flow control GUID.
+        pub const UART_FLOW_CONTROL: Guid = guid!("37499a9d-542f-4c89-a026-35da142094e4");
     }
 
     newtype_enum! { # [doc = " iSCSI network protocol."] pub enum IscsiProtocol : u16 => { # [doc = " TCP."] TCP = 0x0000 , }
@@ -468,6 +470,22 @@ pub mod messaging {
     }
 
     newtype_enum! { # [doc = " Whether the service is in-band or out-of-band."] pub enum RestServiceAccessMode : u8 => { # [doc = " In-band REST service."] IN_BAND = 0x01 , # [doc = " Out-of-band REST service."] OUT_OF_BAND = 0x02 , }
+
+    }
+
+    /// UART flow control node: a [`Vendor`] node with the
+    /// [`Vendor::UART_FLOW_CONTROL`] GUID.
+    #[repr(C, packed)]
+    pub struct UartFlowControl {
+        pub header: DevicePathHeader,
+        /// Set to [`Vendor::UART_FLOW_CONTROL`].
+        pub vendor_guid: Guid,
+        /// Supported flow control types, empty for none.
+        pub flow_control_map: UartFlowControlMap,
+    }
+
+    const _: () = assert!(size_of::<UartFlowControl>() == 24);
+    bitflags! { # [doc = " Flow control types of a [`UartFlowControl`] node."] # [derive (Clone , Copy , Debug , Default , PartialEq , Eq , PartialOrd , Ord)] # [repr (transparent)] pub struct UartFlowControlMap : u32 { # [doc = " Hardware flow control."] const HARDWARE = 0x0000_0001 ; # [doc = " Xon/Xoff flow control."] # [doc = ""] # [doc = " Bit 1 as in the spec and its `UartFlowCtrl(2)` example. EDK2"] # [doc = " headers define it as `0x10` instead."] const XON_XOFF = 0x0000_0002 ; }
 
     }
 }

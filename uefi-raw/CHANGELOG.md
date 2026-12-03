@@ -30,6 +30,8 @@
 - `FirmwareManagementCapsuleHeader::GUID`.
 - `HashProtocol`.
 - `Hash2Protocol`.
+- `WinCertificate`, `WinCertificateEfiPkcs115`, `WinCertificateUefiGuid`, and
+  `CertBlockRsa2048Sha256` in the new `secure_boot` module.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

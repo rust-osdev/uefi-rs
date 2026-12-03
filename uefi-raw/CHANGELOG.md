@@ -40,6 +40,7 @@
   `ConfigurationTable::{JSON_CONFIG_DATA_GUID, JSON_CAPSULE_DATA_GUID,
   JSON_CAPSULE_RESULT_GUID}`.
 - `FirmwareManagementCapsuleHeader::GUID`.
+- `HashProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

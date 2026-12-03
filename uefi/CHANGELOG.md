@@ -3,6 +3,8 @@
 ## Added
 
 ## Changed
+- `proto::console::text::ScanCode` is a re-export of
+  `uefi_raw::protocol::console::ScanCode`, so both crates share one type.
 
 ## Removed
 

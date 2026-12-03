@@ -110,6 +110,7 @@
 - `RamDiskProtocol`.
 - `UfsDeviceConfigProtocol`.
 - `NvdimmLabelProtocol` and the Label Storage Area types.
+- BTT layout types `BttInfoBlock`, `BttMapEntry`, and `BttFlog`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

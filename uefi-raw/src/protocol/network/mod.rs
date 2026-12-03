@@ -8,6 +8,7 @@ pub mod ip4_config2;
 pub mod ip6;
 pub mod ip6_config;
 pub mod managed_network;
+pub mod nii;
 pub mod pxe;
 pub mod snp;
 pub mod tcp4;

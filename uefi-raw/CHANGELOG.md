@@ -143,6 +143,7 @@
 - `RestProtocol`.
 - `RestExProtocol` and related types.
 - `RestJsonStructureProtocol` and related types.
+- `RngAlgorithmType::ALGORITHM_ARM_RNDR`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

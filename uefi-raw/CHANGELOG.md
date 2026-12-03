@@ -58,6 +58,7 @@
 - `DebugSupportProtocol`.
 - `DebugPortProtocol`.
 - `DecompressProtocol`.
+- `RegularExpressionProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

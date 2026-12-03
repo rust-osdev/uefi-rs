@@ -47,6 +47,7 @@
 - `BusSpecificDriverOverrideProtocol`.
 - `DriverDiagnostics2Protocol`.
 - `PlatformToDriverConfigurationProtocol`.
+- `DriverSupportedEfiVersionProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

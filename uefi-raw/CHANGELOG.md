@@ -43,6 +43,7 @@
 - `FirmwareImageAuthentication`.
 - `LoadedImageProtocol::{REVISION, DEVICE_PATH_GUID}`.
 - `DeferredImageLoadProtocol`.
+- `PlatformDriverOverrideProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

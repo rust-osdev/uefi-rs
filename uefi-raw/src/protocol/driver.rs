@@ -31,6 +31,40 @@ impl DriverBindingProtocol {
     pub const GUID: Guid = guid!("18a031ab-b443-4d1a-a5c0-0c09261e9f71");
 }
 
+/// Lets the platform override the drivers that `ConnectController()` matches
+/// to a controller.
+///
+/// See UEFI 2.11 section 11.2.
+#[derive(Debug)]
+#[repr(C)]
+pub struct PlatformDriverOverrideProtocol {
+    /// Returns the next override driver. A null handle gets the first one.
+    pub get_driver: unsafe extern "efiapi" fn(
+        this: *const Self,
+        controller_handle: Handle,
+        driver_image_handle: *mut Handle,
+    ) -> Status,
+
+    /// Returns the next override driver path. A null path gets the first one.
+    pub get_driver_path: unsafe extern "efiapi" fn(
+        this: *const Self,
+        controller_handle: Handle,
+        driver_image_path: *mut *const DevicePathProtocol,
+    ) -> Status,
+
+    /// Associates a loaded driver image with a path from `get_driver_path`.
+    pub driver_loaded: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        controller_handle: Handle,
+        driver_image_path: *const DevicePathProtocol,
+        driver_image_handle: Handle,
+    ) -> Status,
+}
+
+impl PlatformDriverOverrideProtocol {
+    pub const GUID: Guid = guid!("6b30c738-a391-11d4-9a3b-0090273fc14d");
+}
+
 #[derive(Debug)]
 #[repr(C)]
 pub struct ComponentName2Protocol {

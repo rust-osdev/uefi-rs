@@ -149,6 +149,7 @@
 - `FirmwareManagementUpdateImageProgressFn`.
 - `ShellStatus`.
 - `ShellProtocol::{MAJOR_VERSION, MINOR_VERSION}`.
+- `ShellDynamicCommandProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

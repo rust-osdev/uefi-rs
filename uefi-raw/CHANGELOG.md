@@ -90,6 +90,7 @@
 - `ScsiIoTargetStatus::ACA_ACTIVE` and `ScsiIoTargetStatus::TASK_ABORTED`.
 - `NvmExpressFusedOperation`.
 - `EraseBlockProtocol`.
+- `BlockIoCryptoProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

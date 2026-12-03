@@ -4,6 +4,7 @@
 - `Revision::EFI_2_110`.
 - `BootServices::SIGNATURE` and `RuntimeServices::SIGNATURE`.
 - `LocateSearchType`.
+- `OpenProtocolAttributes`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

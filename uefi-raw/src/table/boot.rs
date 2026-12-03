@@ -507,6 +507,26 @@ pub struct OpenProtocolInformationEntry {
     pub open_count: u32,
 }
 
+bitflags! {
+    /// Attributes of `open_protocol()` and [`OpenProtocolInformationEntry`].
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct OpenProtocolAttributes: u32 {
+        /// Used by `handle_protocol()`.
+        const BY_HANDLE_PROTOCOL = 0x01;
+        /// Get the interface without being notified of its removal.
+        const GET_PROTOCOL = 0x02;
+        /// Only test whether the handle supports the protocol.
+        const TEST_PROTOCOL = 0x04;
+        /// A child controller of a bus driver uses the interface.
+        const BY_CHILD_CONTROLLER = 0x08;
+        /// Open the interface as the driver of the controller.
+        const BY_DRIVER = 0x10;
+        /// Exclusive access. Drivers combine it with [`Self::BY_DRIVER`].
+        const EXCLUSIVE = 0x20;
+    }
+}
+
 newtype_enum! {
 /// Task priority level.
 ///

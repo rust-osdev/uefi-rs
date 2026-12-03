@@ -137,6 +137,7 @@
 - `protocol::tcg::EventType::{EFI_SPDM_DEVICE_POLICY,
   EFI_SPDM_DEVICE_AUTHORITY}`.
 - `Tcg2Event` and `Tcg2EventHeader::VERSION`.
+- `Tcg2FinalEventsTable` and `ConfigurationTable::TCG2_FINAL_EVENTS_GUID`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

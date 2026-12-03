@@ -182,6 +182,9 @@ newtype_enum! {
         /// Used to access global variables.
         GLOBAL_VARIABLE = guid!("8be4df61-93ca-11d2-aa0d-00e098032b8c"),
 
+        /// Used to access hardware error record variables (`HwErrRec####`).
+        HARDWARE_ERROR_VARIABLE = guid!("414e6bdd-e47b-47cc-b244-bb61020cf516"),
+
         /// Used to access EFI signature database variables.
         IMAGE_SECURITY_DATABASE = guid!("d719b2cb-3d3a-4596-a3bc-dad00e67656f"),
     }

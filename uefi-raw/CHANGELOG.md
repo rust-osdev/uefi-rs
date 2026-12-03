@@ -6,6 +6,7 @@
 - `LocateSearchType`.
 - `OpenProtocolAttributes`.
 - `RuntimeServices::OPTIONAL_PTR`.
+- `VariableVendor::HARDWARE_ERROR_VARIABLE`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

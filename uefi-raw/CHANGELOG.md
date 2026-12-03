@@ -141,6 +141,7 @@
 - `PxeBaseCodeCallbackProtocol`.
 - `IScsiInitiatorNameProtocol`.
 - `RestProtocol`.
+- `RestExProtocol` and related types.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

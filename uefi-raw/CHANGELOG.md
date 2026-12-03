@@ -118,6 +118,7 @@
 - `ManagedNetworkProtocol`.
 - `Clone`, `Copy`, `Default`, `PartialEq`, `Eq`, and `Hash` derives for
   `Ip4ConfigData` and `Ip4IcmpType`.
+- `Ip4Protocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

@@ -24,6 +24,8 @@
 - **Breaking**: The `attributes` field of the `ExtScsiPassThruMode` returned by
   `ExtScsiPassThru::mode` is now of type `ExtScsiPassThruAttributes` instead
   of `u32`.
+- `proto::console::text::ScanCode` is a re-export of
+  `uefi_raw::protocol::console::ScanCode`, so both crates share one type.
 
 ## Fixed
 - The conversions between `runtime::Time` and the `jiff` and `time` types

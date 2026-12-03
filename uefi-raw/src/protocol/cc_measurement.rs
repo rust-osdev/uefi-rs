@@ -11,6 +11,8 @@
 //! [TCG2 protocol]: super::tcg::v2::Tcg2Protocol
 
 use super::tcg::EventType;
+#[cfg(doc)]
+use crate::table::configuration::ConfigurationTable;
 use crate::{Boolean, Guid, PhysicalAddress, Status, guid};
 use bitflags::bitflags;
 
@@ -213,4 +215,28 @@ pub struct CcMeasurementProtocol {
 
 impl CcMeasurementProtocol {
     pub const GUID: Guid = guid!("96751a3d-72f4-41a6-a794-ed5d0e67ae6b");
+}
+
+/// Header of the configuration table that holds the events logged after the
+/// first call to [`CcMeasurementProtocol::get_event_log`].
+///
+/// The events follow this header in the crypto-agile log format, with an MR
+/// index instead of a PCR index (`CC_EVENT`). The configuration table GUID is
+/// [`ConfigurationTable::CC_FINAL_EVENTS_GUID`].
+///
+/// The corresponding C type is `EFI_CC_FINAL_EVENTS_TABLE`.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[repr(C)]
+pub struct CcFinalEventsTable {
+    /// Version of this structure, see [`Self::VERSION`].
+    pub version: u64,
+    /// Number of events that follow this header.
+    pub number_of_events: u64,
+}
+
+impl CcFinalEventsTable {
+    /// Current value of [`version`].
+    ///
+    /// [`version`]: Self::version
+    pub const VERSION: u64 = 1;
 }

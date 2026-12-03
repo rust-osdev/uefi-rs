@@ -1,6 +1,7 @@
 # uefi-raw - [Unreleased]
 
 ## Added
+- `Revision::EFI_2_110`.
 
 ## Changed
 

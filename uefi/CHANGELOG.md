@@ -21,6 +21,9 @@
   `revision()` and `partition_type()` methods instead of public fields).
 - Improve the debug format of `CStr8`, `CStr16`, and `CString16`.
 - Preserve the leading separator in `fs::Path::parent`.
+- **Breaking**: The `attributes` field of the `ExtScsiPassThruMode` returned by
+  `ExtScsiPassThru::mode` is now of type `ExtScsiPassThruAttributes` instead
+  of `u32`.
 
 ## Fixed
 - The conversions between `runtime::Time` and the `jiff` and `time` types

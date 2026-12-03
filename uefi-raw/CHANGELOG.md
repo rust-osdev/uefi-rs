@@ -70,6 +70,8 @@
 - `HiiSimpleFontPackageHdr`, `NarrowGlyph`, and `WideGlyph`.
 - `HiiFontPackageHdr` and the glyph blocks of the font package.
 - `HiiStringPackageHdr` and the string blocks of the string package.
+- `HiiImagePackageHdr` and the image blocks and palette records of the image
+  package.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

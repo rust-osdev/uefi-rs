@@ -180,7 +180,7 @@ pub struct BootServices {
         interface: *mut *mut c_void,
         agent_handle: Handle,
         controller_handle: Handle,
-        attributes: u32,
+        attributes: OpenProtocolAttributes,
     ) -> Status,
     pub close_protocol: unsafe extern "efiapi" fn(
         handle: Handle,
@@ -505,7 +505,7 @@ impl MemoryType {
 pub struct OpenProtocolInformationEntry {
     pub agent_handle: Handle,
     pub controller_handle: Handle,
-    pub attributes: u32,
+    pub attributes: OpenProtocolAttributes,
     pub open_count: u32,
 }
 

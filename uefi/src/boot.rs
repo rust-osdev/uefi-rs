@@ -55,7 +55,8 @@ use core::{mem, slice};
 use uefi_raw::protocol::device_path::DevicePathProtocol;
 use uefi_raw::table::boot::{
     AllocateType as RawAllocateType, BootServices, EventNotifyFn as RawEventNotifyFn,
-    InterfaceType, LocateSearchType, TimerDelay,
+    InterfaceType, LocateSearchType, OpenProtocolAttributes as RawOpenProtocolAttributes,
+    TimerDelay,
 };
 #[cfg(feature = "alloc")]
 use {alloc::vec::Vec, uefi::ResultExt};
@@ -1266,7 +1267,7 @@ pub unsafe fn open_protocol<P: ProtocolPointer + ?Sized>(
             &mut interface,
             params.agent.as_ptr(),
             Handle::opt_to_ptr(params.controller),
-            attributes as u32,
+            RawOpenProtocolAttributes::from_bits_retain(attributes as u32),
         )
     }
     .to_result_with_val(|| {
@@ -1326,8 +1327,6 @@ pub fn open_protocol_exclusive<P: ProtocolPointer + ?Sized>(
 ///
 /// * [`Status::INVALID_PARAMETER`]: one of the handles in `params` is invalid.
 pub fn test_protocol<P: ProtocolPointer + ?Sized>(params: OpenProtocolParams) -> Result<bool> {
-    const TEST_PROTOCOL: u32 = 0x04;
-
     let bt = boot_services_raw_panicking();
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
@@ -1341,7 +1340,7 @@ pub fn test_protocol<P: ProtocolPointer + ?Sized>(params: OpenProtocolParams) ->
             &mut interface,
             params.agent.as_ptr(),
             Handle::opt_to_ptr(params.controller),
-            TEST_PROTOCOL,
+            RawOpenProtocolAttributes::TEST_PROTOCOL,
         )
     };
 

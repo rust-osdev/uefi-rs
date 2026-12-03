@@ -509,6 +509,34 @@ pub struct OpenProtocolInformationEntry {
     pub open_count: u32,
 }
 
+bitflags! {
+    /// Attributes of `open_protocol()` and [`OpenProtocolInformationEntry`].
+    ///
+    /// Only some combinations are legal, see the description of
+    /// `EFI_BOOT_SERVICES.OpenProtocol()` in the UEFI specification.
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct OpenProtocolAttributes: u32 {
+        /// Used in the implementation of `handle_protocol()`.
+        const BY_HANDLE_PROTOCOL = 0x01;
+        /// Used by a driver to get a protocol interface from a handle,
+        /// without being informed if the interface is uninstalled or
+        /// reinstalled.
+        const GET_PROTOCOL = 0x02;
+        /// Used by a driver to test for the existence of a protocol interface
+        /// on a handle.
+        const TEST_PROTOCOL = 0x04;
+        /// Used by bus drivers to show that a protocol interface is used by
+        /// one of the child controllers of a bus.
+        const BY_CHILD_CONTROLLER = 0x08;
+        /// Used by a driver to gain access to a protocol interface.
+        const BY_DRIVER = 0x10;
+        /// Used to gain exclusive access to a protocol interface. Drivers
+        /// combine it with [`Self::BY_DRIVER`].
+        const EXCLUSIVE = 0x20;
+    }
+}
+
 newtype_enum! {
 /// Task priority level.
 ///

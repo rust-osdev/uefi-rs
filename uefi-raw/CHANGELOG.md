@@ -14,6 +14,7 @@
 - `Revision::EFI_2_110`.
 - `BootServices::SIGNATURE` and `RuntimeServices::SIGNATURE`.
 - `LocateSearchType`.
+- `OpenProtocolAttributes`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

@@ -95,6 +95,8 @@
   `IfrFormMapMethod::STANDARD_FORM_GUID`.
 - `IfrSpanFlags` and the `IfrDefaultStore::DEFAULT_CLASS_*` default store
   identifiers.
+- Terminal GUIDs `PC_ANSI`, `VT_100`, `VT_100_PLUS`, and `VT_UTF8` on
+  `device_path::messaging::Vendor`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

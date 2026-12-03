@@ -4,7 +4,7 @@ use super::node::{Node, is_node_attr};
 use heck::ToUpperCamelCase;
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
-use syn::{Attribute, Ident, Item, ItemMod, ItemStruct};
+use syn::{Attribute, Ident, ImplItem, Item, ItemMod, ItemStruct};
 
 #[derive(Clone)]
 pub struct DeviceType(Ident);
@@ -83,11 +83,17 @@ impl NodeGroup {
             self.device_type.const_ident()
         );
 
-        // Filter out non-node items except for structs and macro invocations
-        // (i.e. `bitflags`).
-        let friends = friends
-            .iter()
-            .filter(|f| matches!(f, Item::Struct(_) | Item::Macro(_)));
+        // Filter out non-node items except for structs, macro invocations
+        // (i.e. `bitflags`), and impl blocks that only contain constants
+        // (e.g. GUIDs).
+        let friends = friends.iter().filter(|f| match f {
+            Item::Struct(_) | Item::Macro(_) => true,
+            Item::Impl(item) => item
+                .items
+                .iter()
+                .all(|item| matches!(item, ImplItem::Const(_))),
+            _ => false,
+        });
 
         quote!(
             #[doc = #doc]

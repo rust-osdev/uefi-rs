@@ -104,6 +104,7 @@
 - `ManagedNetworkProtocol`.
 - `Ip4Protocol`.
 - `Ip6Protocol`.
+- `Ip6ConfigProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

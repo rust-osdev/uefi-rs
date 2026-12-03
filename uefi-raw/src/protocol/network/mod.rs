@@ -5,6 +5,7 @@ pub mod http;
 pub mod ip4;
 pub mod ip4_config2;
 pub mod ip6;
+pub mod ip6_config;
 pub mod managed_network;
 pub mod pxe;
 pub mod snp;

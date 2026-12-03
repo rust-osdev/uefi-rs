@@ -128,6 +128,7 @@
 - `Dhcp6Protocol`.
 - `Udp6Protocol`.
 - `Dns4Protocol`.
+- `Dns6Protocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

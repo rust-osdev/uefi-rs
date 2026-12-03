@@ -27,6 +27,11 @@
 - **Breaking**: The `attributes` field of the `ExtScsiPassThruMode` returned by
   `ExtScsiPassThru::mode` is now of type `ExtScsiPassThruAttributes` instead
   of `u32`.
+- **Breaking**: `MemoryProtection::{set_memory_attributes,
+  clear_memory_attributes}` are now `unsafe` and take `&mut self`. Setting
+  attributes can make memory of the running image inaccessible, read-only, or
+  non-executable, and clearing them removes protection that other code may rely
+  on.
 
 ## Fixed
 

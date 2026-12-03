@@ -37,6 +37,8 @@
 - `SignatureList`, `SignatureData`, `SignatureType`, `CertX509Sha256`,
   `CertX509Sha384`, `CertX509Sha512`, and `CertX509Sm3`.
 - `VariableVendor::DEVICE_SECURITY_DATABASE`.
+- `ImageExecutionInfoTable`, `ImageExecutionInfo`, and
+  `ImageExecutionAction`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

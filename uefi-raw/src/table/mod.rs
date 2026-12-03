@@ -7,6 +7,7 @@ mod revision;
 
 pub mod boot;
 pub mod configuration;
+pub mod conformance_profiles;
 pub mod memory_attributes;
 pub mod rt_properties;
 pub mod runtime;

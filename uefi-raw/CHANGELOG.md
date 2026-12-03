@@ -27,6 +27,8 @@
 - `RtPropertiesTable`, `RtSupported`, and
   `ConfigurationTable::RT_PROPERTIES_GUID`.
 - `MemoryAttributesTable` and `MemoryAttributesFlags`.
+- `ConformanceProfilesTable` and
+  `ConfigurationTable::CONFORMANCE_PROFILES_GUID`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

@@ -44,6 +44,8 @@
 - `Hash2Protocol`.
 - `WinCertificate`, `WinCertificateEfiPkcs115`, `WinCertificateUefiGuid`, and
   `CertBlockRsa2048Sha256` in the new `secure_boot` module.
+- `VariableAuthentication2`, `VariableAuthentication3`,
+  `VariableAuthentication3CertId`, and `VariableAuthentication3Nonce`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

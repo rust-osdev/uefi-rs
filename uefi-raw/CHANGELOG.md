@@ -80,6 +80,7 @@
 - `HiiPackageType`.
 - `HiiDevicePathPackageHdr`, `HiiGuidPackageHdr`, and `HiiKeyboardPackageHdr`.
 - `HiiSimpleFontPackageHdr`, `NarrowGlyph`, and `WideGlyph`.
+- `HiiFontPackageHdr` and the glyph blocks of the font package.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

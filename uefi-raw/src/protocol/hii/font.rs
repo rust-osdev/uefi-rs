@@ -5,7 +5,7 @@
 use super::image::ImageOutput;
 use super::{HiiHandle, HiiPackageHeader, StringId};
 use crate::protocol::console::GraphicsOutputBltPixel;
-use crate::{Char8, Char16, Guid, Status, guid};
+use crate::{Char8, Char16, Guid, Status, guid, newtype_enum};
 use core::ffi;
 
 pub type FontHandle = *mut ffi::c_void;
@@ -123,6 +123,185 @@ bitflags::bitflags! {
 impl HiiFontStyle {
     pub const NORMAL: Self = Self::empty();
 }
+
+/// `EFI_HII_FONT_PACKAGE_HDR`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiFontPackageHdr {
+    pub header: HiiPackageHeader,
+    /// Size of this header, including the font family name.
+    pub hdr_size: u32,
+    /// Offset of the first glyph block from the start of the package.
+    pub glyph_block_offset: u32,
+    pub cell: HiiGlyphInfo,
+    pub font_style: HiiFontStyle,
+    /// Null-terminated font family name.
+    pub font_family: [Char16; 0],
+}
+
+newtype_enum! {
+    /// Glyph block type (`EFI_HII_GIBT_*`).
+    pub enum HiiGlyphBlockType: u8 => {
+        END = 0x00,
+        GLYPH = 0x10,
+        GLYPHS = 0x11,
+        GLYPH_DEFAULT = 0x12,
+        GLYPHS_DEFAULT = 0x13,
+        GLYPH_VARIABILITY = 0x14,
+        DUPLICATE = 0x20,
+        SKIP2 = 0x21,
+        SKIP1 = 0x22,
+        DEFAULTS = 0x23,
+        EXT1 = 0x30,
+        EXT2 = 0x31,
+        EXT4 = 0x32,
+    }
+}
+
+/// `EFI_HII_GLYPH_BLOCK`: the common header of all glyph blocks.
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGlyphBlock {
+    pub block_type: HiiGlyphBlockType,
+}
+
+/// `EFI_HII_GIBT_DEFAULTS_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtDefaultsBlock {
+    pub header: HiiGlyphBlock,
+    pub cell: HiiGlyphInfo,
+}
+
+/// `EFI_HII_GIBT_DUPLICATE_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtDuplicateBlock {
+    pub header: HiiGlyphBlock,
+    pub char_value: Char16,
+}
+
+/// `EFI_GLYPH_GIBT_END_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtEndBlock {
+    pub header: HiiGlyphBlock,
+}
+
+/// `EFI_HII_GIBT_EXT1_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtExt1Block {
+    pub header: HiiGlyphBlock,
+    pub block_type2: u8,
+    pub length: u8,
+}
+
+/// `EFI_HII_GIBT_EXT2_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtExt2Block {
+    pub header: HiiGlyphBlock,
+    pub block_type2: u8,
+    pub length: u16,
+}
+
+/// `EFI_HII_GIBT_EXT4_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtExt4Block {
+    pub header: HiiGlyphBlock,
+    pub block_type2: u8,
+    pub length: u32,
+}
+
+/// `EFI_HII_GIBT_GLYPH_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtGlyphBlock {
+    pub header: HiiGlyphBlock,
+    pub cell: HiiGlyphInfo,
+    pub bitmap_data: [u8; 0],
+}
+
+/// `EFI_HII_GIBT_GLYPHS_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtGlyphsBlock {
+    pub header: HiiGlyphBlock,
+    pub cell: HiiGlyphInfo,
+    pub count: u16,
+    pub bitmap_data: [u8; 0],
+}
+
+/// `EFI_HII_GIBT_GLYPH_DEFAULT_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtGlyphDefaultBlock {
+    pub header: HiiGlyphBlock,
+    pub bitmap_data: [u8; 0],
+}
+
+/// `EFI_HII_GIBT_GLYPHS_DEFAULT_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtGlyphsDefaultBlock {
+    pub header: HiiGlyphBlock,
+    pub count: u16,
+    pub bitmap_data: [u8; 0],
+}
+
+/// `EFI_HII_GIBT_VARIABILITY_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtVariabilityBlock {
+    pub header: HiiGlyphBlock,
+    pub cell: HiiGlyphInfo,
+    /// Bits per pixel of `bitmap_data`.
+    pub glyph_pack_in_bits: u8,
+    pub bitmap_data: [u8; 0],
+}
+
+/// `EFI_HII_GIBT_SKIP1_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtSkip1Block {
+    pub header: HiiGlyphBlock,
+    pub skip_count: u8,
+}
+
+/// `EFI_HII_GIBT_SKIP2_BLOCK`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGibtSkip2Block {
+    pub header: HiiGlyphBlock,
+    pub skip_count: u16,
+}
+
+// Compile-time ABI checks.
+//
+// EDK2 declares these C structs inside `#pragma pack(1)`. The types that end
+// in a zero-length array are smaller than their C counterparts by exactly that
+// array, as described in the API guidelines.
+const _: () = {
+    check_abi! {
+        HiiFontPackageHdr => 26,
+        HiiGlyphBlock => 1,
+        HiiGibtDefaultsBlock => 11,
+        HiiGibtDuplicateBlock => 3,
+        HiiGibtEndBlock => 1,
+        HiiGibtExt1Block => 3,
+        HiiGibtExt2Block => 4,
+        HiiGibtExt4Block => 6,
+        HiiGibtGlyphBlock => 11,
+        HiiGibtGlyphsBlock => 13,
+        HiiGibtGlyphDefaultBlock => 1,
+        HiiGibtGlyphsDefaultBlock => 3,
+        HiiGibtVariabilityBlock => 12,
+        HiiGibtSkip1Block => 2,
+        HiiGibtSkip2Block => 3,
+    }
+};
 
 /// EFI_FONT_INFO
 #[derive(Debug)]

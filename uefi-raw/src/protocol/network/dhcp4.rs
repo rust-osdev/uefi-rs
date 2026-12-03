@@ -156,7 +156,7 @@ pub struct Dhcp4Protocol {
     pub release: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
     pub stop: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
     pub build: unsafe extern "efiapi" fn(
-        this: *mut Self,
+        this: *const Self,
         seed_packet: *const Dhcp4Packet,
         delete_count: u32,
         delete_list: *const u8,
@@ -167,7 +167,7 @@ pub struct Dhcp4Protocol {
     pub transmit_receive:
         unsafe extern "efiapi" fn(this: *mut Self, token: *mut Dhcp4TransmitReceiveToken) -> Status,
     pub parse: unsafe extern "efiapi" fn(
-        this: *mut Self,
+        this: *const Self,
         packet: *const Dhcp4Packet,
         option_count: *mut u32,
         packet_option_list: *mut *mut Dhcp4PacketOption,

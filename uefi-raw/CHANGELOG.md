@@ -62,6 +62,7 @@
 - `BootManagerPolicyProtocol`.
 - `ScanCode`.
 - `SimpleTextOutputForegroundColor` and `SimpleTextOutputBackgroundColor`.
+- `SimpleTextOutputDrawingChar`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

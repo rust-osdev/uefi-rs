@@ -41,6 +41,7 @@
   `ImageExecutionAction`.
 - `Pkcs7VerifyProtocol`.
 - `FirmwareImageAuthentication`.
+- `LoadedImageProtocol::{REVISION, DEVICE_PATH_GUID}`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

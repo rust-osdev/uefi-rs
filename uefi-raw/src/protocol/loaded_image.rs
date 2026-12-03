@@ -33,4 +33,13 @@ pub struct LoadedImageProtocol {
 
 impl LoadedImageProtocol {
     pub const GUID: Guid = guid!("5b1b31a1-9562-11d2-8e3f-00a0c969723b");
+
+    /// Current value of the `revision` field.
+    pub const REVISION: u32 = 0x1000;
+
+    /// GUID of `EFI_LOADED_IMAGE_DEVICE_PATH_PROTOCOL`.
+    ///
+    /// Its interface is the [`DevicePathProtocol`] passed to `LoadImage()`, or
+    /// null if the image was loaded from a buffer.
+    pub const DEVICE_PATH_GUID: Guid = guid!("bc62157e-3e33-4fec-9920-2d3b36d750df");
 }

@@ -14,6 +14,7 @@ pub mod string;
 
 use crate::protocol::device_path::DevicePathProtocol;
 use crate::{Char16, Guid, newtype_enum};
+use bitflags::bitflags;
 use core::ffi;
 
 pub type HiiHandle = *mut ffi::c_void;
@@ -259,7 +260,9 @@ pub struct KeyDescriptor {
     pub shifted_unicode: Char16,
     pub alt_gr_unicode: Char16,
     pub shifted_alt_gr_unicode: Char16,
+    /// See [`Modifier`].
     pub modifier: u16,
+    /// See [`KeyDescriptorAffectedAttribute`].
     pub affected_attribute: u16,
 }
 
@@ -268,6 +271,20 @@ const _: () = {
     assert!(size_of::<KeyDescriptor>() == 16);
     assert!(align_of::<KeyDescriptor>() == 1);
 };
+
+bitflags! {
+    /// Bits of [`KeyDescriptor::affected_attribute`] (`EFI_AFFECTED_BY_*`).
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+    #[repr(transparent)]
+    pub struct KeyDescriptorAffectedAttribute: u16 {
+        /// The key is affected by the standard shift modifiers.
+        const STANDARD_SHIFT = 0x0001;
+        /// The key is affected by caps lock.
+        const CAPS_LOCK = 0x0002;
+        /// The key is affected by num lock.
+        const NUM_LOCK = 0x0004;
+    }
+}
 
 /// `EFI_HII_TIME`
 #[repr(C, packed)]

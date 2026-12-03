@@ -85,6 +85,7 @@
 - `HiiImagePackageHdr` and the image blocks and palette records of the image
   package.
 - `protocol::hii::animation` with the animation package data types.
+- `KeyDescriptorAffectedAttribute`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

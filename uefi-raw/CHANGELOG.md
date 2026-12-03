@@ -69,6 +69,7 @@
   `AdapterInfoCdatType`.
 - `DebugSupportProtocol`.
 - `DebugPortProtocol`.
+- `DecompressProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

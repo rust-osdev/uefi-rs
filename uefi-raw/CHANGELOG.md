@@ -130,6 +130,7 @@
 - `Dns4Protocol`.
 - `Dns6Protocol`.
 - `Mtftp4Protocol`.
+- `Mtftp6Protocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

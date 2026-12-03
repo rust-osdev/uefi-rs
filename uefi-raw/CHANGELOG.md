@@ -86,6 +86,7 @@
 - `device_path::messaging::{UartFlowControl, UartFlowControlMap}` and
   `device_path::messaging::Vendor::UART_FLOW_CONTROL`.
 - `device_path::messaging::Sas` and `device_path::messaging::Vendor::SAS`.
+- `SimpleFileSystemProtocol::REVISION`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

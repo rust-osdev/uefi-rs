@@ -46,6 +46,7 @@ pub struct TlsProtocol {
 
 impl TlsProtocol {
     pub const GUID: Guid = guid!("00ca959f-6cfa-4db1-95bc-e46c47514390");
+    pub const SERVICE_BINDING_GUID: Guid = guid!("952cb795-ff36-48cf-a249-4df486d6ab8d");
 }
 
 newtype_enum! {
@@ -251,7 +252,6 @@ pub struct TlsConfigurationProtocol {
 
 impl TlsConfigurationProtocol {
     pub const GUID: Guid = guid!("1682fe44-bd7a-4407-b7c7-dca37ca3922d");
-    pub const SERVICE_BINDING_GUID: Guid = guid!("952cb795-ff36-48cf-a249-4df486d6ab8d");
 }
 
 // Compile-time ABI checks.

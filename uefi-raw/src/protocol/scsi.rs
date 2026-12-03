@@ -213,7 +213,7 @@ pub struct ExtScsiPassThruMode {
 #[derive(Debug)]
 #[repr(C)]
 pub struct ExtScsiPassThruProtocol {
-    pub passthru_mode: *const ExtScsiPassThruMode,
+    pub passthru_mode: *mut ExtScsiPassThruMode,
     pub pass_thru: unsafe extern "efiapi" fn(
         this: *mut Self,
         target: *const u8,

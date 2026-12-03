@@ -43,6 +43,18 @@
 - **Breaking**: `MemoryAttributeProtocol::{set_memory_attributes,
   clear_memory_attributes}` take `this` as `*mut Self`, as they change the
   memory attributes.
+- **Breaking**: Pointer fields to firmware-owned structures that consumers only
+  read are `*mut` again, following `api_guidelines.md`. Consumers that only
+  read them can use `cast_const()`. This affects the `mode` fields of
+  `AbsolutePointerProtocol`, `SimplePointerProtocol`,
+  `SimpleTextOutputProtocol`, `GraphicsOutputProtocol`, `SerialIoProtocol`,
+  `SimpleNetworkProtocol`, `PxeBaseCodeProtocol`, `AtaPassThruProtocol`, and
+  `NvmExpressPassThruProtocol`, as well as
+  `ExtScsiPassThruProtocol::passthru_mode`, `GraphicsOutputProtocolMode::info`,
+  `{BlockIoProtocol, BlockIo2Protocol}::media`,
+  `{EdidDiscoveredProtocol, EdidActiveProtocol}::edid`,
+  `Ip4ModeData::{group_table, route_table, icmp_type_list}`, and
+  `Dhcp4ModeData::reply_packet`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

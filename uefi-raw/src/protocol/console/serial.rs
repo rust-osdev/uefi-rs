@@ -107,7 +107,7 @@ pub struct SerialIoProtocol {
     pub get_control_bits: unsafe extern "efiapi" fn(*const Self, *mut ControlBits) -> Status,
     pub write: unsafe extern "efiapi" fn(*mut Self, *mut usize, *const u8) -> Status,
     pub read: unsafe extern "efiapi" fn(*mut Self, *mut usize, *mut u8) -> Status,
-    pub mode: *const SerialIoMode,
+    pub mode: *mut SerialIoMode,
 }
 
 impl SerialIoProtocol {

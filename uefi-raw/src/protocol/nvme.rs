@@ -115,7 +115,7 @@ pub struct NvmExpressPassThruCommandPacket {
 #[derive(Debug)]
 #[repr(C)]
 pub struct NvmExpressPassThruProtocol {
-    pub mode: *const NvmExpressPassThruMode,
+    pub mode: *mut NvmExpressPassThruMode,
     pub pass_thru: unsafe extern "efiapi" fn(
         this: *mut Self,
         namespace_id: u32,

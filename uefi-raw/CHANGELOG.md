@@ -18,6 +18,7 @@
 - `ConformanceProfilesTable` and
   `ConfigurationTable::CONFORMANCE_PROFILES_GUID`.
 - Debug support table types in `table::debug_image_info`.
+- `SystemResourceTable` (ESRT), `SystemResourceEntry`, and `EsrtFwType`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

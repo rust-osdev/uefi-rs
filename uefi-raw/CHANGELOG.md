@@ -143,6 +143,8 @@
   `ScanCode` implements `Default`, which is `ScanCode::NULL`.
 - **Breaking**: `AbsolutePointerState::active_buttons` is now an
   `AbsolutePointerStateActiveButtons` instead of a `u32`.
+- **Breaking**: `KeyDescriptor::affected_attribute` is now a
+  `KeyDescriptorAffectedAttribute` instead of a `u16`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

@@ -106,6 +106,7 @@
 - `EraseBlockProtocol`.
 - `BlockIoCryptoProtocol`.
 - `TapeIoProtocol` and `TapeHeader`.
+- `SdMmcPassThruProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

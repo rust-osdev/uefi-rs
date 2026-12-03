@@ -54,6 +54,7 @@ pub mod pkcs7_verify;
 pub mod regex;
 pub mod rng;
 pub mod scsi;
+pub mod sd_mmc;
 pub mod security;
 pub mod shell;
 pub mod shell_params;

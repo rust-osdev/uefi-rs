@@ -97,6 +97,8 @@
   identifiers.
 - Terminal GUIDs `PC_ANSI`, `VT_100`, `VT_100_PLUS`, and `VT_UTF8` on
   `device_path::messaging::Vendor`.
+- `device_path::messaging::{UartFlowControl, UartFlowControlMap}` and
+  `device_path::messaging::Vendor::UART_FLOW_CONTROL`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

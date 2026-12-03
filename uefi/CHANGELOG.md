@@ -10,6 +10,7 @@
 - `proto::console::gop::EdidActive`.
 - `proto::console::gop::EdidOverride`, `EdidOverrideAttributes`, and
 `EdidOVerrideData`.
+- `proto::console::text::ScanCode::PAUSE`.
 
 ## Changed
 

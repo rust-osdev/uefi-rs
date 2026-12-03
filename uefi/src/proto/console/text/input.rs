@@ -163,6 +163,7 @@ pub enum ScanCode: u16 => #[expect(missing_docs)] {
     FUNCTION_11 = 0x15,
     FUNCTION_12 = 0x16,
     ESCAPE      = 0x17,
+    PAUSE       = 0x48,
 
     FUNCTION_13 = 0x68,
     FUNCTION_14 = 0x69,

@@ -136,7 +136,8 @@
   now a `*mut c_void`, and `Tcp4ReceiveData::urgent` to `urgent_flag`, to match
   the spec.
 - **Breaking**: `Tcp4Protocol::get_mode_data` takes `this` as `*const Self`, as
-  it only reads state.
+  it only reads state, and its `managed_network_config_data` parameter is now a
+  `*mut ManagedNetworkConfigData` instead of `*mut c_void`.
 - **Breaking**: `ExtScsiPassThruMode::attributes` is now of the new type
   `ExtScsiPassThruAttributes` instead of `u32`.
 - **Breaking**: `HiiGlyphInfo` is now packed to match EDK2, which declares it

@@ -112,6 +112,10 @@ pub struct HiiDatabaseProtocol {
         keyboard_layout_length: *mut u16,
         keyboard_layout: *mut HiiKeyboardLayout,
     ) -> Status,
+    /// Sets the current keyboard layout and signals the
+    /// [`event_group::HII_SET_KEYBOARD_LAYOUT`] event group.
+    ///
+    /// [`event_group::HII_SET_KEYBOARD_LAYOUT`]: crate::table::boot::event_group::HII_SET_KEYBOARD_LAYOUT
     pub set_keyboard_layout:
         unsafe extern "efiapi" fn(this: *const Self, key_guid: *const Guid) -> Status,
     pub get_package_list_handle: unsafe extern "efiapi" fn(

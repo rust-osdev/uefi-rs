@@ -106,6 +106,7 @@
 - `Ip6Protocol`.
 - `Ip6ConfigProtocol`.
 - `ArpProtocol`.
+- `VlanConfigProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -32,6 +32,17 @@
     unused
 )]
 
+/// Asserts at compile time that each type has the given size and an alignment
+/// of 1, as its C counterpart that is declared within `#pragma pack(1)`.
+macro_rules! check_abi {
+    ($($ty:ty => $size:expr),+ $(,)?) => {
+        $(
+            assert!(size_of::<$ty>() == $size);
+            assert!(align_of::<$ty>() == 1);
+        )+
+    };
+}
+
 mod enums;
 
 pub mod boot_manager;

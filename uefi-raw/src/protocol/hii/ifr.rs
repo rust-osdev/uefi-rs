@@ -1315,15 +1315,6 @@ pub struct IfrZero {
 // that end in a zero-length array are smaller than their C counterparts by
 // exactly that array, as described in the API guidelines.
 const _: () = {
-    macro_rules! check_abi {
-        ($($ty:ty => $size:expr),+ $(,)?) => {
-            $(
-                assert!(size_of::<$ty>() == $size);
-                assert!(align_of::<$ty>() == 1);
-            )+
-        };
-    }
-
     check_abi! {
         IfrAction => 15,
         IfrAction1 => 13,

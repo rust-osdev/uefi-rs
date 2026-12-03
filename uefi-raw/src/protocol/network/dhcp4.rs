@@ -129,7 +129,7 @@ pub struct Dhcp4ModeData {
     pub router_address: Ipv4Address,
     pub subnet_mask: Ipv4Address,
     pub lease_time: u32,
-    pub reply_packet: *const Dhcp4Packet,
+    pub reply_packet: *mut Dhcp4Packet,
 }
 
 /// Receive filter for [`Dhcp4Protocol::transmit_receive`].

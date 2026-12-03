@@ -96,7 +96,7 @@ pub struct PxeBaseCodeProtocol {
         new_pxe_reply: *const PxeBaseCodePacket,
         new_pxe_bis_reply: *const PxeBaseCodePacket,
     ) -> Status,
-    pub mode: *const PxeBaseCodeMode,
+    pub mode: *mut PxeBaseCodeMode,
 }
 
 impl PxeBaseCodeProtocol {

@@ -48,7 +48,7 @@ pub struct AbsolutePointerProtocol {
     pub get_state:
         unsafe extern "efiapi" fn(this: *mut Self, state: *mut AbsolutePointerState) -> Status,
     pub wait_for_input: Event,
-    pub mode: *const AbsolutePointerMode,
+    pub mode: *mut AbsolutePointerMode,
 }
 
 impl AbsolutePointerProtocol {
@@ -171,7 +171,7 @@ pub struct SimpleTextOutputProtocol {
     pub set_cursor_position:
         unsafe extern "efiapi" fn(this: *mut Self, column: usize, row: usize) -> Status,
     pub enable_cursor: unsafe extern "efiapi" fn(this: *mut Self, visible: Boolean) -> Status,
-    pub mode: *const SimpleTextOutputMode,
+    pub mode: *mut SimpleTextOutputMode,
 }
 
 impl SimpleTextOutputProtocol {
@@ -205,7 +205,7 @@ pub struct SimplePointerProtocol {
     pub get_state:
         unsafe extern "efiapi" fn(this: *mut Self, state: *mut SimplePointerState) -> Status,
     pub wait_for_input: Event,
-    pub mode: *const SimplePointerMode,
+    pub mode: *mut SimplePointerMode,
 }
 
 impl SimplePointerProtocol {
@@ -236,7 +236,7 @@ pub struct GraphicsOutputProtocol {
         height: usize,
         delta: usize,
     ) -> Status,
-    pub mode: *const GraphicsOutputProtocolMode,
+    pub mode: *mut GraphicsOutputProtocolMode,
 }
 
 impl GraphicsOutputProtocol {
@@ -248,7 +248,7 @@ impl GraphicsOutputProtocol {
 pub struct GraphicsOutputProtocolMode {
     pub max_mode: u32,
     pub mode: u32,
-    pub info: *const GraphicsOutputModeInformation,
+    pub info: *mut GraphicsOutputModeInformation,
     pub size_of_info: usize,
     pub frame_buffer_base: PhysicalAddress,
     pub frame_buffer_size: usize,
@@ -330,7 +330,7 @@ newtype_enum! {
 #[repr(C)]
 pub struct EdidDiscoveredProtocol {
     pub size_of_edid: u32,
-    pub edid: *const u8,
+    pub edid: *mut u8,
 }
 
 impl EdidDiscoveredProtocol {
@@ -341,7 +341,7 @@ impl EdidDiscoveredProtocol {
 #[repr(C)]
 pub struct EdidActiveProtocol {
     pub size_of_edid: u32,
-    pub edid: *const u8,
+    pub edid: *mut u8,
 }
 
 impl EdidActiveProtocol {

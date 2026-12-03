@@ -80,4 +80,9 @@ impl ConfigurationTable {
     ///
     /// [`MemoryType::ACPI_RECLAIM`]: crate::table::boot::MemoryType::ACPI_RECLAIM
     pub const DTB_GUID: Guid = guid!("b1b621d5-f19c-41a5-830b-d9152c69aae0");
+
+    /// Entry pointing to the [`MemoryRangeCapsuleResult`].
+    ///
+    /// [`MemoryRangeCapsuleResult`]: crate::capsule::MemoryRangeCapsuleResult
+    pub const MEMORY_RANGE_CAPSULE_GUID: Guid = guid!("0de9f0ec-88b6-428f-977a-258f1d0e5e72");
 }

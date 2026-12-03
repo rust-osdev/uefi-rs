@@ -20,6 +20,8 @@
 - Debug support table types in `table::debug_image_info`.
 - `SystemResourceTable` (ESRT), `SystemResourceEntry`, and `EsrtFwType`.
 - `ConfigurationTable::DTB_GUID`.
+- `MemoryRangeCapsule`, `MemoryRange`, `MemoryRangeCapsuleResult`, and
+  `ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

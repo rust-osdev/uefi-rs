@@ -37,6 +37,7 @@ pub mod file_system;
 pub mod firmware_management;
 pub mod firmware_volume;
 pub mod hash;
+pub mod hash2;
 pub mod hii;
 pub mod iommu;
 pub mod loaded_image;

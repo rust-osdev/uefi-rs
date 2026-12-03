@@ -41,6 +41,7 @@
   JSON_CAPSULE_RESULT_GUID}`.
 - `FirmwareManagementCapsuleHeader::GUID`.
 - `HashProtocol`.
+- `Hash2Protocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

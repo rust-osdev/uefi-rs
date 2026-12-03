@@ -61,6 +61,7 @@
 - `RegularExpressionProtocol`.
 - `BootManagerPolicyProtocol`.
 - `ScanCode`.
+- `SimpleTextOutputForegroundColor` and `SimpleTextOutputBackgroundColor`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

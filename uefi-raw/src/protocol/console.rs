@@ -242,6 +242,50 @@ impl SimpleTextOutputProtocol {
     pub const GUID: Guid = guid!("387477c2-69c7-11d2-8e39-00a0c969723b");
 }
 
+newtype_enum! {
+    /// Foreground color of a text attribute (`EFI_BLACK` to `EFI_WHITE`).
+    ///
+    /// Bits 0..3 of the [`SimpleTextOutputProtocol::set_attribute`] attribute,
+    /// which is `foreground | background`.
+    pub enum SimpleTextOutputForegroundColor: usize => {
+        BLACK = 0x00,
+        BLUE = 0x01,
+        GREEN = 0x02,
+        CYAN = 0x03,
+        RED = 0x04,
+        MAGENTA = 0x05,
+        BROWN = 0x06,
+        LIGHTGRAY = 0x07,
+        DARKGRAY = 0x08,
+        LIGHTBLUE = 0x09,
+        LIGHTGREEN = 0x0A,
+        LIGHTCYAN = 0x0B,
+        LIGHTRED = 0x0C,
+        LIGHTMAGENTA = 0x0D,
+        YELLOW = 0x0E,
+        WHITE = 0x0F,
+    }
+}
+
+impl SimpleTextOutputForegroundColor {
+    /// Bit that makes one of the first eight colors bright (`EFI_BRIGHT`).
+    pub const BRIGHT: Self = Self(0x08);
+}
+
+newtype_enum! {
+    /// Background color in bits 4..6 of a text attribute (`EFI_BACKGROUND_*`).
+    pub enum SimpleTextOutputBackgroundColor: usize => {
+        BLACK = 0x00,
+        BLUE = 0x10,
+        GREEN = 0x20,
+        CYAN = 0x30,
+        RED = 0x40,
+        MAGENTA = 0x50,
+        BROWN = 0x60,
+        LIGHTGRAY = 0x70,
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[repr(C)]
 pub struct SimplePointerMode {

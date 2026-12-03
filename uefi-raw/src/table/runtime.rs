@@ -88,6 +88,10 @@ pub struct RuntimeServices {
 impl RuntimeServices {
     /// Signature of the runtime services table's [`Header`] (`"RUNTSERV"`).
     pub const SIGNATURE: u64 = 0x5652_4553_544e_5552;
+
+    /// Flag for the `debug_disposition` parameter of `convert_pointer()`: the
+    /// pointer to convert may be null.
+    pub const OPTIONAL_PTR: usize = 0x1;
 }
 
 newtype_enum! {

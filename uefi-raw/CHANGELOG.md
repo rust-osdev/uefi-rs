@@ -124,6 +124,7 @@
 - `ArpProtocol`.
 - `VlanConfigProtocol`.
 - `NetworkInterfaceIdentifierProtocol`.
+- `Udp4Protocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

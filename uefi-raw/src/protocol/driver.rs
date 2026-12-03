@@ -278,3 +278,19 @@ pub struct DriverSupportedEfiVersionProtocol {
 impl DriverSupportedEfiVersionProtocol {
     pub const GUID: Guid = guid!("5c198761-16a8-4e69-972c-89d67954f81d");
 }
+
+/// Gives a driver a higher precedence in `ConnectController()` than the
+/// drivers of [`BusSpecificDriverOverrideProtocol`].
+///
+/// See UEFI 2.11 section 11.9.
+#[derive(Debug)]
+#[repr(C)]
+pub struct DriverFamilyOverrideProtocol {
+    /// Returns the version of the driver. Drivers with higher values have a
+    /// higher precedence.
+    pub get_version: unsafe extern "efiapi" fn(this: *const Self) -> u32,
+}
+
+impl DriverFamilyOverrideProtocol {
+    pub const GUID: Guid = guid!("b1ee129e-da36-4181-91f8-04a4923766a7");
+}

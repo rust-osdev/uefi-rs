@@ -48,6 +48,7 @@
 - `DriverDiagnostics2Protocol`.
 - `PlatformToDriverConfigurationProtocol`.
 - `DriverSupportedEfiVersionProtocol`.
+- `DriverFamilyOverrideProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! DHCPv4 Protocol, defined in section 29.2 of the UEFI Specification.
+
 use crate::{Boolean, Char8, Event, Guid, Ipv4Address, MacAddress, Status, guid, newtype_enum};
 use core::ffi::c_void;
 
 newtype_enum! {
+    /// Event in the DHCP process that is passed to the DHCP4 callback.
     pub enum Dhcp4Event: i32 => {
         SEND_DISCOVER   = 0x01,
         RCVD_OFFER      = 0x02,
@@ -21,6 +24,7 @@ newtype_enum! {
 }
 
 newtype_enum! {
+    /// DHCP operational state, as described in RFC 2131.
     pub enum Dhcp4State: i32 => {
         STOPPED     = 0x0,
         INIT        = 0x1,
@@ -34,12 +38,20 @@ newtype_enum! {
     }
 }
 
+/// A DHCPv4 packet, in network byte order.
+///
+/// The C definition nests `header`, `magik`, and `option` in an inner
+/// `Dhcp4` struct. The layout is the same, because the struct is packed.
 #[derive(Debug)]
 #[repr(C, packed)]
 pub struct Dhcp4Packet {
+    /// Size of the whole packet buffer.
     pub size: u32,
+    /// Length of the packet from the first byte of `header` to the last
+    /// byte of `option`.
     pub length: u32,
     pub header: Dhcp4Header,
+    /// DHCP magic cookie, in network byte order.
     pub magik: u32,
 
     /// Start of the DHCP packed option data.
@@ -48,6 +60,7 @@ pub struct Dhcp4Packet {
     pub option: [u8; 0],
 }
 
+/// The header of a [`Dhcp4Packet`], in network byte order.
 #[derive(Clone, Copy, Debug)]
 #[repr(C, packed)]
 pub struct Dhcp4Header {
@@ -67,6 +80,7 @@ pub struct Dhcp4Header {
     pub boot_file_name: [Char8; 128],
 }
 
+/// A DHCP option inside the packed option data of a [`Dhcp4Packet`].
 #[derive(Debug)]
 #[repr(C, packed)]
 pub struct Dhcp4PacketOption {
@@ -79,6 +93,7 @@ pub struct Dhcp4PacketOption {
     pub data: [u8; 0],
 }
 
+/// Configuration of a [`Dhcp4Protocol`] instance.
 #[derive(Debug)]
 #[repr(C)]
 pub struct Dhcp4ConfigData {
@@ -102,6 +117,7 @@ pub struct Dhcp4ConfigData {
     pub option_list: *mut *const Dhcp4PacketOption,
 }
 
+/// Operational data of a [`Dhcp4Protocol`] instance.
 #[derive(Debug)]
 #[repr(C)]
 pub struct Dhcp4ModeData {
@@ -116,6 +132,7 @@ pub struct Dhcp4ModeData {
     pub reply_packet: *const Dhcp4Packet,
 }
 
+/// Receive filter for [`Dhcp4Protocol::transmit_receive`].
 #[derive(Debug)]
 #[repr(C)]
 pub struct Dhcp4ListenPoint {
@@ -124,6 +141,7 @@ pub struct Dhcp4ListenPoint {
     pub listen_port: u16,
 }
 
+/// Token for [`Dhcp4Protocol::transmit_receive`].
 #[derive(Debug)]
 #[repr(C)]
 pub struct Dhcp4TransmitReceiveToken {
@@ -140,6 +158,8 @@ pub struct Dhcp4TransmitReceiveToken {
     pub response_list: *mut Dhcp4Packet,
 }
 
+/// Collects configuration information for the IPv4 driver and provides
+/// DHCPv4 server and PXE boot server discovery services.
 #[derive(Debug)]
 #[repr(C)]
 pub struct Dhcp4Protocol {
@@ -178,3 +198,24 @@ impl Dhcp4Protocol {
     pub const GUID: Guid = guid!("8a219718-4ef5-4761-91c8-c0f04bda9e56");
     pub const SERVICE_BINDING_GUID: Guid = guid!("9d9a39d8-bd42-4a73-a4d5-8ee94be11380");
 }
+
+// Layout of the packed structs, derived from the C definitions. The C sizes
+// of `EFI_DHCP4_PACKET` and `EFI_DHCP4_PACKET_OPTION` are one byte larger,
+// because they declare the flexible array member as `UINT8 Option[1]`.
+const _: () = {
+    use core::mem::offset_of;
+
+    assert!(size_of::<Dhcp4Header>() == 236);
+    assert!(offset_of!(Dhcp4Header, xid) == 4);
+    assert!(offset_of!(Dhcp4Header, client_addr) == 12);
+    assert!(offset_of!(Dhcp4Header, client_hw_addr) == 28);
+    assert!(offset_of!(Dhcp4Header, server_name) == 44);
+    assert!(offset_of!(Dhcp4Header, boot_file_name) == 108);
+
+    assert!(size_of::<Dhcp4Packet>() == 248);
+    assert!(offset_of!(Dhcp4Packet, header) == 8);
+    assert!(offset_of!(Dhcp4Packet, magik) == 244);
+    assert!(offset_of!(Dhcp4Packet, option) == 248);
+
+    assert!(size_of::<Dhcp4PacketOption>() == 2);
+};

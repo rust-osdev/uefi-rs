@@ -13,6 +13,8 @@
 //! [TPM]: https://en.wikipedia.org/wiki/Trusted_Platform_Module
 
 use super::EventType;
+#[cfg(doc)]
+use crate::table::configuration::ConfigurationTable;
 use crate::{Boolean, Guid, PhysicalAddress, Status, guid};
 use bitflags::bitflags;
 
@@ -216,4 +218,27 @@ pub struct Tcg2Protocol {
 
 impl Tcg2Protocol {
     pub const GUID: Guid = guid!("607f766c-7455-42be-930b-e4d76db2720f");
+}
+
+/// Header of the configuration table that holds the events logged after the
+/// first call to [`Tcg2Protocol::get_event_log`].
+///
+/// The events follow this header in the crypto-agile log format. The
+/// configuration table GUID is [`ConfigurationTable::TCG2_FINAL_EVENTS_GUID`].
+///
+/// The corresponding C type is `EFI_TCG2_FINAL_EVENTS_TABLE`.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[repr(C)]
+pub struct Tcg2FinalEventsTable {
+    /// Version of this structure, see [`Self::VERSION`].
+    pub version: u64,
+    /// Number of events that follow this header.
+    pub number_of_events: u64,
+}
+
+impl Tcg2FinalEventsTable {
+    /// Current value of [`version`].
+    ///
+    /// [`version`]: Self::version
+    pub const VERSION: u64 = 1;
 }

@@ -121,4 +121,10 @@ impl ConfigurationTable {
     /// [`CapsuleResultVariableHeader`]: crate::capsule::CapsuleResultVariableHeader
     /// [`CapsuleResultVariableJson`]: crate::capsule::CapsuleResultVariableJson
     pub const JSON_CAPSULE_RESULT_GUID: Guid = guid!("dbc461c3-b3de-422a-b9b4-9886fd49a1e5");
+
+    /// Entry pointing to the [`Tcg2FinalEventsTable`]
+    /// (`EFI_TCG2_FINAL_EVENTS_TABLE_GUID`).
+    ///
+    /// [`Tcg2FinalEventsTable`]: crate::protocol::tcg::v2::Tcg2FinalEventsTable
+    pub const TCG2_FINAL_EVENTS_GUID: Guid = guid!("1e2ed096-30e2-4254-bd89-863bbef82325");
 }

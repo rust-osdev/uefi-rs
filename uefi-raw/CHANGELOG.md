@@ -125,6 +125,7 @@
 - `PxeBaseCodeCallbackProtocol`.
 - `IScsiInitiatorNameProtocol`.
 - `RestProtocol`.
+- `RestExProtocol` and related types.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

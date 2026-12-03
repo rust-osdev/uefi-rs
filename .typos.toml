@@ -26,3 +26,5 @@ INE = "INE"
 typ = "typ"
 # Misspelled in the UEFI spec
 ImageExtenion = "ImageExtenion"
+AyncSendReceive = "AyncSendReceive"
+VendorSpecifcData = "VendorSpecifcData"

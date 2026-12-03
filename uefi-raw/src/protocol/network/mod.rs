@@ -10,6 +10,7 @@ pub mod ip4;
 pub mod ip4_config2;
 pub mod ip6;
 pub mod ip6_config;
+pub mod iscsi;
 pub mod managed_network;
 pub mod mtftp4;
 pub mod mtftp6;

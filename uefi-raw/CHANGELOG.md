@@ -139,6 +139,7 @@
   `PxeBaseCodeMode::{MAX_ARP_ENTRIES, MAX_ROUTE_ENTRIES, DEFAULT_TTL,
   DEFAULT_TOS}`, and `PxeBaseCodeIpFilter::MAX_IPCNT`.
 - `PxeBaseCodeCallbackProtocol`.
+- `IScsiInitiatorNameProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

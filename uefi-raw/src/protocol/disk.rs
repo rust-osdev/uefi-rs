@@ -154,6 +154,33 @@ impl MbrPartitionRecord {
     }
 }
 
+/// Legacy Master Boot Record (`MASTER_BOOT_RECORD`), see UEFI 2.11 section
+/// 5.2.1.
+///
+/// It is located at LBA 0 of a disk with the MBR disk layout. A GPT disk has
+/// a protective MBR with the same layout there. The rest of the block after
+/// the MBR is reserved.
+#[repr(C, packed)]
+#[derive(Clone, Copy, Debug)]
+pub struct MasterBootRecord {
+    /// x86 code used on a non-UEFI system. UEFI firmware does not execute it.
+    ///
+    /// The spec's Legacy MBR table gives a length of 424 bytes, but the next
+    /// field starts at byte offset 440, as in EDK2.
+    pub boot_code: [u8; 440],
+    /// Disk signature written by the OS, never by the firmware.
+    pub unique_mbr_disk_signature: u32,
+    /// Must not be used by UEFI firmware.
+    pub unknown: u16,
+    pub partition_record: [MbrPartitionRecord; 4],
+    /// Must be [`MasterBootRecord::SIGNATURE`].
+    pub signature: u16,
+}
+
+impl MasterBootRecord {
+    pub const SIGNATURE: u16 = 0xaa55;
+}
+
 newtype_enum! {
     /// GUID that defines the type of partition. Only three values are
     /// defined in the UEFI specification; OS vendors define their own
@@ -296,6 +323,45 @@ impl GptPartitionEntry {
     }
 }
 
+/// GPT Header (`EFI_PARTITION_TABLE_HEADER`), see UEFI 2.11 section 5.3.2.
+///
+/// The primary GPT Header is located at LBA 1, the backup at the last LBA of
+/// the disk. The rest of the block after the header is reserved and must be
+/// zero.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(C, packed)]
+pub struct GptHeader {
+    /// Must be [`GptHeader::SIGNATURE`].
+    pub signature: u64,
+    /// Must be [`GptHeader::REVISION`].
+    pub revision: u32,
+    /// Size of the header in bytes, at least 92 and at most the block size.
+    pub header_size: u32,
+    /// CRC32 of the first `header_size` bytes, computed with this field set
+    /// to zero.
+    pub header_crc32: u32,
+    pub reserved: u32,
+    /// LBA of this header.
+    pub my_lba: u64,
+    /// LBA of the other GPT Header.
+    pub alternate_lba: u64,
+    pub first_usable_lba: u64,
+    pub last_usable_lba: u64,
+    pub disk_guid: Guid,
+    /// Starting LBA of the GPT Partition Entry Array.
+    pub partition_entry_lba: u64,
+    pub number_of_partition_entries: u32,
+    /// Size of each partition entry in bytes, `128 * 2^n` with `n >= 0`.
+    pub size_of_partition_entry: u32,
+    pub partition_entry_array_crc32: u32,
+}
+
+impl GptHeader {
+    /// `EFI PART` in ASCII.
+    pub const SIGNATURE: u64 = 0x5452_4150_2049_4645;
+    pub const REVISION: u32 = 0x0001_0000;
+}
+
 newtype_enum! {
     /// Partition type reported by [`PartitionInfoProtocol`].
     pub enum PartitionType: u32 => {
@@ -363,8 +429,13 @@ const _: () = {
 
     assert!(size_of::<MbrPartitionRecord>() == 16);
     assert!(align_of::<MbrPartitionRecord>() == 1);
+    assert!(size_of::<MasterBootRecord>() == 512);
+    assert!(offset_of!(MasterBootRecord, unique_mbr_disk_signature) == 440);
+    assert!(offset_of!(MasterBootRecord, partition_record) == 446);
     assert!(size_of::<GptPartitionEntry>() == 128);
     assert!(align_of::<GptPartitionEntry>() == 1);
+    assert!(size_of::<GptHeader>() == 92);
+    assert!(align_of::<GptHeader>() == 1);
     assert!(size_of::<PartitionInfoProtocol>() == 144);
     assert!(align_of::<PartitionInfoProtocol>() == 1);
     assert!(offset_of!(PartitionInfoProtocol, record) == 16);

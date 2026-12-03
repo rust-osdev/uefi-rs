@@ -127,7 +127,7 @@ pub struct AtaPassThruCommandPacket {
 #[derive(Debug)]
 #[repr(C)]
 pub struct AtaPassThruProtocol {
-    pub mode: *const AtaPassThruMode,
+    pub mode: *mut AtaPassThruMode,
     pub pass_thru: unsafe extern "efiapi" fn(
         this: *mut Self,
         port: u16,

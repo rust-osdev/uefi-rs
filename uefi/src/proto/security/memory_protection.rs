@@ -5,6 +5,7 @@ use crate::mem::memory_map::MemoryAttribute;
 use crate::proto::unsafe_protocol;
 use crate::{Result, StatusExt};
 use core::ops::Range;
+use core::ptr;
 use uefi_raw::protocol::memory_protection::MemoryAttributeProtocol;
 
 #[cfg(doc)]
@@ -71,7 +72,13 @@ impl MemoryProtection {
         let (base_address, length) = range_to_base_and_len(byte_region);
         // SAFETY: The memory is valid.
         unsafe {
-            (self.0.set_memory_attributes)(&self.0, base_address, length, attributes).to_result()
+            (self.0.set_memory_attributes)(
+                ptr::from_ref(&self.0).cast_mut(),
+                base_address,
+                length,
+                attributes,
+            )
+            .to_result()
         }
     }
 
@@ -95,7 +102,13 @@ impl MemoryProtection {
         let (base_address, length) = range_to_base_and_len(byte_region);
         // SAFETY: The memory is valid.
         unsafe {
-            (self.0.clear_memory_attributes)(&self.0, base_address, length, attributes).to_result()
+            (self.0.clear_memory_attributes)(
+                ptr::from_ref(&self.0).cast_mut(),
+                base_address,
+                length,
+                attributes,
+            )
+            .to_result()
         }
     }
 }

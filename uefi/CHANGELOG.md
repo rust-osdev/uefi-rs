@@ -11,6 +11,13 @@
 - `proto::console::gop::EdidOverride`, `EdidOverrideAttributes`, and
   `EdidOverrideData`.
 - `proto::console::text::ScanCode::PAUSE`.
+- `proto::console::text::ScanCode` implements `Default`, which is
+  `ScanCode::NULL`.
+- `proto::console::pointer::AbsolutePointerStateActiveButtons`.
+- `proto::device_path::messaging::Vendor::{UART_FLOW_CONTROL, SAS}`.
+- `ConfigTableEntry::{RT_PROPERTIES_GUID, CONFORMANCE_PROFILES_GUID, DTB_GUID,
+  MEMORY_RANGE_CAPSULE_GUID, JSON_CONFIG_DATA_GUID, JSON_CAPSULE_DATA_GUID,
+  JSON_CAPSULE_RESULT_GUID, TCG2_FINAL_EVENTS_GUID, CC_FINAL_EVENTS_GUID}`.
 
 ## Changed
 
@@ -21,6 +28,13 @@
   `revision()` and `partition_type()` methods instead of public fields).
 - Improve the debug format of `CStr8`, `CStr16`, and `CString16`.
 - Preserve the leading separator in `fs::Path::parent`.
+- **Breaking**: The `attributes` field of the `ExtScsiPassThruMode` returned by
+  `ExtScsiPassThru::mode` is now of type `ExtScsiPassThruAttributes` instead
+  of `u32`.
+- `proto::console::text::ScanCode` is a re-export of
+  `uefi_raw::protocol::console::ScanCode`, so both crates share one type.
+- **Breaking**: `proto::console::pointer::AbsolutePointerState::active_buttons`
+  is now an `AbsolutePointerStateActiveButtons` instead of a `u32`.
 
 ## Fixed
 - The conversions between `runtime::Time` and the `jiff` and `time` types

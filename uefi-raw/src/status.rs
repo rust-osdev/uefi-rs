@@ -98,6 +98,21 @@ pub enum Status: usize => {
     IP_ADDRESS_CONFLICT     = Self::ERROR_BIT | 34,
     /// A HTTP error occurred during the network operation.
     HTTP_ERROR              = Self::ERROR_BIT | 35,
+
+    /// The destination network is unreachable.
+    NETWORK_UNREACHABLE     = Self::ERROR_BIT | 100,
+    /// The destination host is unreachable.
+    HOST_UNREACHABLE        = Self::ERROR_BIT | 101,
+    /// The remote system does not support the protocol.
+    PROTOCOL_UNREACHABLE    = Self::ERROR_BIT | 102,
+    /// No service is listening on the remote port.
+    PORT_UNREACHABLE        = Self::ERROR_BIT | 103,
+    /// The connection was closed by the peer (TCP FIN).
+    CONNECTION_FIN          = Self::ERROR_BIT | 104,
+    /// The connection was reset by the peer or the instance itself.
+    CONNECTION_RESET        = Self::ERROR_BIT | 105,
+    /// The connection was refused by the peer.
+    CONNECTION_REFUSED      = Self::ERROR_BIT | 106,
 }}
 
 impl Status {

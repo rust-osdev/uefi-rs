@@ -10,6 +10,153 @@
 - `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.
 - `EdidOverrideProtocol`.
+- `LastAttemptStatus`.
+- `Revision::EFI_2_110`.
+- `BootServices::SIGNATURE` and `RuntimeServices::SIGNATURE`.
+- `LocateSearchType`.
+- `OpenProtocolAttributes`.
+- `RuntimeServices::OPTIONAL_PTR`.
+- `VariableVendor::HARDWARE_ERROR_VARIABLE`.
+- `OsIndications`.
+- `boot_manager` module with `LoadOption`, `LoadOptionAttributes`, and
+  `BootOptionSupport`.
+- `boot_manager::{KeyOption, BootKeyData}`.
+- `ImageEntryPointFn`.
+- `Status::{NETWORK_UNREACHABLE, HOST_UNREACHABLE, PROTOCOL_UNREACHABLE,
+  PORT_UNREACHABLE, CONNECTION_FIN, CONNECTION_RESET, CONNECTION_REFUSED}`.
+- `RtPropertiesTable`, `RtSupported`, and
+  `ConfigurationTable::RT_PROPERTIES_GUID`.
+- `MemoryAttributesTable` and `MemoryAttributesFlags`.
+- `ConformanceProfilesTable` and
+  `ConfigurationTable::CONFORMANCE_PROFILES_GUID`.
+- Debug support table types in `table::debug_image_info`.
+- `SystemResourceTable` (ESRT), `SystemResourceEntry`, and `EsrtFwType`.
+- `ConfigurationTable::DTB_GUID`.
+- `MemoryRangeCapsule`, `MemoryRange`, `MemoryRangeCapsuleResult`, and
+  `ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID`.
+- `CapsuleResultVariableHeader`, `CapsuleResultVariableFmp`,
+  `CapsuleResultVariableJson`, and `VariableVendor::CAPSULE_REPORT`.
+- `JsonCapsuleHeader`, `JsonConfigDataItem`, `JsonCapsuleConfigData`, and
+  `ConfigurationTable::{JSON_CONFIG_DATA_GUID, JSON_CAPSULE_DATA_GUID,
+  JSON_CAPSULE_RESULT_GUID}`.
+- `FirmwareManagementCapsuleHeader::GUID`.
+- `HashProtocol`.
+- `Hash2Protocol`.
+- `WinCertificate`, `WinCertificateEfiPkcs115`, `WinCertificateUefiGuid`, and
+  `CertBlockRsa2048Sha256` in the new `secure_boot` module.
+- `VariableAuthentication2`, `VariableAuthentication3`,
+  `VariableAuthentication3CertId`, and `VariableAuthentication3Nonce`.
+- `SignatureList`, `SignatureData`, `SignatureType`, `CertX509Sha256`,
+  `CertX509Sha384`, `CertX509Sha512`, and `CertX509Sm3`.
+- `VariableVendor::DEVICE_SECURITY_DATABASE`.
+- `ImageExecutionInfoTable`, `ImageExecutionInfo`, and
+  `ImageExecutionAction`.
+- `Pkcs7VerifyProtocol`.
+- `FirmwareImageAuthentication`.
+- `LoadedImageProtocol::{REVISION, DEVICE_PATH_GUID}`.
+- `DeferredImageLoadProtocol`.
+- `PlatformDriverOverrideProtocol`.
+- `BusSpecificDriverOverrideProtocol`.
+- `DriverDiagnostics2Protocol`.
+- `PlatformToDriverConfigurationProtocol`.
+- `DriverSupportedEfiVersionProtocol`.
+- `DriverFamilyOverrideProtocol`.
+- `DriverHealthProtocol`.
+- `AdapterInformationProtocol`.
+- `AdapterInformationProtocol` information blocks: `AdapterInfoMediaState`,
+  `AdapterInfoNetworkBoot`, `AdapterInfoSanMacAddress`,
+  `AdapterInfoUndiIpv6Support`, `AdapterInfoMediaType`, and
+  `AdapterInfoCdatType`.
+- `DebugSupportProtocol`.
+- `DebugPortProtocol`.
+- `DecompressProtocol`.
+- `RegularExpressionProtocol`.
+- `BootManagerPolicyProtocol`.
+- `ScanCode`.
+- `SimpleTextOutputForegroundColor` and `SimpleTextOutputBackgroundColor`.
+- `SimpleTextOutputDrawingChar`.
+- `AbsolutePointerStateActiveButtons`.
+- `SerialIoProtocol_1_1::TERMINAL_DEVICE_TYPE_GUID`.
+- `HiiPackageType`.
+- `HiiDevicePathPackageHdr`, `HiiGuidPackageHdr`, and `HiiKeyboardPackageHdr`.
+- `HiiSimpleFontPackageHdr`, `NarrowGlyph`, and `WideGlyph`.
+- `HiiFontPackageHdr` and the glyph blocks of the font package.
+- `HiiStringPackageHdr` and the string blocks of the string package.
+- `HiiImagePackageHdr` and the image blocks and palette records of the image
+  package.
+- `protocol::hii::animation` with the animation package data types.
+- `KeyDescriptorAffectedAttribute`.
+- `table::boot::event_group::HII_SET_KEYBOARD_LAYOUT`.
+- `HiiPackageListProtocol`.
+- `HiiImageDecoderProtocol`.
+- `HiiFontGlyphGeneratorProtocol`.
+- `ConfigKeywordHandlerError`.
+- HII formset class GUIDs on `FormBrowser2Protocol` and
+  `IfrFormMapMethod::STANDARD_FORM_GUID`.
+- `IfrSpanFlags` and the `IfrDefaultStore::DEFAULT_CLASS_*` default store
+  identifiers.
+- Terminal GUIDs `PC_ANSI`, `VT_100`, `VT_100_PLUS`, and `VT_UTF8` on
+  `device_path::messaging::Vendor`.
+- `device_path::messaging::{UartFlowControl, UartFlowControlMap}` and
+  `device_path::messaging::Vendor::UART_FLOW_CONTROL`.
+- `device_path::messaging::Sas` and `device_path::messaging::Vendor::SAS`.
+- `SimpleFileSystemProtocol::REVISION`.
+- `ScsiIoTargetStatus::ACA_ACTIVE` and `ScsiIoTargetStatus::TASK_ABORTED`.
+- `NvmExpressFusedOperation`.
+- `EraseBlockProtocol`.
+- `BlockIoCryptoProtocol`.
+- `TapeIoProtocol` and `TapeHeader`.
+- `SdMmcPassThruProtocol`.
+- `RamDiskProtocol`.
+- `UfsDeviceConfigProtocol`.
+- `NvdimmLabelProtocol` and the Label Storage Area types.
+- BTT layout types `BttInfoBlock`, `BttMapEntry`, and `BttFlog`.
+- `GptHeader`.
+- `MasterBootRecord`.
+- `SimpleNetworkProtocol::REVISION`, `NetworkMode::MAX_MCAST_FILTER_COUNT`, and
+  `Ip4Config2InterfaceInfo::NAME_SIZE`.
+- `ManagedNetworkProtocol`.
+- `Clone`, `Copy`, `Default`, `PartialEq`, `Eq`, and `Hash` derives for
+  `Ip4ConfigData` and `Ip4IcmpType`.
+- `Ip4Protocol`.
+- `Ip6Protocol`.
+- `Ip6ConfigProtocol`.
+- `ArpProtocol`.
+- `VlanConfigProtocol`.
+- `NetworkInterfaceIdentifierProtocol`.
+- `Udp4Protocol`.
+- `Dhcp6Protocol`.
+- `Udp6Protocol`.
+- `Dns4Protocol`.
+- `Dns6Protocol`.
+- `Mtftp4Protocol`.
+- `Mtftp6Protocol`.
+- `HttpConnectRequestData`.
+- `TlsProtocol` and its session data types.
+- `HttpUtilitiesProtocol`.
+- `HttpBootCallbackProtocol`.
+- `PxeBaseCodeProtocol::{REVISION, BOOT_LAYER_MASK, BOOT_LAYER_INITIAL}`,
+  `PxeBaseCodeMode::{MAX_ARP_ENTRIES, MAX_ROUTE_ENTRIES, DEFAULT_TTL,
+  DEFAULT_TOS}`, and `PxeBaseCodeIpFilter::MAX_IPCNT`.
+- `PxeBaseCodeCallbackProtocol`.
+- `IScsiInitiatorNameProtocol`.
+- `RestProtocol`.
+- `RestExProtocol` and related types.
+- `RestJsonStructureProtocol` and related types.
+- `RngAlgorithmType::ALGORITHM_ARM_RNDR`.
+- `Usb2HostControllerProtocol::{MAX_BULK_BUFFER_NUM, MAX_ISO_BUFFER_NUM,
+  MAX_ISO_BUFFER_NUM1}`.
+- `FirmwareManagementUpdateImageProgressFn`.
+- `ShellStatus`.
+- `ShellProtocol::{MAJOR_VERSION, MINOR_VERSION}`.
+- `ShellDynamicCommandProtocol`.
+- `protocol::tcg::EventType::{EFI_SPDM_DEVICE_POLICY,
+  EFI_SPDM_DEVICE_AUTHORITY}`.
+- `Tcg2Event` and `Tcg2EventHeader::VERSION`.
+- `Tcg2FinalEventsTable` and `ConfigurationTable::TCG2_FINAL_EVENTS_GUID`.
+- `CcMeasurementProtocol`.
+- `CcFinalEventsTable` and `ConfigurationTable::CC_FINAL_EVENTS_GUID`.
+- `UsbFunctionIoProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.
@@ -23,10 +170,67 @@
   the driver.
 - **Breaking**: The `buffer` parameter of `SimpleNetworkProtocol::transmit` is
   now `*mut c_void`, as the driver fills in the media header.
+- **Breaking**: The `this` parameter of `Dhcp4Protocol::build` and
+  `Dhcp4Protocol::parse` is now `*const`, as neither function changes the
+  driver state.
+- **Breaking**: Renamed `Tcp4FragmentData::fragment_buf` to `fragment_buffer`,
+  now a `*mut c_void`, and `Tcp4ReceiveData::urgent` to `urgent_flag`, to match
+  the spec.
+- **Breaking**: `Tcp4Protocol::get_mode_data` takes `this` as `*const Self`, as
+  it only reads state, and its `managed_network_config_data` parameter is now a
+  `*mut ManagedNetworkConfigData` instead of `*mut c_void`.
+- **Breaking**: `ExtScsiPassThruMode::attributes` is now of the new type
+  `ExtScsiPassThruAttributes` instead of `u32`.
+- **Breaking**: `HiiGlyphInfo` is now packed to match EDK2, which declares it
+  inside `#pragma pack(1)`. The font package embeds it at odd offsets.
+- **Breaking**: Renamed `PortFeature::OVER_CURRENT_CHARGE` to
+  `OVER_CURRENT_CHANGE` to match `EfiUsbPortOverCurrentChange`.
+- **Breaking**: The `lang_id_table` parameter of
+  `UsbIoProtocol::get_supported_languages` is now `*mut *const u16`, as the
+  table is owned by the firmware.
+- **Breaking**: `MemoryAttributeProtocol::{set_memory_attributes,
+  clear_memory_attributes}` take `this` as `*mut Self`, as they change the
+  memory attributes.
+- **Breaking**: Pointer fields to firmware-owned structures that consumers only
+  read are `*mut` again, following `api_guidelines.md`. Consumers that only
+  read them can use `cast_const()`. This affects the `mode` fields of
+  `AbsolutePointerProtocol`, `SimplePointerProtocol`,
+  `SimpleTextOutputProtocol`, `GraphicsOutputProtocol`, `SerialIoProtocol`,
+  `SimpleNetworkProtocol`, `PxeBaseCodeProtocol`, `AtaPassThruProtocol`, and
+  `NvmExpressPassThruProtocol`, as well as
+  `ExtScsiPassThruProtocol::passthru_mode`, `GraphicsOutputProtocolMode::info`,
+  `{BlockIoProtocol, BlockIo2Protocol}::media`,
+  `{EdidDiscoveredProtocol, EdidActiveProtocol}::edid`,
+  `Ip4ModeData::{group_table, route_table, icmp_type_list}`, and
+  `Dhcp4ModeData::reply_packet`.
+- **Breaking**: `FirmwareImageDescriptor::last_attempt_status` is now a
+  `LastAttemptStatus` instead of a `u32`.
+- **Breaking**: The `search_ty` parameter of
+  `BootServices::{locate_handle, locate_handle_buffer}` is now a
+  `LocateSearchType` instead of an `i32`.
+- **Breaking**: The `attributes` parameter of `BootServices::open_protocol`
+  and `OpenProtocolInformationEntry::attributes` are now
+  `OpenProtocolAttributes` instead of `u32`.
+- **Breaking**: `InputKey::scan_code` is now a `ScanCode` instead of a `u16`.
+  `ScanCode` implements `Default`, which is `ScanCode::NULL`.
+- **Breaking**: `AbsolutePointerState::active_buttons` is now an
+  `AbsolutePointerStateActiveButtons` instead of a `u32`.
+- **Breaking**: `KeyDescriptor::affected_attribute` is now a
+  `KeyDescriptorAffectedAttribute` instead of a `u16`.
+- **Breaking**: The `progress_err` parameter of
+  `ConfigKeywordHandlerProtocol::{set_data, get_data}` is now a
+  `*mut ConfigKeywordHandlerError` instead of a `*mut u32`.
+- **Breaking**: `IfrSpan::flags` is now an `IfrSpanFlags` instead of a `u8`.
+- **Breaking**: Moved `SERVICE_BINDING_GUID` from `TlsConfigurationProtocol` to
+  `TlsProtocol`, where the spec defines it.
+- **Breaking**: The `event` parameter of `Tcg2Protocol::hash_log_extend_event`
+  is now a `*const Tcg2Event` instead of a `*const c_void`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.
   The spec defines `Localtime = UTC - TimeZone`, so `480` is UTC-8, not UTC+8.
+- The documentation of `Ip4ConfigData::{receive_timeout, transmit_timeout}`
+  stated milliseconds, but the unit is microseconds.
 
 ## Removed
 

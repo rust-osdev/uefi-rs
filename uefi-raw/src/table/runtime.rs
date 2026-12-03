@@ -85,6 +85,15 @@ pub struct RuntimeServices {
     ) -> Status,
 }
 
+impl RuntimeServices {
+    /// Signature of the runtime services table's [`Header`] (`"RUNTSERV"`).
+    pub const SIGNATURE: u64 = 0x5652_4553_544e_5552;
+
+    /// Flag for the `debug_disposition` parameter of `convert_pointer()`: the
+    /// pointer to convert may be null.
+    pub const OPTIONAL_PTR: usize = 0x1;
+}
+
 newtype_enum! {
     #[derive(Default)]
     /// The type of system reset.
@@ -122,6 +131,48 @@ pub struct TimeCapabilities {
     /// Whether a time set operation clears the device's time below the
     /// "resolution" reporting level. False for normal PC-AT CMOS RTC devices.
     pub sets_to_zero: Boolean,
+}
+
+bitflags! {
+    /// Bits of the `OsIndications` and `OsIndicationsSupported` global
+    /// variables.
+    ///
+    /// The OS sets bits in `OsIndications` to request features or actions from
+    /// the firmware. The firmware reports the bits it supports in
+    /// `OsIndicationsSupported`. See section 8.5.4 of the UEFI specification.
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct OsIndications: u64 {
+        /// Stop at the firmware user interface on the next boot.
+        const BOOT_TO_FW_UI = 0x01;
+
+        /// The firmware supports timestamp based revocation and the `dbt`
+        /// authorized timestamp database variable.
+        const TIMESTAMP_REVOCATION = 0x02;
+
+        /// Process capsules delivered as files on a mass storage device on the
+        /// next boot.
+        const FILE_CAPSULE_DELIVERY_SUPPORTED = 0x04;
+
+        /// The firmware supports Firmware Management Protocol update capsules.
+        const FMP_CAPSULE_SUPPORTED = 0x08;
+
+        /// The firmware reports the result of deferred capsule processing in
+        /// capsule result variables.
+        const CAPSULE_RESULT_VAR_SUPPORTED = 0x10;
+
+        /// Skip `BootOrder` processing and start OS-defined recovery on the
+        /// next boot.
+        const START_OS_RECOVERY = 0x20;
+
+        /// Skip `BootOrder` processing and start platform-defined recovery on
+        /// the next boot.
+        const START_PLATFORM_RECOVERY = 0x40;
+
+        /// Collect the current configuration data and report it in the EFI
+        /// system configuration table on the next boot.
+        const JSON_CONFIG_DATA_REFRESH = 0x80;
+    }
 }
 
 bitflags! {
@@ -171,7 +222,18 @@ newtype_enum! {
         /// Used to access global variables.
         GLOBAL_VARIABLE = guid!("8be4df61-93ca-11d2-aa0d-00e098032b8c"),
 
+        /// Used to access hardware error record variables (`HwErrRec####`).
+        HARDWARE_ERROR_VARIABLE = guid!("414e6bdd-e47b-47cc-b244-bb61020cf516"),
+
+        /// Used to access the capsule processing result variables
+        /// (`CapsuleNNNN`, `CapsuleMax`, and `CapsuleLast`).
+        CAPSULE_REPORT = guid!("39b68c46-f7fb-441b-b6ec-16b0f69821f3"),
+
         /// Used to access EFI signature database variables.
         IMAGE_SECURITY_DATABASE = guid!("d719b2cb-3d3a-4596-a3bc-dad00e67656f"),
+
+        /// Used to access the device signature database variable (`devdb`),
+        /// which authorizes devices with SPDM device authentication.
+        DEVICE_SECURITY_DATABASE = guid!("b9c2b4f4-bf5f-462d-8adf-c5c70ac35dad"),
     }
 }

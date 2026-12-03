@@ -63,4 +63,74 @@ impl ConfigurationTable {
 
     /// UEFI Properties Table GUID.
     pub const PROPERTIES_TABLE_GUID: Guid = guid!("880aaca3-4adc-4a04-9079-b747340825e5");
+
+    /// Entry pointing to the [`RtPropertiesTable`]
+    /// (`EFI_RT_PROPERTIES_TABLE_GUID`).
+    ///
+    /// [`RtPropertiesTable`]: crate::table::rt_properties::RtPropertiesTable
+    pub const RT_PROPERTIES_GUID: Guid = guid!("eb66918a-7eef-402a-842e-931d21c38ae9");
+
+    /// Entry pointing to the [`ConformanceProfilesTable`]
+    /// (`EFI_CONFORMANCE_PROFILES_TABLE_GUID`).
+    ///
+    /// [`ConformanceProfilesTable`]: crate::table::conformance_profiles::ConformanceProfilesTable
+    pub const CONFORMANCE_PROFILES_GUID: Guid = guid!("36122546-f7e7-4c8f-bd9b-eb8525b50c0b");
+
+    /// Entry pointing to the Devicetree in Flattened Devicetree Blob (DTB)
+    /// format (`EFI_DTB_TABLE_GUID`).
+    ///
+    /// The DTB is located in memory of type [`MemoryType::ACPI_RECLAIM`], and
+    /// its address is physical.
+    ///
+    /// [`MemoryType::ACPI_RECLAIM`]: crate::table::boot::MemoryType::ACPI_RECLAIM
+    pub const DTB_GUID: Guid = guid!("b1b621d5-f19c-41a5-830b-d9152c69aae0");
+
+    /// Entry pointing to the [`MemoryRangeCapsuleResult`]
+    /// (`EFI_MEMORY_RANGE_CAPSULE_GUID`).
+    ///
+    /// This is the same GUID as [`MemoryRangeCapsule::GUID`].
+    ///
+    /// [`MemoryRangeCapsule::GUID`]: crate::capsule::MemoryRangeCapsule::GUID
+    /// [`MemoryRangeCapsuleResult`]: crate::capsule::MemoryRangeCapsuleResult
+    pub const MEMORY_RANGE_CAPSULE_GUID: Guid = guid!("0de9f0ec-88b6-428f-977a-258f1d0e5e72");
+
+    /// Entry pointing to the [`JsonCapsuleConfigData`]
+    /// (`EFI_JSON_CONFIG_DATA_TABLE_GUID`). Its address is virtual.
+    ///
+    /// [`JsonCapsuleConfigData`]: crate::capsule::JsonCapsuleConfigData
+    pub const JSON_CONFIG_DATA_GUID: Guid = guid!("87367f87-1119-41ce-aaec-8be0111f558a");
+
+    /// Entry pointing to the received JSON capsules
+    /// (`EFI_JSON_CAPSULE_DATA_TABLE_GUID`).
+    ///
+    /// For a single capsule, the table points to its [`CapsuleHeader`],
+    /// followed by a [`JsonCapsuleHeader`]. For multiple capsules, it points
+    /// to a `usize` count followed by that many pointers to capsules. Its
+    /// address is physical.
+    ///
+    /// [`CapsuleHeader`]: crate::capsule::CapsuleHeader
+    /// [`JsonCapsuleHeader`]: crate::capsule::JsonCapsuleHeader
+    pub const JSON_CAPSULE_DATA_GUID: Guid = guid!("35e7a725-8dd2-4cac-8011-33cda8109056");
+
+    /// Entry pointing to the processing result of a JSON capsule
+    /// (`EFI_JSON_CAPSULE_RESULT_TABLE_GUID`).
+    ///
+    /// The table consists of a [`CapsuleResultVariableHeader`] followed by a
+    /// [`CapsuleResultVariableJson`]. Its address is virtual.
+    ///
+    /// [`CapsuleResultVariableHeader`]: crate::capsule::CapsuleResultVariableHeader
+    /// [`CapsuleResultVariableJson`]: crate::capsule::CapsuleResultVariableJson
+    pub const JSON_CAPSULE_RESULT_GUID: Guid = guid!("dbc461c3-b3de-422a-b9b4-9886fd49a1e5");
+
+    /// Entry pointing to the [`Tcg2FinalEventsTable`]
+    /// (`EFI_TCG2_FINAL_EVENTS_TABLE_GUID`).
+    ///
+    /// [`Tcg2FinalEventsTable`]: crate::protocol::tcg::v2::Tcg2FinalEventsTable
+    pub const TCG2_FINAL_EVENTS_GUID: Guid = guid!("1e2ed096-30e2-4254-bd89-863bbef82325");
+
+    /// Entry pointing to the [`CcFinalEventsTable`]
+    /// (`EFI_CC_FINAL_EVENTS_TABLE_GUID`).
+    ///
+    /// [`CcFinalEventsTable`]: crate::protocol::cc_measurement::CcFinalEventsTable
+    pub const CC_FINAL_EVENTS_GUID: Guid = guid!("dd4a4648-2de7-4665-964d-21d9ef5fb446");
 }

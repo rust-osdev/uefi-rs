@@ -99,7 +99,7 @@ newtype_enum! {
         CONNECT_CHANGE = 16,
         ENABLE_CHANGE = 17,
         SUSPEND_CHANGE = 18,
-        OVER_CURRENT_CHARGE = 19,
+        OVER_CURRENT_CHANGE = 19,
         RESET_CHANGE = 20,
     }
 }
@@ -220,4 +220,17 @@ pub struct Usb2HostControllerProtocol {
 
 impl Usb2HostControllerProtocol {
     pub const GUID: Guid = guid!("3e745226-9818-45b6-a2ac-d7cd0e8ba2bc");
+
+    /// Maximum number of data buffers of a high-speed bulk transfer.
+    ///
+    /// The spec references this constant without defining its value. The
+    /// value is taken from EDK2.
+    pub const MAX_BULK_BUFFER_NUM: usize = 10;
+
+    /// Maximum number of data buffers of a high-speed isochronous transfer.
+    pub const MAX_ISO_BUFFER_NUM: usize = 7;
+
+    /// Maximum number of data buffers of an isochronous split transaction
+    /// that a high-speed host controller performs on a full-speed device.
+    pub const MAX_ISO_BUFFER_NUM1: usize = 2;
 }

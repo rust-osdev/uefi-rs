@@ -4,7 +4,7 @@ use super::field::NodeField;
 use super::group::DeviceType;
 use crate::device_path::util::is_doc_attr;
 use heck::ToShoutySnakeCase;
-use proc_macro2::{Span, TokenStream};
+use proc_macro2::{Literal, Span, TokenStream};
 use quote::quote;
 use syn::{Attribute, Fields, Ident, ItemStruct, LitInt, LitStr};
 
@@ -122,11 +122,17 @@ impl Node {
             fields.push(quote!(data: [u8; 0]));
         }
 
+        // `static_size` is only checked against the hand-written field
+        // size table in `BaseType::new`, so also let the compiler check it.
+        let static_size = Literal::usize_unsuffixed(self.static_size);
+
         quote!(
             #[repr(C, packed)]
             pub struct #struct_ident {
                 #(pub #fields),*
             }
+
+            const _: () = assert!(size_of::<#struct_ident>() == #static_size);
         )
     }
 

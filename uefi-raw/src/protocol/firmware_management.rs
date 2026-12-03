@@ -2,8 +2,11 @@
 
 //! Firmware update and reporting
 
+use crate::secure_boot::WinCertificateUefiGuid;
 use crate::{Char16, Guid, Status, guid, newtype_enum};
 use core::ffi::c_void;
+use core::mem::offset_of;
+use core::ops::RangeInclusive;
 
 bitflags::bitflags! {
     #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -25,6 +28,10 @@ pub struct FirmwareManagementCapsuleHeader {
 }
 
 impl FirmwareManagementCapsuleHeader {
+    /// GUID of the firmware management capsule type
+    /// (`EFI_FIRMWARE_MANAGEMENT_CAPSULE_ID_GUID`).
+    pub const GUID: Guid = guid!("6dcbd5ed-e82d-4c44-bda1-7194199ad92a");
+
     pub const INIT_VERSION: u32 = 1;
 }
 
@@ -120,6 +127,41 @@ bitflags::bitflags! {
     }
 }
 
+newtype_enum! {
+    /// Result of the last firmware update attempt (`LAST_ATTEMPT_STATUS_*`).
+    ///
+    /// Shared with the EFI System Resource Table (ESRT).
+    #[derive(Default)]
+    pub enum LastAttemptStatus: u32 => {
+        /// The update succeeded, or no update was attempted yet.
+        SUCCESS = 0x0000_0000,
+        /// The update failed for an unspecified reason.
+        ERROR_UNSUCCESSFUL = 0x0000_0001,
+        /// Insufficient resources.
+        ERROR_INSUFFICIENT_RESOURCES = 0x0000_0002,
+        /// Incorrect version.
+        ERROR_INCORRECT_VERSION = 0x0000_0003,
+        /// Invalid image format.
+        ERROR_INVALID_FORMAT = 0x0000_0004,
+        /// Authentication error.
+        ERROR_AUTH_ERROR = 0x0000_0005,
+        /// AC power not connected.
+        ERROR_PWR_EVT_AC = 0x0000_0006,
+        /// Insufficient battery charge.
+        ERROR_PWR_EVT_BATT = 0x0000_0007,
+        /// Dependencies of the update are not satisfied.
+        ERROR_UNSATISFIED_DEPENDENCIES = 0x0000_0008,
+    }
+}
+
+impl LastAttemptStatus {
+    /// Range of unsuccessful status values reserved for vendor usage.
+    ///
+    /// EDK2 ends this range at `0x3fff` instead, expecting the spec to be
+    /// corrected.
+    pub const ERROR_UNSUCCESSFUL_VENDOR_RANGE: RangeInclusive<u32> = 0x1000..=0x4000;
+}
+
 /// EFI_FIRMWARE_IMAGE_DESCRIPTOR
 #[derive(Debug)]
 #[repr(C)]
@@ -136,7 +178,7 @@ pub struct FirmwareImageDescriptor {
     pub compatibilities: ImageCompatibilities,
     pub lowest_supported_image_version: u32,
     pub last_attempt_version: u32,
-    pub last_attempt_status: u32,
+    pub last_attempt_status: LastAttemptStatus,
     pub hardware_instance: u64,
     pub dependencies: *const FirmwareImageDep,
 }
@@ -144,6 +186,15 @@ pub struct FirmwareImageDescriptor {
 impl FirmwareImageDescriptor {
     pub const VERSION: u32 = 4;
 }
+
+/// EFI_FIRMWARE_MANAGEMENT_UPDATE_IMAGE_PROGRESS
+///
+/// Reports the progress of [`FirmwareManagementProtocol::set_image`].
+/// `completion` is the progress in percent (1 to 100), or 0 if the driver
+/// does not support progress reporting. Returning an error stops further
+/// callbacks, but not the update.
+pub type FirmwareManagementUpdateImageProgressFn =
+    unsafe extern "efiapi" fn(completion: usize) -> Status;
 
 /// EFI_FIRMWARE_MANAGEMENT_PROTOCOL
 #[derive(Debug)]
@@ -171,7 +222,7 @@ pub struct FirmwareManagementProtocol {
         image: *const c_void,
         image_size: usize,
         vendor_code: *const c_void,
-        progress: unsafe extern "efiapi" fn(completion: usize) -> Status,
+        progress: FirmwareManagementUpdateImageProgressFn,
         abort_reason: *mut *mut Char16,
     ) -> Status,
     pub check_image: unsafe extern "efiapi" fn(
@@ -202,3 +253,23 @@ pub struct FirmwareManagementProtocol {
 impl FirmwareManagementProtocol {
     pub const GUID: Guid = guid!("86c77a67-0b97-4633-a187-49104d0685c7");
 }
+
+/// Authentication information prepended to a firmware image
+/// (`EFI_FIRMWARE_IMAGE_AUTHENTICATION`).
+///
+/// Used if [`ImageAttributes::AUTHENTICATION_REQUIRED`] is set. The image
+/// payload follows `auth_info`, whose `hdr.length` includes the certificate
+/// data.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct FirmwareImageAuthentication {
+    /// Monotonic count, part of the signed data to prevent replay attacks.
+    pub monotonic_count: u64,
+    /// Signature of the image and the monotonic count.
+    pub auth_info: WinCertificateUefiGuid,
+}
+
+const _: () = {
+    assert!(size_of::<FirmwareImageAuthentication>() == 32);
+    assert!(offset_of!(FirmwareImageAuthentication, auth_info) == 8);
+};

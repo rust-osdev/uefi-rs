@@ -701,13 +701,84 @@ mod messaging {
 
         /// VT-UTF8 terminal GUID.
         pub const VT_UTF8: Guid = guid!("ad15a0d6-8bec-4acf-a073-d01de77e2d88");
+
+        /// UART flow control GUID.
+        pub const UART_FLOW_CONTROL: Guid = guid!("37499a9d-542f-4c89-a026-35da142094e4");
+
+        /// Serial Attached SCSI (SAS) GUID.
+        pub const SAS: Guid = guid!("d487ddb4-008b-11d9-afdc-001083ffca4d");
     }
 
     // The spec defines a couple specific messaging-vendor types here,
     // one for UART and one for SAS. These are sort of subclasses of
     // `messaging::Vendor` so they don't quite fit the usual pattern of
-    // other nodes. Leave them out for now, but we could potentially
-    // provide a convenient way to construct them in the future.
+    // other nodes. Only provide their layout in uefi-raw for now, but we
+    // could potentially provide a convenient way to construct them in
+    // the future.
+
+    /// UART flow control messaging device path node. This is a [`Vendor`]
+    /// node with the [`Vendor::UART_FLOW_CONTROL`] GUID.
+    #[raw]
+    #[repr(C, packed)]
+    pub struct UartFlowControl {
+        pub header: DevicePathHeader,
+
+        /// Set to [`Vendor::UART_FLOW_CONTROL`].
+        pub vendor_guid: Guid,
+
+        /// Supported flow control types. If empty, there is no flow
+        /// control.
+        pub flow_control_map: UartFlowControlMap,
+    }
+
+    #[raw]
+    const _: () = assert!(size_of::<UartFlowControl>() == 24);
+
+    #[raw]
+    bitflags! {
+        /// Flow control types of a [`UartFlowControl`] node.
+        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+        #[repr(transparent)]
+        pub struct UartFlowControlMap: u32 {
+            /// Hardware flow control.
+            const HARDWARE = 0x0000_0001;
+
+            /// Xon/Xoff flow control.
+            ///
+            /// EDK2 defines `UART_FLOW_CONTROL_XON_XOFF` as `0x10`, but the
+            /// spec and its `UartFlowCtrl(2)` example use bit 1. EDK2's own
+            /// `DevicePathFromText.c` and `DevicePathToText.c` also use `2`.
+            const XON_XOFF = 0x0000_0002;
+        }
+    }
+
+    /// Serial Attached SCSI (SAS) messaging device path node. This is a
+    /// [`Vendor`] node with the [`Vendor::SAS`] GUID. See also [`SasEx`].
+    #[raw]
+    #[repr(C, packed)]
+    pub struct Sas {
+        pub header: DevicePathHeader,
+
+        /// Set to [`Vendor::SAS`].
+        pub vendor_guid: Guid,
+
+        pub _reserved: u32,
+
+        /// SAS address.
+        pub sas_address: u64,
+
+        /// Logical Unit Number.
+        pub logical_unit_number: u64,
+
+        /// Information about the device and its interconnect.
+        pub info: u16,
+
+        /// Relative Target Port (RTP).
+        pub relative_target_port: u16,
+    }
+
+    #[raw]
+    const _: () = assert!(size_of::<Sas>() == 44);
 
     /// Serial Attached SCSI (SAS) extended messaging device path node.
     // The spec says 32, but it seems to be wrong.

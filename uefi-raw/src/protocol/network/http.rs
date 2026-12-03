@@ -118,6 +118,26 @@ impl Default for HttpRequestData {
     }
 }
 
+/// Request data for [`HttpMethod::CONNECT`].
+///
+/// If the method is `CONNECT`, the HTTP driver casts the
+/// [`HttpRequestOrResponse::request`] pointer to this type.
+#[derive(Debug)]
+#[repr(C)]
+pub struct HttpConnectRequestData {
+    pub base: HttpRequestData,
+    pub proxy_url: *const Char16,
+}
+
+impl Default for HttpConnectRequestData {
+    fn default() -> Self {
+        Self {
+            base: HttpRequestData::default(),
+            proxy_url: ptr::null(),
+        }
+    }
+}
+
 newtype_enum! {
     #[derive(Default)]
     pub enum HttpMethod: i32 => {
@@ -242,4 +262,83 @@ pub struct HttpProtocol {
 impl HttpProtocol {
     pub const GUID: Guid = guid!("7a59b29b-910b-4171-8242-a85a0df25b5b");
     pub const SERVICE_BINDING_GUID: Guid = guid!("bdc8e6af-d9bc-4379-a72a-e0c4e75dae1c");
+}
+
+/// HTTP utilities protocol, used to build and parse HTTP headers.
+///
+/// See UEFI 2.11 section 29.6.10.
+#[derive(Debug)]
+#[repr(C)]
+pub struct HttpUtilitiesProtocol {
+    /// Builds a new HTTP header from a seed message by deleting and
+    /// appending header fields. The caller must free `new_message`.
+    pub build: unsafe extern "efiapi" fn(
+        this: *const Self,
+        seed_message_size: usize,
+        seed_message: *const c_void,
+        delete_count: usize,
+        delete_list: *const *const Char8,
+        append_count: usize,
+        append_list: *const *const HttpHeader,
+        new_message_size: *mut usize,
+        new_message: *mut *mut c_void,
+    ) -> Status,
+
+    /// Parses a raw HTTP header into key/value pairs. The caller must
+    /// free the `field_name` and `field_value` strings of each element of
+    /// `header_fields`, and then the `header_fields` array itself.
+    ///
+    /// The spec declares `this` as `EFI_HTTP_PROTOCOL`, which is a typo.
+    pub parse: unsafe extern "efiapi" fn(
+        this: *const Self,
+        http_message: *const Char8,
+        http_message_size: usize,
+        header_fields: *mut *mut HttpHeader,
+        field_count: *mut usize,
+    ) -> Status,
+}
+
+impl HttpUtilitiesProtocol {
+    pub const GUID: Guid = guid!("3e35c163-4074-45dd-431e-23989dd86b32");
+}
+
+/// HTTP boot callback protocol, invoked when the HTTP boot driver is about
+/// to transmit or has received a packet.
+///
+/// It must be installed on the same handle as the load file protocol of
+/// the HTTP boot. See UEFI 2.11 section 24.7.12.
+#[derive(Debug)]
+#[repr(C)]
+pub struct HttpBootCallbackProtocol {
+    /// Returning an error status aborts the HTTP boot.
+    pub callback: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        data_type: HttpBootCallbackDataType,
+        received: Boolean,
+        data_length: u32,
+        data: *const c_void,
+    ) -> Status,
+}
+
+impl HttpBootCallbackProtocol {
+    pub const GUID: Guid = guid!("ba23b311-343d-11e6-9185-5820b1d65299");
+}
+
+newtype_enum! {
+    /// Event and data type of [`HttpBootCallbackProtocol::callback`].
+    pub enum HttpBootCallbackDataType: i32 => {
+        /// Data is a DHCPv4 packet.
+        DHCP4            = 0,
+        /// Data is a DHCPv6 packet.
+        DHCP6            = 1,
+        /// Data is an [`HttpMessage`] with a request to be transmitted.
+        HTTP_REQUEST     = 2,
+        /// Data is an [`HttpMessage`] with a received response.
+        HTTP_RESPONSE    = 3,
+        /// Data is a part of the received entity body.
+        HTTP_ENTITY_BODY = 4,
+        /// Data is the authentication information for the HTTP server.
+        HTTP_AUTH_INFO   = 5,
+        TYPE_MAX         = 6,
+    }
 }

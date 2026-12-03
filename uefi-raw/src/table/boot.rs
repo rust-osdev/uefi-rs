@@ -4,6 +4,7 @@
 
 use crate::protocol::device_path::DevicePathProtocol;
 use crate::table::Header;
+use crate::table::system::SystemTable;
 use crate::{
     Boolean, Char16, Event, Guid, Handle, PhysicalAddress, Status, VirtualAddress, newtype_enum,
 };
@@ -112,7 +113,7 @@ pub struct BootServices {
         registration: *mut *mut c_void,
     ) -> Status,
     pub locate_handle: unsafe extern "efiapi" fn(
-        search_ty: i32,
+        search_ty: LocateSearchType,
         proto: *const Guid,
         key: *const c_void,
         buf_sz: *mut usize,
@@ -180,7 +181,7 @@ pub struct BootServices {
         interface: *mut *mut c_void,
         agent_handle: Handle,
         controller_handle: Handle,
-        attributes: u32,
+        attributes: OpenProtocolAttributes,
     ) -> Status,
     pub close_protocol: unsafe extern "efiapi" fn(
         handle: Handle,
@@ -202,7 +203,7 @@ pub struct BootServices {
         protocol_buffer_count: *mut usize,
     ) -> Status,
     pub locate_handle_buffer: unsafe extern "efiapi" fn(
-        search_ty: i32,
+        search_ty: LocateSearchType,
         proto: *const Guid,
         key: *const c_void,
         no_handles: *mut usize,
@@ -235,6 +236,11 @@ pub struct BootServices {
         event_group: *const Guid,
         out_event: *mut Event,
     ) -> Status,
+}
+
+impl BootServices {
+    /// Signature of the boot services table's [`Header`] (`"BOOTSERV"`).
+    pub const SIGNATURE: u64 = 0x5652_4553_544f_4f42;
 }
 
 bitflags! {
@@ -279,6 +285,19 @@ pub enum InterfaceType: u32 => {
     NATIVE_INTERFACE = 0,
 }}
 
+newtype_enum! {
+/// Search type of `locate_handle()` and `locate_handle_buffer()`.
+pub enum LocateSearchType: i32 => {
+    /// Return all handles in the system. The protocol and the search key are
+    /// ignored.
+    ALL_HANDLES = 0,
+    /// Return the next handle that is new for the registration passed as the
+    /// search key, as returned by `register_protocol_notify()`.
+    BY_REGISTER_NOTIFY = 1,
+    /// Return all handles that support the protocol.
+    BY_PROTOCOL = 2,
+}}
+
 /// Raw event notification function.
 ///
 /// The firmware passes the context of `CreateEvent()`/`CreateEventEx()`
@@ -286,6 +305,11 @@ pub enum InterfaceType: u32 => {
 /// function may write through, hence `*mut`. Note that `CreateEventEx()`
 /// declares the very same pointer `IN CONST VOID *NotifyContext`.
 pub type EventNotifyFn = unsafe extern "efiapi" fn(event: Event, context: *mut c_void);
+
+/// Entry point of a UEFI image (application, boot service driver, or runtime
+/// driver), called by `start_image()`.
+pub type ImageEntryPointFn =
+    unsafe extern "efiapi" fn(image_handle: Handle, system_table: *const SystemTable) -> Status;
 
 bitflags! {
     /// Flags describing the capabilities of a memory range.
@@ -487,8 +511,36 @@ impl MemoryType {
 pub struct OpenProtocolInformationEntry {
     pub agent_handle: Handle,
     pub controller_handle: Handle,
-    pub attributes: u32,
+    pub attributes: OpenProtocolAttributes,
     pub open_count: u32,
+}
+
+bitflags! {
+    /// Attributes of `open_protocol()` and [`OpenProtocolInformationEntry`].
+    ///
+    /// Only some combinations are legal, see the description of
+    /// `EFI_BOOT_SERVICES.OpenProtocol()` in the UEFI specification.
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct OpenProtocolAttributes: u32 {
+        /// Used in the implementation of `handle_protocol()`.
+        const BY_HANDLE_PROTOCOL = 0x01;
+        /// Used by a driver to get a protocol interface from a handle,
+        /// without being informed if the interface is uninstalled or
+        /// reinstalled.
+        const GET_PROTOCOL = 0x02;
+        /// Used by a driver to test for the existence of a protocol interface
+        /// on a handle.
+        const TEST_PROTOCOL = 0x04;
+        /// Used by bus drivers to show that a protocol interface is used by
+        /// one of the child controllers of a bus.
+        const BY_CHILD_CONTROLLER = 0x08;
+        /// Used by a driver to gain access to a protocol interface.
+        const BY_DRIVER = 0x10;
+        /// Used to gain exclusive access to a protocol interface. Drivers
+        /// combine it with [`Self::BY_DRIVER`].
+        const EXCLUSIVE = 0x20;
+    }
 }
 
 newtype_enum! {
@@ -569,4 +621,11 @@ pub mod event_group {
 
     /// Signaled prior to invoking any UEFI drivers, applications, or connecting consoles (PI specification).
     pub const END_OF_DXE: Guid = guid!("02ce967a-dd7e-4ffc-9ee7-810cf0470880");
+
+    /// Signaled when the current keyboard layout is set with
+    /// [`HiiDatabaseProtocol::set_keyboard_layout`]
+    /// (`EFI_HII_SET_KEYBOARD_LAYOUT_EVENT_GUID`).
+    ///
+    /// [`HiiDatabaseProtocol::set_keyboard_layout`]: crate::protocol::hii::database::HiiDatabaseProtocol::set_keyboard_layout
+    pub const HII_SET_KEYBOARD_LAYOUT: Guid = guid!("14982a4f-b0ed-45b8-a811-5a7a9bc232df");
 }

@@ -15,6 +15,7 @@ pub struct SimpleFileSystemProtocol {
 
 impl SimpleFileSystemProtocol {
     pub const GUID: Guid = guid!("964e5b22-6459-11d2-8e39-00a0c969723b");
+    pub const REVISION: u64 = 0x00010000;
 }
 
 newtype_enum! {

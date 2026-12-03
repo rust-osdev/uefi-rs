@@ -18,7 +18,7 @@ newtype_enum! {
 #[derive(Debug)]
 #[repr(C)]
 pub struct Ip4Config2InterfaceInfo {
-    pub name: [Char16; 32],
+    pub name: [Char16; Self::NAME_SIZE],
     pub if_type: u8,
     pub hw_addr_size: u32,
     pub hw_addr: MacAddress,
@@ -26,6 +26,12 @@ pub struct Ip4Config2InterfaceInfo {
     pub subnet_mask: Ipv4Address,
     pub route_table_size: u32,
     pub route_table: *mut Ip4RouteTable,
+}
+
+impl Ip4Config2InterfaceInfo {
+    /// Length of [`Ip4Config2InterfaceInfo::name`] in characters
+    /// (`EFI_IP4_CONFIG2_INTERFACE_INFO_NAME_SIZE`).
+    pub const NAME_SIZE: usize = 32;
 }
 
 newtype_enum! {

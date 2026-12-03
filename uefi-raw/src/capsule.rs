@@ -5,8 +5,11 @@
 //! Capsules are used to pass information to the firmware, for example to
 //! trigger a firmware update.
 
+#[cfg(doc)]
+use crate::protocol::firmware_management::FirmwareManagementCapsuleImageHeader;
 use crate::table::boot::MemoryType;
-use crate::{Guid, PhysicalAddress, guid};
+use crate::time::Time;
+use crate::{Char16, Guid, PhysicalAddress, Status, guid};
 use bitflags::bitflags;
 use core::mem::offset_of;
 
@@ -185,3 +188,94 @@ pub struct MemoryRangeCapsuleResult {
     /// Number of processed memory ranges, or 0.
     pub number_of_memory_ranges: u64,
 }
+
+/// Header of a capsule processing result
+/// (`EFI_CAPSULE_RESULT_VARIABLE_HEADER`).
+///
+/// Depending on [`capsule_guid`], the header is followed by data such as
+/// [`CapsuleResultVariableFmp`] or [`CapsuleResultVariableJson`].
+///
+/// [`capsule_guid`]: Self::capsule_guid
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct CapsuleResultVariableHeader {
+    /// Size in bytes of the variable, including the data after the header.
+    pub variable_total_size: u32,
+
+    /// Reserved for alignment.
+    pub reserved: u32,
+
+    /// GUID of the processed capsule.
+    pub capsule_guid: Guid,
+
+    /// Time when the processing completed.
+    pub capsule_processed: Time,
+
+    /// Processing result.
+    pub capsule_status: Status,
+}
+
+const _: () = {
+    assert!(offset_of!(CapsuleResultVariableHeader, capsule_guid) == 8);
+    assert!(offset_of!(CapsuleResultVariableHeader, capsule_processed) == 24);
+    assert!(offset_of!(CapsuleResultVariableHeader, capsule_status) == 40);
+    assert!(size_of::<CapsuleResultVariableHeader>() == 40 + size_of::<usize>());
+};
+
+/// Capsule result data for firmware management capsules
+/// (`EFI_CAPSULE_RESULT_VARIABLE_FMP`).
+///
+/// Follows a [`CapsuleResultVariableHeader`] whose `capsule_guid` is
+/// `EFI_FIRMWARE_MANAGEMENT_CAPSULE_ID_GUID`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct CapsuleResultVariableFmp {
+    /// Structure version, currently 1.
+    pub version: u16,
+
+    /// Zero-based index of the processed payload.
+    pub payload_index: u8,
+
+    /// [`FirmwareManagementCapsuleImageHeader::update_image_index`].
+    pub update_image_index: u8,
+
+    /// [`FirmwareManagementCapsuleImageHeader::update_image_type_id`].
+    pub update_image_type_id: Guid,
+
+    /// Null-terminated capsule file name, or empty.
+    ///
+    /// It is followed by `CapsuleTarget`, the null-terminated device path
+    /// text of the updated device, or empty.
+    pub capsule_file_name: [Char16; 0],
+}
+
+const _: () = {
+    assert!(offset_of!(CapsuleResultVariableFmp, update_image_type_id) == 4);
+    assert!(offset_of!(CapsuleResultVariableFmp, capsule_file_name) == 20);
+    assert!(size_of::<CapsuleResultVariableFmp>() == 20);
+};
+
+/// Capsule result data for JSON capsules
+/// (`EFI_CAPSULE_RESULT_VARIABLE_JSON`).
+///
+/// Follows a [`CapsuleResultVariableHeader`] whose `capsule_guid` is
+/// `EFI_JSON_CAPSULE_ID_GUID`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct CapsuleResultVariableJson {
+    /// Structure version, currently 1.
+    pub version: u32,
+
+    /// Identifier of the processed capsule.
+    pub capsule_id: u32,
+
+    /// Length in bytes of [`resp`].
+    ///
+    /// [`resp`]: Self::resp
+    pub resp_length: u32,
+
+    /// Start of the JSON response.
+    pub resp: [u8; 0],
+}
+
+const _: () = assert!(size_of::<CapsuleResultVariableJson>() == 12);

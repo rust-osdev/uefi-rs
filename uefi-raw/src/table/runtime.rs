@@ -216,6 +216,10 @@ newtype_enum! {
         /// Used to access hardware error record variables (`HwErrRec####`).
         HARDWARE_ERROR_VARIABLE = guid!("414e6bdd-e47b-47cc-b244-bb61020cf516"),
 
+        /// Used to access the capsule processing result variables
+        /// (`CapsuleNNNN`, `CapsuleMax`, and `CapsuleLast`).
+        CAPSULE_REPORT = guid!("39b68c46-f7fb-441b-b6ec-16b0f69821f3"),
+
         /// Used to access EFI signature database variables.
         IMAGE_SECURITY_DATABASE = guid!("d719b2cb-3d3a-4596-a3bc-dad00e67656f"),
     }

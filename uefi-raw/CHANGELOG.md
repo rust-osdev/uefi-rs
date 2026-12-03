@@ -22,6 +22,8 @@
 - `ConfigurationTable::DTB_GUID`.
 - `MemoryRangeCapsule`, `MemoryRange`, `MemoryRangeCapsuleResult`, and
   `ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID`.
+- `CapsuleResultVariableHeader`, `CapsuleResultVariableFmp`,
+  `CapsuleResultVariableJson`, and `VariableVendor::CAPSULE_REPORT`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

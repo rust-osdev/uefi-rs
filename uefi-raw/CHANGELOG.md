@@ -7,7 +7,7 @@
 - `PartitionInfoProtocol` and MBR/GPT partition record types under `protocol::disk`.
 - `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.
-- `EdidOverrideProtocolol`.
+- `EdidOverrideProtocol`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.

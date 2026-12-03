@@ -9,7 +9,7 @@
 - `CString16::pop`.
 - `proto::console::gop::EdidActive`.
 - `proto::console::gop::EdidOverride`, `EdidOverrideAttributes`, and
-`EdidOVerrideData`.
+  `EdidOverrideData`.
 - `proto::console::text::ScanCode::PAUSE`.
 
 ## Changed

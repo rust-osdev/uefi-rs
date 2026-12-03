@@ -13,6 +13,7 @@ pub mod memory_attributes;
 pub mod rt_properties;
 pub mod runtime;
 pub mod system;
+pub mod system_resource;
 
 pub use header::Header;
 pub use revision::Revision;

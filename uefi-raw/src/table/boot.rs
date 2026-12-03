@@ -112,7 +112,7 @@ pub struct BootServices {
         registration: *mut *mut c_void,
     ) -> Status,
     pub locate_handle: unsafe extern "efiapi" fn(
-        search_ty: i32,
+        search_ty: LocateSearchType,
         proto: *const Guid,
         key: *const c_void,
         buf_sz: *mut usize,
@@ -202,7 +202,7 @@ pub struct BootServices {
         protocol_buffer_count: *mut usize,
     ) -> Status,
     pub locate_handle_buffer: unsafe extern "efiapi" fn(
-        search_ty: i32,
+        search_ty: LocateSearchType,
         proto: *const Guid,
         key: *const c_void,
         no_handles: *mut usize,
@@ -286,8 +286,6 @@ pub enum InterfaceType: u32 => {
 
 newtype_enum! {
 /// Search type of `locate_handle()` and `locate_handle_buffer()`.
-///
-/// This is `i32` to match the `search_ty` parameter of these functions.
 pub enum LocateSearchType: i32 => {
     /// All handles, ignoring the protocol and the search key.
     ALL_HANDLES = 0,

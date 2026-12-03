@@ -6,6 +6,9 @@
 - `LocateSearchType`.
 
 ## Changed
+- **Breaking**: The `search_ty` parameter of
+  `BootServices::{locate_handle, locate_handle_buffer}` is now a
+  `LocateSearchType` instead of an `i32`.
 
 ## Removed
 

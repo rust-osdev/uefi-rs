@@ -40,7 +40,7 @@ pub(super) enum ConversionErrorInner {
     TimeCrateError(time::Error),
     /// Errors raised in the [`jiff`] crate.
     #[cfg(feature = "jiff02")]
-    JiffCrateError(jiff::Error),
+    JiffCrateError(jiff_02::Error),
 }
 
 impl Display for ConversionErrorInner {

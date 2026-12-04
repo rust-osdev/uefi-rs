@@ -4,10 +4,11 @@
 
 use super::Time;
 use super::integration_common::{ConversionErrorInner, TimeConversionError};
-use jiff::Zoned;
-use jiff::civil::DateTime;
-use jiff::tz::{Offset, TimeZone};
 use uefi::runtime::TimeParams;
+
+use jiff_02::Zoned;
+use jiff_02::civil::DateTime;
+use jiff_02::tz::{Offset, TimeZone};
 
 // Timezone unaware
 impl TryFrom<Time> for DateTime {
@@ -132,6 +133,8 @@ mod tests {
     use super::super::integration_common::test_helpers;
     use super::*;
 
+    use jiff_02::Timestamp;
+
     #[test]
     fn primitive_roundtrip_basic() {
         test_helpers::primitive_roundtrip::<DateTime>();
@@ -194,7 +197,7 @@ mod tests {
     #[test]
     fn timezone_sign_from_offset() {
         let tz = TimeZone::fixed(Offset::from_hours(-8).unwrap());
-        let z = jiff::Timestamp::UNIX_EPOCH.to_zoned(tz);
+        let z = Timestamp::UNIX_EPOCH.to_zoned(tz);
         let t: Time = z.try_into().unwrap();
         assert_eq!(t.0.time_zone, 480);
     }

@@ -7,6 +7,9 @@
 - `CStr8::as_slice`, `CStr8::as_slice_with_nul`, `CStr8::num_chars`, `CStr8::is_empty`,
   `CStr8::num_bytes`, `CStr8::is_ascii`, and `Char8::is_ascii`.
 - `CString16::pop`.
+- `jiff10` feature: integration of `runtime::Time` with `jiff` v1.x, analogous
+  to `jiff02` for `jiff` v0.2. It provides `TryFrom` conversions between `Time`
+  and `jiff::civil::DateTime` and `jiff::ZonedDateTime`.
 - `proto::console::gop::EdidActive`.
 - `proto::console::gop::EdidOverride`, `EdidOverrideAttributes`, and
   `EdidOverrideData`.
@@ -23,9 +26,12 @@
 - Preserve the leading separator in `fs::Path::parent`.
 
 ## Fixed
+
 - The conversions between `runtime::Time` and the `jiff` and `time` types
   inverted the time zone. The spec defines `Localtime = UTC - TimeZone`, so a
   UEFI time zone of `480` is the offset UTC-08:00.
+- `runtime::TimeConversionError` is now also exported if only the `jiff02`
+  feature is enabled. Before, it required the `time03` feature.
 
 ## Removed
 

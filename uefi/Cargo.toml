@@ -19,10 +19,11 @@ rust-version.workspace = true
 # KEEP this feature list in sync with doc in uefi/lib.rs!
 default = [ ]
 alloc = []
-# Integration with jiff crate `v0.2`
-jiff02 = ["dep:jiff"]
-# Integration with time crate `v0.3`
-time03 = ["dep:time"]
+# Integration with jiff crate
+jiff02 = ["dep:jiff_02"] # v0.2.x
+jiff10 = ["dep:jiff_10"] # v1.x.y
+# Integration with time crate
+time03 = ["dep:time"] # v0.3.x
 
 # Generic gate to code that uses unstable features of Rust, needing a nightly
 # toolchain.
@@ -42,7 +43,8 @@ log-debugcon = []
 bitflags.workspace = true
 log.workspace = true
 ptr_meta.workspace = true
-jiff = { workspace = true, optional = true }
+jiff_02 = { workspace = true, optional = true }
+jiff_10 = { workspace = true, optional = true }
 time = { workspace = true, optional = true }
 qemu-exit = { workspace = true, optional = true }
 uguid.workspace = true

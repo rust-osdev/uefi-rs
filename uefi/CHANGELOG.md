@@ -26,9 +26,12 @@
 - Preserve the leading separator in `fs::Path::parent`.
 
 ## Fixed
+
 - The conversions between `runtime::Time` and the `jiff` and `time` types
   inverted the time zone. The spec defines `Localtime = UTC - TimeZone`, so a
   UEFI time zone of `480` is the offset UTC-08:00.
+- `runtime::TimeConversionError` is now also exported if only the `jiff02`
+  feature is enabled. Before, it required the `time03` feature.
 
 ## Removed
 

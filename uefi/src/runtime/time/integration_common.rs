@@ -22,6 +22,44 @@ impl Display for TimeConversionError {
 
 impl Error for TimeConversionError {}
 
+#[cfg(any(feature = "jiff02", feature = "jiff10"))]
+#[derive(Debug)]
+pub(super) enum VersionedJiffCrateError {
+    #[cfg(feature = "jiff02")]
+    V02(jiff_02::Error),
+    #[cfg(feature = "jiff10")]
+    V10(jiff_10::Error),
+}
+
+#[cfg(any(feature = "jiff02", feature = "jiff10"))]
+impl Display for VersionedJiffCrateError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            #[cfg(feature = "jiff02")]
+            Self::V02(e) => Display::fmt(e, f),
+            #[cfg(feature = "jiff10")]
+            Self::V10(e) => Display::fmt(e, f),
+        }
+    }
+}
+
+#[cfg(any(feature = "jiff02", feature = "jiff10"))]
+impl Error for VersionedJiffCrateError {}
+
+#[cfg(feature = "jiff02")]
+impl From<jiff_02::Error> for VersionedJiffCrateError {
+    fn from(err: jiff_02::Error) -> Self {
+        Self::V02(err)
+    }
+}
+
+#[cfg(feature = "jiff10")]
+impl From<jiff_10::Error> for VersionedJiffCrateError {
+    fn from(err: jiff_10::Error) -> Self {
+        Self::V10(err)
+    }
+}
+
 #[derive(Debug)]
 pub(super) enum ConversionErrorInner {
     /// Invalid component.
@@ -39,8 +77,10 @@ pub(super) enum ConversionErrorInner {
     #[cfg(feature = "time03")]
     TimeCrateError(time::Error),
     /// Errors raised in the [`jiff`] crate.
-    #[cfg(feature = "jiff02")]
-    JiffCrateError(jiff_02::Error),
+    ///
+    /// [`jiff`]: https://docs.rs/jiff/latest/jiff/
+    #[cfg(any(feature = "jiff02", feature = "jiff10"))]
+    JiffCrateError(VersionedJiffCrateError),
 }
 
 impl Display for ConversionErrorInner {
@@ -51,7 +91,7 @@ impl Display for ConversionErrorInner {
             Self::UnspecifiedTimezone => write!(f, "Unspecified timezone"),
             #[cfg(feature = "time03")]
             Self::TimeCrateError(e) => write!(f, "Time crate error: {}", e),
-            #[cfg(feature = "jiff02")]
+            #[cfg(any(feature = "jiff02", feature = "jiff10"))]
             Self::JiffCrateError(e) => write!(f, "Jiff crate error: {}", e),
         }
     }
@@ -66,7 +106,7 @@ impl Error for ConversionErrorInner {
             #[cfg(feature = "time03")]
             Self::TimeCrateError(e) => Some(e),
             // None: Missing Error trait
-            #[cfg(feature = "jiff02")]
+            #[cfg(any(feature = "jiff02", feature = "jiff10"))]
             Self::JiffCrateError(_e) => None,
         }
     }

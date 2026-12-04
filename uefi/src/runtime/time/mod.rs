@@ -3,16 +3,16 @@
 //! Module for UEFI time-related types and definitions and convenience and
 //! abstractions build around these.
 
-#[cfg(feature = "time03")]
+#[cfg(any(feature = "jiff02", feature = "jiff10", feature = "time03"))]
 pub use integration_common::TimeConversionError;
 
 use core::fmt::{Debug, Display, Formatter};
 use core::{error, fmt, result};
 use uefi_raw::time::{Daylight, Time as RawTime};
 
-#[cfg(any(feature = "jiff02", feature = "time03"))]
+#[cfg(any(feature = "jiff02", feature = "jiff10", feature = "time03"))]
 mod integration_common;
-#[cfg(feature = "jiff02")]
+#[cfg(any(feature = "jiff02", feature = "jiff10"))]
 mod integration_jiff_crate;
 #[cfg(feature = "time03")]
 mod integration_time_crate;

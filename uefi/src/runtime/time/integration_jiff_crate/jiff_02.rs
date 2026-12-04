@@ -35,7 +35,7 @@ impl TryFrom<Time> for DateTime {
             // Cannot fail as the value is valid and in range (we checked that).
             i32::try_from(value.0.nanosecond).unwrap(),
         )
-        .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e)))?;
+        .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e.into())))?;
 
         Ok(datetime)
     }
@@ -62,11 +62,11 @@ impl TryFrom<Time> for Zoned {
         // Localtime = UTC - TimeZone, so the UTC offset has the inverted sign.
         let seconds = -(value.0.time_zone as i32) * 60 /* seconds per minute */;
         let offset = Offset::from_seconds(seconds)
-            .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e)))?;
+            .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e.into())))?;
         let timezone = TimeZone::fixed(offset);
         let zoned = datetime
             .to_zoned(timezone)
-            .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e)))?;
+            .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e.into())))?;
         Ok(zoned)
     }
 }
@@ -93,7 +93,8 @@ impl TryFrom<DateTime> for Time {
             time_zone: None,
             daylight: Default::default(),
         };
-        Self::new(params).map_err(|e| TimeConversionError(ConversionErrorInner::InvalidUefiTime(e)))
+        Self::new(params)
+            .map_err(|e| TimeConversionError(ConversionErrorInner::InvalidUefiTime(e.into())))
     }
 }
 
@@ -122,7 +123,8 @@ impl TryFrom<Zoned> for Time {
             ),
             daylight: Default::default(),
         };
-        Self::new(params).map_err(|e| TimeConversionError(ConversionErrorInner::InvalidUefiTime(e)))
+        Self::new(params)
+            .map_err(|e| TimeConversionError(ConversionErrorInner::InvalidUefiTime(e.into())))
     }
 }
 

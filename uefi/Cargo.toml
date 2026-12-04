@@ -21,6 +21,7 @@ default = [ ]
 alloc = []
 # Integration with jiff crate
 jiff02 = ["dep:jiff_02"] # v0.2.x
+jiff10 = ["dep:jiff_10"] # v1.x.y
 # Integration with time crate
 time03 = ["dep:time"] # v0.3.x
 
@@ -43,6 +44,7 @@ bitflags.workspace = true
 log.workspace = true
 ptr_meta.workspace = true
 jiff_02 = { workspace = true, optional = true }
+jiff_10 = { workspace = true, optional = true }
 time = { workspace = true, optional = true }
 qemu-exit = { workspace = true, optional = true }
 uguid.workspace = true

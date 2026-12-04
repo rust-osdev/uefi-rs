@@ -7,6 +7,9 @@
 - `CStr8::as_slice`, `CStr8::as_slice_with_nul`, `CStr8::num_chars`, `CStr8::is_empty`,
   `CStr8::num_bytes`, `CStr8::is_ascii`, and `Char8::is_ascii`.
 - `CString16::pop`.
+- `jiff10` feature: integration of `runtime::Time` with `jiff` v1.x, analogous
+  to `jiff02` for `jiff` v0.2. It provides `TryFrom` conversions between `Time`
+  and `jiff::civil::DateTime` and `jiff::ZonedDateTime`.
 - `proto::console::gop::EdidActive`.
 - `proto::console::gop::EdidOverride`, `EdidOverrideAttributes`, and
   `EdidOverrideData`.

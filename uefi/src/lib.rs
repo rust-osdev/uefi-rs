@@ -151,6 +151,12 @@
 //! - `jiff02`: Integration of [`runtime::Time`] with the `jiff` crate
 //!   (version 0.2). Specifically, it integrates the time struct with
 //!   `DateTime` and `Zoned` via `TryFrom`.
+//! - `jiff10`: Integration of [`runtime::Time`] with the `jiff` crate
+//!   (version 1.x). Specifically, it integrates the time struct with
+//!   `DateTime` and `ZonedDateTime` via `TryFrom`. Enable only the `jiff*`
+//!   feature that matches the `jiff` version you use: enabling both `jiff02`
+//!   and `jiff10` works, but compiles two versions of `jiff`, which is most
+//!   likely not what you intended.
 //! - `logger`: Logging implementation for the standard [`log`] crate
 //!   that prints output to the UEFI console. No buffering is done; this
 //!   is not a high-performance logger.

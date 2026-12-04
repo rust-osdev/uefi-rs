@@ -7,3 +7,5 @@
 
 #[cfg(feature = "jiff02")]
 mod jiff_02;
+#[cfg(feature = "jiff10")]
+mod jiff_10;

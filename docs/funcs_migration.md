@@ -30,6 +30,25 @@ imports and calling the freestanding function instead of a method on
 You can retrieve a global `SystemTable` with `uefi::table::system_table_boot` or
 `uefi::table::system_table_runtime` to help ease the transition.
 
+## Console input and output
+
+Use `uefi::system::with_stdin`, `with_stdout`, and `with_stderr` instead of
+`SystemTable::stdin`, `stdout`, and `stderr`. The callbacks accept `FnMut`, so
+the calls can be nested when a function needs both handles:
+
+```rust
+uefi::system::with_stdin(|stdin| {
+    uefi::system::with_stdout(|stdout| {
+        // Use `stdin` and `stdout` together here.
+        let _ = (stdin, stdout);
+    });
+});
+```
+
+Do not call the same `with_*` function again while its callback is running. In
+particular, avoid `print!` and `println!` inside a `with_stdout` callback
+because those macros also use stdout.
+
 If you run into any issues with this migration, please feel free to chat with us
 on [Zulip] or file an [issue].
 

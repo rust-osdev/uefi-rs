@@ -26,7 +26,8 @@ impl DevicePathUtilities {
     /// The size of the specified device path in bytes.
     #[must_use]
     pub fn get_size(&self, device_path: &DevicePath) -> usize {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `device_path` is a
+        // complete path that outlives the call.
         unsafe { (self.0.get_device_path_size)(device_path.as_ffi_ptr().cast()) }
     }
 
@@ -38,7 +39,8 @@ impl DevicePathUtilities {
     /// # Returns
     /// A [`PoolDevicePath`] instance created by cloning the given `path`.
     pub fn duplicate_path(&self, path: &DevicePath) -> crate::Result<PoolDevicePath> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `path` outlives the call.
+        // A non-null result is a pool-allocated path that we must free.
         unsafe {
             let ptr = (self.0.duplicate_device_path)(path.as_ffi_ptr().cast());
             NonNull::new(ptr)
@@ -61,7 +63,8 @@ impl DevicePathUtilities {
         path0: &DevicePath,
         path1: &DevicePath,
     ) -> crate::Result<PoolDevicePath> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and both paths outlive the
+        // call. A non-null result is a pool-allocated path that we must free.
         unsafe {
             let ptr =
                 (self.0.append_device_path)(path0.as_ffi_ptr().cast(), path1.as_ffi_ptr().cast());
@@ -85,7 +88,8 @@ impl DevicePathUtilities {
         basepath: &DevicePath,
         node: &DevicePathNode,
     ) -> crate::Result<PoolDevicePath> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `basepath` and `node`
+        // outlive the call. A non-null result is a pool-allocated path to free.
         unsafe {
             let ptr =
                 (self.0.append_device_node)(basepath.as_ffi_ptr().cast(), node.as_ffi_ptr().cast());
@@ -109,7 +113,8 @@ impl DevicePathUtilities {
         basepath: &DevicePath,
         instance: &DevicePath,
     ) -> crate::Result<PoolDevicePath> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and both paths outlive the
+        // call. A non-null result is a pool-allocated path that we must free.
         unsafe {
             let ptr = (self.0.append_device_path_instance)(
                 basepath.as_ffi_ptr().cast(),

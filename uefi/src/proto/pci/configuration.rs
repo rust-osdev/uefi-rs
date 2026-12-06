@@ -86,7 +86,8 @@ pub(crate) unsafe fn parse(base: *const c_void) -> Vec<QwordAddressSpaceDescript
     // Phase 1: determine total length
     let mut offset = 0;
     loop {
-        // SAFETY: The memory is valid.
+        // SAFETY: Per this function's safety contract, the list ends with an End Tag,
+        // and `offset` only skips complete QWORD descriptors before it.
         let tag = unsafe { ptr::read(base.add(offset)) };
         offset += match tag {
             PCI_RESTBL_QWORDADDRSPEC_TAG => 3 + 0x2B,

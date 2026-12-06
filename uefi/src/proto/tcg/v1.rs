@@ -120,7 +120,9 @@ impl PcrEvent {
         if !fits(Self::HEADER_SIZE.checked_add(event_size)?) {
             return None;
         }
-        // SAFETY: The memory is valid.
+        // SAFETY: `PcrEvent` is packed (alignment 1). Its `HEADER_SIZE + event_size`
+        // bytes are readable per this function's safety contract, as checked by
+        // `fits` against `last_entry` unless this is the last event.
         Some(unsafe { &*ptr_meta::from_raw_parts(ptr.cast(), event_size) })
     }
 
@@ -155,7 +157,9 @@ impl PcrEvent {
 
         let mut ptr: *mut u8 = buffer.as_mut_ptr().cast();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `buffer` holds at least `required_size` bytes, so all writes stay
+        // in bounds, and `event_data` cannot overlap it. `PcrEvent` is packed
+        // (alignment 1), and the returned reference reborrows `buffer` for `'buf`.
         unsafe {
             ptr_write_unaligned_and_add(&mut ptr, pcr_index);
             ptr_write_unaligned_and_add(&mut ptr, event_type);
@@ -345,10 +349,10 @@ impl<'a> Iterator for EventLogIter<'a> {
 
         // Safety: we trust that the protocol has given us a valid range
         // of memory to read from.
-        // SAFETY: The memory is valid.
         let event = unsafe { PcrEvent::from_ptr(self.location, self.log.last_entry) }?;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `event` lies within the log, so the result is at most one past
+        // the end of the log's memory.
         self.location = unsafe { self.location.add(size_of_val(event)) };
 
         Some(event)
@@ -388,7 +392,8 @@ impl Tcg {
         let mut event_log_location = 0;
         let mut event_log_last_entry = 0;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. The pointers come from
+        // references that outlive the call.
         let status = unsafe {
             (self.0.status_check)(
                 &mut self.0,
@@ -403,7 +408,9 @@ impl Tcg {
             // The truncated field is just there for the v2 protocol;
             // always set it to false for v1.
             let truncated = false;
-            // SAFETY: The memory is valid.
+            // SAFETY: On success, the firmware reports the location of the event
+            // log and its last entry, and the log stays valid while `self` is
+            // borrowed.
             let event_log = unsafe {
                 EventLog::new(
                     event_log_location as *const u8,
@@ -439,7 +446,9 @@ impl Tcg {
 
         let event_ptr: *const PcrEvent = event;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. `event` is a complete
+        // `TCG_PCR_EVENT`, and the pointers come from references that outlive the
+        // call.
         unsafe {
             (self.0.log_event)(&mut self.0, event_ptr.cast(), &mut event_number, flags).to_result()
         }
@@ -470,7 +479,9 @@ impl Tcg {
 
         let event_ptr: *mut PcrEvent = event;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. `hash_data` is either 0
+        // with length 0 or points to `hash_data_len` bytes of `data_to_hash`, and
+        // the other pointers come from references that outlive the call.
         unsafe {
             (self.0.hash_log_extend_event)(
                 &mut self.0,
@@ -504,7 +515,8 @@ impl Tcg {
         let output_parameter_block_len = u32::try_from(output_parameter_block.len())
             .map_err(|_| Error::from(Status::BAD_BUFFER_SIZE))?;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and the block pointers
+        // and lengths come from slices that outlive the call.
         unsafe {
             (self.0.pass_through_to_tpm)(
                 &mut self.0,
@@ -606,7 +618,7 @@ mod tests {
         ];
 
         // `last_entry` points into the middle of event 1.
-        // SAFETY: The memory is valid.
+        // SAFETY: `bytes` outlives `log`, and offset 1 is within `bytes`.
         let log = unsafe { EventLog::new(bytes.as_ptr(), bytes.as_ptr().add(1), false) };
         let mut iter = log.iter();
         assert!(iter.next().is_none());
@@ -633,7 +645,7 @@ mod tests {
         ];
 
         // `last_entry` points right after the event data.
-        // SAFETY: The memory is valid.
+        // SAFETY: `bytes` outlives `log`, and `last_entry` is one past its end.
         let log = unsafe { EventLog::new(bytes.as_ptr(), bytes.as_ptr().add(bytes.len()), false) };
         let mut iter = log.iter();
         assert!(iter.next().is_none());
@@ -674,7 +686,8 @@ mod tests {
             0x00, 0x00, 0x0e, 0x00, 0x00, 0x00, 0x00, 0x00,
         ];
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `bytes` outlives `log`, and the last event starts at offset 34
+        // and ends at the end of `bytes`.
         let log = unsafe { EventLog::new(bytes.as_ptr(), bytes.as_ptr().add(34), false) };
         let mut iter = log.iter();
 

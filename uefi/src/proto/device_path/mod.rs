@@ -147,7 +147,8 @@ impl Deref for PoolDevicePath {
     type Target = DevicePath;
 
     fn deref(&self) -> &Self::Target {
-        // SAFETY: The memory is valid.
+        // SAFETY: The allocation holds a firmware-produced device path that ends with an
+        // end-entire node, and `self` owns it.
         unsafe { DevicePath::from_ffi_ptr(self.0.as_ptr().as_ptr().cast()) }
     }
 }
@@ -160,7 +161,8 @@ impl Deref for PoolDevicePathNode {
     type Target = DevicePathNode;
 
     fn deref(&self) -> &Self::Target {
-        // SAFETY: The memory is valid.
+        // SAFETY: The allocation holds a firmware-produced device path node, and `self`
+        // owns it.
         unsafe { DevicePathNode::from_ffi_ptr(self.0.as_ptr().as_ptr().cast()) }
     }
 }
@@ -207,7 +209,8 @@ impl<'a> TryFrom<&'a [u8]> for &'a DevicePathHeader {
 
     fn try_from(bytes: &[u8]) -> Result<Self, Self::Error> {
         if size_of::<DevicePathHeader>() <= bytes.len() {
-            // SAFETY: The memory is valid.
+            // SAFETY: The length check covers the header, which has alignment 1 and
+            // consists of `u8`-based fields that are valid for any bit pattern.
             unsafe { Ok(&*bytes.as_ptr().cast::<DevicePathHeader>()) }
         } else {
             Err(ByteConversionError::InvalidLength)
@@ -262,13 +265,15 @@ impl DevicePathNode {
     /// [`DevicePathHeader`], which violates the UEFI specification.
     #[must_use]
     pub unsafe fn from_ffi_ptr<'a>(ptr: *const FfiDevicePath) -> &'a Self {
-        // SAFETY: The memory is valid.
+        // SAFETY: `ptr` is valid per this function's safety contract, and
+        // `DevicePathHeader` has alignment 1.
         let header = unsafe { *ptr.cast::<DevicePathHeader>() };
 
         let data_len = usize::from(header.length())
             .checked_sub(size_of::<DevicePathHeader>())
             .expect("device path node length should cover the node header");
-        // SAFETY: The memory is valid.
+        // SAFETY: Per this function's safety contract, the node is readable for
+        // `header.length()` bytes. `DevicePathNode` has alignment 1.
         unsafe { &*ptr_meta::from_raw_parts(ptr.cast(), data_len) }
     }
 
@@ -384,7 +389,8 @@ impl<'a> TryFrom<&'a [u8]> for &'a DevicePathNode {
         let dp = <&DevicePathHeader>::try_from(bytes)?;
         let length = usize::from(dp.length());
         if length >= size_of::<DevicePathHeader>() && length <= bytes.len() {
-            // SAFETY: The memory is valid.
+            // SAFETY: The node length was checked to cover the header and to fit in
+            // `bytes`, which stays borrowed for `'a`.
             unsafe { Ok(DevicePathNode::from_ffi_ptr(bytes.as_ptr().cast())) }
         } else {
             Err(ByteConversionError::InvalidLength)
@@ -527,12 +533,12 @@ const _: () = assert!(size_of::<&DevicePath>() == size_of::<&[u8]>());
 
 impl ProtocolPointer for DevicePath {
     unsafe fn ptr_from_ffi(ptr: *const c_void) -> *const Self {
-        // SAFETY: The memory is valid.
+        // SAFETY: `ptr` points to a device path per this function's safety contract.
         ptr_meta::from_raw_parts(ptr.cast(), unsafe { Self::size_in_bytes_from_ptr(ptr) })
     }
 
     unsafe fn mut_ptr_from_ffi(ptr: *mut c_void) -> *mut Self {
-        // SAFETY: The memory is valid.
+        // SAFETY: `ptr` points to a device path per this function's safety contract.
         ptr_meta::from_raw_parts_mut(ptr.cast(), unsafe { Self::size_in_bytes_from_ptr(ptr) })
     }
 }
@@ -545,14 +551,16 @@ impl DevicePath {
         let mut ptr = ptr.cast::<u8>();
         let mut total_size_in_bytes: usize = 0;
         loop {
-            // SAFETY: The memory is valid.
+            // SAFETY: The caller guarantees a valid device path at the start, and
+            // `ptr` only advances node by node until the end-entire node.
             let node = unsafe { DevicePathNode::from_ffi_ptr(ptr.cast::<FfiDevicePath>()) };
             let node_size_in_bytes = usize::from(node.length());
             total_size_in_bytes += node_size_in_bytes;
             if node.is_end_entire() {
                 break;
             }
-            // SAFETY: The memory is valid.
+            // SAFETY: The node is not the end-entire node, so another node follows it
+            // within the same device path.
             ptr = unsafe { ptr.add(node_size_in_bytes) };
         }
 
@@ -605,7 +613,8 @@ impl DevicePath {
     /// [`DevicePathHeader`], see [`DevicePathNode::from_ffi_ptr`].
     #[must_use]
     pub unsafe fn from_ffi_ptr<'a>(ptr: *const FfiDevicePath) -> &'a Self {
-        // SAFETY: The memory is valid.
+        // SAFETY: `ptr` is valid per this function's safety contract.
+        // `DevicePath` has alignment 1.
         unsafe { &*Self::ptr_from_ffi(ptr.cast::<c_void>()) }
     }
 
@@ -741,7 +750,8 @@ impl<'a> TryFrom<&'a [u8]> for &'a DevicePath {
 
     fn try_from(bytes: &[u8]) -> Result<Self, Self::Error> {
         let len = DevicePath::size_in_bytes_from_slice(bytes)?;
-        // SAFETY: The memory is valid.
+        // SAFETY: `size_in_bytes_from_slice` checked that `len` bytes of `bytes` hold
+        // complete nodes up to the end-entire node. `DevicePath` has alignment 1.
         unsafe { Ok(&*ptr_meta::from_raw_parts(bytes.as_ptr().cast(), len)) }
     }
 }
@@ -790,7 +800,8 @@ impl<'a> Iterator for DevicePathInstanceIterator<'a> {
         if rest.is_empty() {
             self.remaining_path = None;
         } else {
-            // SAFETY: The memory is valid.
+            // SAFETY: `rest` is the remainder of a device path after an end node, so it
+            // holds complete nodes borrowed for `'a`. `DevicePath` has alignment 1.
             self.remaining_path = unsafe {
                 Some(&*ptr_meta::from_raw_parts(
                     rest.as_ptr().cast::<()>(),
@@ -799,7 +810,8 @@ impl<'a> Iterator for DevicePathInstanceIterator<'a> {
             };
         }
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `head` is a subslice of the device path data borrowed for `'a`.
+        // `DevicePathInstance` has alignment 1.
         unsafe {
             Some(&*ptr_meta::from_raw_parts(
                 head.as_ptr().cast::<()>(),
@@ -835,7 +847,8 @@ impl<'a> Iterator for DevicePathNodeIterator<'a> {
         }
 
         let node =
-            // SAFETY: The memory is valid.
+            // SAFETY: `nodes` is non-empty and only holds complete nodes of a valid path
+            // or instance, so the first node is readable for its full length.
             unsafe { DevicePathNode::from_ffi_ptr(self.nodes.as_ptr().cast::<FfiDevicePath>()) };
 
         // Check if an early stop condition has been reached.
@@ -897,14 +910,14 @@ pub struct LoadedImageDevicePath(DevicePath);
 
 impl ProtocolPointer for LoadedImageDevicePath {
     unsafe fn ptr_from_ffi(ptr: *const c_void) -> *const Self {
-        // SAFETY: The memory is valid.
+        // SAFETY: `ptr` points to a device path per this function's safety contract.
         ptr_meta::from_raw_parts(ptr.cast(), unsafe {
             DevicePath::size_in_bytes_from_ptr(ptr)
         })
     }
 
     unsafe fn mut_ptr_from_ffi(ptr: *mut c_void) -> *mut Self {
-        // SAFETY: The memory is valid.
+        // SAFETY: `ptr` points to a device path per this function's safety contract.
         ptr_meta::from_raw_parts_mut(ptr.cast(), unsafe {
             DevicePath::size_in_bytes_from_ptr(ptr)
         })
@@ -962,7 +975,8 @@ fn open_text_protocol() -> Result<ScopedProtocol<DevicePathToText>, DevicePathTo
         .first()
         .ok_or(DevicePathToTextError::NoHandle)?;
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `GetProtocol` is not tracked by the firmware. This relies on the
+    // firmware keeping this service protocol installed while it is in use.
     unsafe {
         boot::open_protocol::<DevicePathToText>(
             OpenProtocolParams {
@@ -1020,7 +1034,8 @@ fn open_utility_protocol() -> Result<ScopedProtocol<DevicePathUtilities>, Device
         .first()
         .ok_or(DevicePathUtilitiesError::NoHandle)?;
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `GetProtocol` is not tracked by the firmware. This relies on the
+    // firmware keeping this service protocol installed while it is in use.
     unsafe {
         boot::open_protocol::<DevicePathUtilities>(
             OpenProtocolParams {
@@ -1091,7 +1106,8 @@ mod tests {
     #[test]
     fn test_device_path_nodes() {
         let raw_data = create_raw_device_path();
-        // SAFETY: The memory is valid.
+        // SAFETY: `raw_data` holds complete nodes up to an end-entire node and
+        // outlives `dp`.
         let dp = unsafe { DevicePath::from_ffi_ptr(raw_data.as_ptr().cast()) };
 
         // Check that the size is the sum of the nodes' lengths.
@@ -1116,7 +1132,8 @@ mod tests {
     #[test]
     fn test_device_path_instances() {
         let raw_data = create_raw_device_path();
-        // SAFETY: The memory is valid.
+        // SAFETY: `raw_data` holds complete nodes up to an end-entire node and
+        // outlives `dp`.
         let dp = unsafe { DevicePath::from_ffi_ptr(raw_data.as_ptr().cast()) };
 
         // Check the list's instance iter.
@@ -1148,7 +1165,8 @@ mod tests {
     #[test]
     fn test_to_owned() {
         let raw_data = create_raw_device_path();
-        // SAFETY: The memory is valid.
+        // SAFETY: `raw_data` holds complete nodes up to an end-entire node and
+        // outlives `dp`.
         let dp = unsafe { DevicePath::from_ffi_ptr(raw_data.as_ptr().cast()) };
 
         // Relevant assertion to verify the transmute is fine.
@@ -1234,7 +1252,8 @@ mod tests {
     #[should_panic(expected = "device path node length should cover the node header")]
     fn test_device_path_from_ffi_ptr_rejects_zero_node_length() {
         let raw_data = [0xa0, 0xb0, 0x00, 0x00];
-        // SAFETY: The memory is valid.
+        // SAFETY: The path has no end-entire node, but `from_ffi_ptr` panics on the
+        // invalid length of the first node before reading past `raw_data`.
         let _ = unsafe { DevicePath::from_ffi_ptr(raw_data.as_ptr().cast()) };
     }
 
@@ -1242,7 +1261,8 @@ mod tests {
     #[should_panic(expected = "device path node length should cover the node header")]
     fn test_device_path_from_ffi_ptr_rejects_short_node_length() {
         let raw_data = [0xa0, 0xb0, 0x03, 0x00];
-        // SAFETY: The memory is valid.
+        // SAFETY: The path has no end-entire node, but `from_ffi_ptr` panics on the
+        // invalid length of the first node before reading past `raw_data`.
         let _ = unsafe { DevicePath::from_ffi_ptr(raw_data.as_ptr().cast()) };
     }
 

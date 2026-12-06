@@ -53,9 +53,11 @@ impl SimpleFileSystem {
     /// * [`Status::MEDIA_CHANGED`]
     pub fn open_volume(&mut self) -> Result<Directory> {
         let mut ptr = ptr::null_mut();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `ptr` is a valid
+        // out-pointer.
         unsafe { (self.0.open_volume)(&mut self.0, &mut ptr) }
-            // SAFETY: The memory is valid.
+            // SAFETY: On success, `ptr` is a newly opened handle to the volume's root
+            // directory.
             .to_result_with_val(|| unsafe { Directory::new(FileHandle::new(ptr.cast())) })
     }
 }

@@ -52,7 +52,8 @@ impl NvmePassThru {
     /// An instance of [`NvmePassThruMode`] describing the NVMe controller's capabilities.
     #[must_use]
     pub fn mode(&self) -> NvmePassThruMode {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and the firmware keeps
+        // `mode` valid for the protocol's lifetime.
         let mut mode = unsafe { (*(*self.0.get()).mode).clone() };
         mode.io_align = mode.io_align.max(1); // 0 and 1 is the same, says UEFI spec
         mode
@@ -148,7 +149,8 @@ impl NvmeNamespace<'_> {
     /// For a full [`crate::proto::device_path::DevicePath`] pointing to this namespace on the
     /// corresponding NVMe controller.
     pub fn path_node(&self) -> crate::Result<PoolDevicePathNode> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.proto` is a valid protocol instance. On success, the
+        // firmware returns a pool-allocated node, which `PoolAllocation` frees.
         unsafe {
             let mut path_ptr: *mut DevicePathProtocol = ptr::null_mut();
             ((*self.proto.get()).build_device_path)(
@@ -194,7 +196,9 @@ impl NvmeNamespace<'_> {
         req.cmd.nsid = self.namespace_id;
         req.packet.nvme_cmd = &req.cmd;
         req.packet.nvme_completion = &mut completion;
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.proto` is a valid protocol instance. `packet` points to
+        // `req.cmd`, `completion`, and buffers owned by `req`, which all outlive
+        // this blocking call.
         unsafe {
             ((*self.proto.get()).pass_thru)(
                 self.proto.get(),
@@ -222,7 +226,8 @@ impl<'a> Iterator for NvmeNamespaceIterator<'a> {
 
     fn next(&mut self) -> Option<Self::Item> {
         let result =
-            // SAFETY: The memory is valid.
+            // SAFETY: `self.proto` is a valid protocol instance, and `prev` is a
+            // valid in/out pointer.
             unsafe { ((*self.proto.get()).get_next_namespace)(self.proto.get(), &mut self.prev) };
         match result {
             Status::SUCCESS => Some(NvmeNamespace {

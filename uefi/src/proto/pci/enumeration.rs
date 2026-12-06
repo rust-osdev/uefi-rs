@@ -55,7 +55,8 @@ fn read_device_register_u32<T: Sized + Copy>(
     proto: &mut PciRootBridgeIo,
     addr: PciIoAddress,
 ) -> uefi::Result<T> {
-    // SAFETY: The memory is valid.
+    // SAFETY: All callers use 4-byte `repr(C)` register structs made only of
+    // integers, so every `u32` bit pattern is a valid `T`.
     unsafe {
         let raw = proto.pci().read_one::<u32>(addr)?;
         let reg: T = mem::transmute_copy(&raw);

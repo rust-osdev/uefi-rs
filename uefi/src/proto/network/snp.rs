@@ -35,13 +35,13 @@ pub struct SimpleNetwork(SimpleNetworkProtocol);
 impl SimpleNetwork {
     /// Change the state of a network from "Stopped" to "Started".
     pub fn start(&mut self) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.start)(&mut self.0) }.to_result()
     }
 
     /// Change the state of a network interface from "Started" to "Stopped".
     pub fn stop(&mut self) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.stop)(&mut self.0) }.to_result()
     }
 
@@ -53,7 +53,7 @@ impl SimpleNetwork {
         extra_rx_buffer_size: usize,
         extra_tx_buffer_size: usize,
     ) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.initialize)(&mut self.0, extra_rx_buffer_size, extra_tx_buffer_size) }
             .to_result()
     }
@@ -61,14 +61,14 @@ impl SimpleNetwork {
     /// Reset a network adapter and reinitialize it with the parameters that were
     /// provided in the previous call to `initialize`.
     pub fn reset(&mut self, extended_verification: bool) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.reset)(&mut self.0, Boolean::from(extended_verification)) }.to_result()
     }
 
     /// Reset a network adapter, leaving it in a state that is safe
     /// for another driver to initialize
     pub fn shutdown(&mut self) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.shutdown)(&mut self.0) }.to_result()
     }
 
@@ -85,7 +85,8 @@ impl SimpleNetwork {
             .map(|filters| filters.as_ptr())
             .unwrap_or(ptr::null_mut());
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `filters` is null or
+        // valid for reads of `filter_count` addresses.
         unsafe {
             (self.0.receive_filters)(
                 &mut self.0,
@@ -101,7 +102,8 @@ impl SimpleNetwork {
 
     /// Modify or reset the current station address, if supported.
     pub fn station_address(&mut self, reset: bool, new: Option<&EfiMacAddr>) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `new` is null or a
+        // reference that outlives the call.
         unsafe {
             (self.0.station_address)(
                 &mut self.0,
@@ -114,7 +116,8 @@ impl SimpleNetwork {
 
     /// Reset statistics on a network interface.
     pub fn reset_statistics(&self) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, which the firmware only
+        // reads. Both statistics pointers may be null when only resetting.
         unsafe {
             (self.0.statistics)(
                 ptr::from_ref(&self.0).cast_mut(),
@@ -130,7 +133,8 @@ impl SimpleNetwork {
     pub fn collect_statistics(&self) -> Result<NetworkStatistics> {
         let mut stats_table: NetworkStatistics = Default::default();
         let mut stats_size = size_of::<NetworkStatistics>();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, which the firmware only
+        // reads. `stats_table` is valid for writes of `stats_size` bytes.
         let status = unsafe {
             (self.0.statistics)(
                 ptr::from_ref(&self.0).cast_mut(),
@@ -146,7 +150,8 @@ impl SimpleNetwork {
     pub fn mcast_ip_to_mac(&self, ipv6: bool, ip: IpAddr) -> Result<EfiMacAddr> {
         let mut mac_address = EfiMacAddr([0; 32]);
         let ip = EfiIpAddr::from(ip);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `ip` and `mac_address`
+        // outlive the call.
         let status = unsafe {
             (self.0.multicast_ip_to_mac)(
                 &self.0,
@@ -161,7 +166,8 @@ impl SimpleNetwork {
     /// Reads data from the NVRAM device attached to the network interface into
     /// the provided `dst_buffer`.
     pub fn read_nv_data(&self, offset: usize, dst_buffer: &mut [u8]) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, which the firmware only
+        // reads. `dst_buffer` is valid for writes of its length.
         unsafe {
             (self.0.non_volatile_data)(
                 ptr::from_ref(&self.0).cast_mut(),
@@ -177,7 +183,8 @@ impl SimpleNetwork {
     /// Writes data into the NVRAM device attached to the network interface from
     /// the provided `src_buffer`.
     pub fn write_nv_data(&self, offset: usize, src_buffer: &[u8]) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, which the firmware only
+        // reads. `src_buffer` is valid for reads of its length.
         unsafe {
             (self.0.non_volatile_data)(
                 ptr::from_ref(&self.0).cast_mut(),
@@ -196,7 +203,8 @@ impl SimpleNetwork {
     pub fn get_interrupt_status(&mut self) -> Result<InterruptStatus> {
         let mut interrupt_status = InterruptStatus::empty();
         let status =
-            // SAFETY: The memory is valid.
+            // SAFETY: `self.0` is a valid protocol instance, and `interrupt_status`
+            // outlives the call. The spec allows a null `TxBuf`.
             unsafe { (self.0.get_status)(&mut self.0, &mut interrupt_status, ptr::null_mut()) };
         status.to_result_with_val(|| interrupt_status)
     }
@@ -205,7 +213,8 @@ impl SimpleNetwork {
     /// network interface.
     pub fn get_recycled_transmit_buffer_status(&mut self) -> Result<Option<NonNull<u8>>> {
         let mut tx_buf: *mut c_void = ptr::null_mut();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `tx_buf` outlives the
+        // call. The spec allows a null `InterruptStatus`.
         let status = unsafe { (self.0.get_status)(&mut self.0, ptr::null_mut(), &mut tx_buf) };
         status.to_result_with_val(|| NonNull::new(tx_buf.cast()))
     }
@@ -246,7 +255,9 @@ impl SimpleNetwork {
         dst_addr: Option<EfiMacAddr>,
         protocol: Option<u16>,
     ) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and the address pointers
+        // outlive the call. The firmware may read `buffer` until it is recycled
+        // (see `get_recycled_transmit_buffer_status`), which is not enforced.
         unsafe {
             (self.0.transmit)(
                 ptr::from_ref(&self.0).cast_mut(),
@@ -273,7 +284,9 @@ impl SimpleNetwork {
         protocol: Option<&mut u16>,
     ) -> Result<usize> {
         let mut buffer_size = buffer.len();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, which the firmware only
+        // reads. `buffer` is valid for writes of `buffer_size` bytes, and the
+        // other pointers are null or come from references that outlive the call.
         let status = unsafe {
             (self.0.receive)(
                 ptr::from_ref(&self.0).cast_mut(),
@@ -293,7 +306,8 @@ impl SimpleNetwork {
     /// On QEMU, this event seems to never fire; it is suggested to verify that your implementation
     /// of UEFI properly implements this event before using it.
     pub fn wait_for_packet_event(&self) -> Result<Event> {
-        // SAFETY: The memory is valid.
+        // SAFETY: The firmware keeps `wait_for_packet` valid for the protocol's
+        // lifetime.
         unsafe { Event::from_ptr(self.0.wait_for_packet) }.ok_or(Error::from(Status::UNSUPPORTED))
     }
 
@@ -303,7 +317,8 @@ impl SimpleNetwork {
     /// so the returned reference cannot be held across those calls.
     #[must_use]
     pub const fn mode(&self) -> &NetworkMode {
-        // SAFETY: The memory is valid.
+        // SAFETY: The firmware keeps `mode` valid for the protocol's lifetime and
+        // only changes it in calls that take `&mut self`.
         unsafe { &*self.0.mode }
     }
 }

@@ -348,7 +348,8 @@ impl AtaResponse<'_> {
     /// A reference to the [`AtaStatusBlock`] containing details about the status of the executed operation.
     #[must_use]
     pub const fn status(&self) -> &AtaStatusBlock {
-        // SAFETY: The memory is valid.
+        // SAFETY: `asb` holds `size_of::<AtaStatusBlock>()` initialized bytes,
+        // and `AtaStatusBlock` has only `u8` fields (alignment 1, any bit pattern).
         unsafe {
             self.req
                 .asb

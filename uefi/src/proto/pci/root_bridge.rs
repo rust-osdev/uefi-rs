@@ -61,7 +61,7 @@ impl PciRootBridgeIo {
     /// - [`Status::DEVICE_ERROR`] The PCI posted write transactions were not flushed from the PCI host bridge
     ///   due to a hardware error.
     pub fn flush(&mut self) -> crate::Result<()> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.flush)(&mut self.0).to_result() }
     }
 
@@ -70,7 +70,8 @@ impl PciRootBridgeIo {
     pub fn supported_attributes(&self) -> crate::Result<PciRootBridgeIoProtocolAttributes> {
         let mut supported = 0;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `supported` outlives
+        // the call. The spec allows a null `Attributes` pointer.
         unsafe {
             (self.0.get_attributes)(&self.0, &mut supported, ptr::null_mut()).to_result_with_val(
                 || PciRootBridgeIoProtocolAttributes::from_bits_retain(supported),
@@ -82,7 +83,8 @@ impl PciRootBridgeIo {
     pub fn attributes(&self) -> crate::Result<PciRootBridgeIoProtocolAttributes> {
         let mut current = 0;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `current` outlives the
+        // call. The spec allows a null `Supports` pointer.
         unsafe {
             (self.0.get_attributes)(&self.0, ptr::null_mut(), &mut current)
                 .to_result_with_val(|| PciRootBridgeIoProtocolAttributes::from_bits_retain(current))
@@ -99,7 +101,9 @@ impl PciRootBridgeIo {
         &mut self,
         attributes: PciRootBridgeIoProtocolAttributes,
     ) -> crate::Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `attributes` is valid per
+        // this function's safety contract. The firmware rejects null range
+        // pointers for attributes that need a range.
         unsafe {
             (self.0.set_attributes)(
                 &mut self.0,
@@ -128,7 +132,9 @@ impl PciRootBridgeIo {
         base: &mut u64,
         length: &mut u64,
     ) -> crate::Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `base` and `length`
+        // outlive the call. `attributes` is valid per this function's safety
+        // contract.
         unsafe { (self.0.set_attributes)(&mut self.0, attributes.bits(), base, length).to_result() }
     }
 
@@ -150,7 +156,8 @@ impl PciRootBridgeIo {
         // The storage for the resource descriptors is allocated by this function. The caller must treat
         // the return buffer as read-only data, and the buffer must not be freed by the caller.
         let mut resources: *const c_void = ptr::null();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `resources` outlives the
+        // call. The firmware owns the returned list, which is only read.
         unsafe { (self.0.configuration)(&self.0, &mut resources) }.to_result()?;
         // The parser walks the list until its end tag, so a null pointer
         // would be dereferenced.
@@ -244,7 +251,8 @@ impl<'a, S: PciIoAddressSpace> PciIoAccess<'a, S> {
     pub fn read_one<U: PciIoUnit>(&self, addr: S::Address) -> crate::Result<U> {
         let width_mode = encode_io_mode_and_unit::<U>(super::PciIoMode::Normal);
         let mut result = U::default();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.proto` is a valid protocol instance, exclusively borrowed for
+        // `'a`, and `result` is valid for writes of one `U`, as `width_mode` says.
         unsafe {
             (self.io_access.read)(
                 self.proto,
@@ -268,7 +276,8 @@ impl<'a, S: PciIoAddressSpace> PciIoAccess<'a, S> {
     /// - [`Status::OUT_OF_RESOURCES`] The write request could not be completed due to a lack of resources.
     pub fn write_one<U: PciIoUnit>(&self, addr: S::Address, data: U) -> crate::Result<()> {
         let width_mode = encode_io_mode_and_unit::<U>(super::PciIoMode::Normal);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.proto` is a valid protocol instance, exclusively borrowed for
+        // `'a`, and `data` is valid for reads of one `U`, as `width_mode` says.
         unsafe {
             (self.io_access.write)(
                 self.proto,
@@ -292,7 +301,8 @@ impl<'a, S: PciIoAddressSpace> PciIoAccess<'a, S> {
     /// - [`Status::OUT_OF_RESOURCES`] The read operation could not be completed due to a lack of resources.
     pub fn read<U: PciIoUnit>(&self, addr: S::Address, data: &mut [U]) -> crate::Result<()> {
         let width_mode = encode_io_mode_and_unit::<U>(super::PciIoMode::Normal);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.proto` is a valid protocol instance, exclusively borrowed for
+        // `'a`, and `data` is valid for writes of `data.len()` units of `U`.
         unsafe {
             (self.io_access.read)(
                 self.proto,
@@ -316,7 +326,8 @@ impl<'a, S: PciIoAddressSpace> PciIoAccess<'a, S> {
     /// - [`Status::OUT_OF_RESOURCES`] The write operation could not be completed due to a lack of resources.
     pub fn write<U: PciIoUnit>(&self, addr: S::Address, data: &[U]) -> crate::Result<()> {
         let width_mode = encode_io_mode_and_unit::<U>(super::PciIoMode::Normal);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.proto` is a valid protocol instance, exclusively borrowed for
+        // `'a`, and `data` is valid for reads of `data.len()` units of `U`.
         unsafe {
             (self.io_access.write)(
                 self.proto,
@@ -346,7 +357,8 @@ impl<'a, S: PciIoAddressSpace> PciIoAccess<'a, S> {
         data: U,
     ) -> crate::Result<()> {
         let width_mode = encode_io_mode_and_unit::<U>(super::PciIoMode::Fill);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.proto` is a valid protocol instance, exclusively borrowed for
+        // `'a`. In fill mode, the firmware reads only one `U` from `data`.
         unsafe {
             (self.io_access.write)(
                 self.proto,
@@ -374,7 +386,8 @@ impl<'a, S: PciIoAddressSpace> PciIoAccess<'a, S> {
     /// - [`Status::OUT_OF_RESOURCES`] The read operation could not be completed due to a lack of resources.
     pub fn fifo_read<U: PciIoUnit>(&self, addr: S::Address, data: &mut [U]) -> crate::Result<()> {
         let width_mode = encode_io_mode_and_unit::<U>(super::PciIoMode::Fifo);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.proto` is a valid protocol instance, exclusively borrowed for
+        // `'a`, and `data` is valid for writes of `data.len()` units of `U`.
         unsafe {
             (self.io_access.read)(
                 self.proto,
@@ -402,7 +415,8 @@ impl<'a, S: PciIoAddressSpace> PciIoAccess<'a, S> {
     /// - [`Status::OUT_OF_RESOURCES`] The write operation could not be completed due to a lack of resources.
     pub fn fifo_write<U: PciIoUnit>(&self, addr: S::Address, data: &[U]) -> crate::Result<()> {
         let width_mode = encode_io_mode_and_unit::<U>(super::PciIoMode::Fifo);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.proto` is a valid protocol instance, exclusively borrowed for
+        // `'a`, and `data` is valid for reads of `data.len()` units of `U`.
         unsafe {
             (self.io_access.write)(
                 self.proto,

@@ -60,7 +60,9 @@ impl UsbIo {
         };
         let mut status = UsbTransferStatus::default();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `device_request` and
+        // `status` outlive the call. `buffer_ptr` is null or valid for `length`
+        // bytes, and the firmware only writes to it for `DATA_IN`.
         unsafe {
             (self.0.control_transfer)(
                 &mut self.0,
@@ -87,7 +89,8 @@ impl UsbIo {
         let mut status = UsbTransferStatus::default();
         let mut length = buffer.len();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. `buffer` is valid for reads
+        // of `length` bytes, which suffices for an OUT endpoint.
         unsafe {
             (self.0.bulk_transfer)(
                 &mut self.0,
@@ -114,7 +117,8 @@ impl UsbIo {
         let mut status = UsbTransferStatus::default();
         let mut length = buffer.len();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `buffer` is valid for
+        // writes of `length` bytes.
         unsafe {
             (self.0.bulk_transfer)(
                 &mut self.0,
@@ -139,7 +143,8 @@ impl UsbIo {
         let mut status = UsbTransferStatus::default();
         let mut length = buffer.len();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. `buffer` is valid for reads
+        // of `length` bytes, which suffices for an OUT endpoint.
         unsafe {
             (self.0.sync_interrupt_transfer)(
                 &mut self.0,
@@ -165,7 +170,8 @@ impl UsbIo {
         let mut status = UsbTransferStatus::default();
         let mut length = buffer.len();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `buffer` is valid for
+        // writes of `length` bytes.
         unsafe {
             (self.0.sync_interrupt_transfer)(
                 &mut self.0,
@@ -188,7 +194,8 @@ impl UsbIo {
     ) -> Result<(), UsbTransferStatus> {
         let mut status = UsbTransferStatus::default();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. `buffer` is valid for reads
+        // of its length, which suffices for an OUT endpoint.
         unsafe {
             (self.0.isochronous_transfer)(
                 &mut self.0,
@@ -209,7 +216,8 @@ impl UsbIo {
     ) -> Result<(), UsbTransferStatus> {
         let mut status = UsbTransferStatus::default();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `buffer` is valid for
+        // writes of its length.
         unsafe {
             (self.0.isochronous_transfer)(
                 &mut self.0,
@@ -228,7 +236,8 @@ impl UsbIo {
         // SAFETY: The C descriptor is immediately filled by firmware.
         let mut device_descriptor = unsafe { mem::zeroed() };
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `device_descriptor`
+        // outlives the call.
         unsafe { (self.0.get_device_descriptor)(&mut self.0, &mut device_descriptor) }
             .to_result_with_val(|| device_descriptor)
     }
@@ -238,7 +247,8 @@ impl UsbIo {
         // SAFETY: The C descriptor is immediately filled by firmware.
         let mut config_descriptor = unsafe { mem::zeroed() };
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `config_descriptor`
+        // outlives the call.
         unsafe { (self.0.get_config_descriptor)(&mut self.0, &mut config_descriptor) }
             .to_result_with_val(|| config_descriptor)
     }
@@ -248,7 +258,8 @@ impl UsbIo {
         // SAFETY: The C descriptor is immediately filled by firmware.
         let mut interface_descriptor = unsafe { mem::zeroed() };
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `interface_descriptor`
+        // outlives the call.
         unsafe { (self.0.get_interface_descriptor)(&mut self.0, &mut interface_descriptor) }
             .to_result_with_val(|| interface_descriptor)
     }
@@ -258,7 +269,8 @@ impl UsbIo {
         // SAFETY: The C descriptor is immediately filled by firmware.
         let mut endpoint_descriptor = unsafe { mem::zeroed() };
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `endpoint_descriptor`
+        // outlives the call.
         unsafe { (self.0.get_endpoint_descriptor)(&mut self.0, endpoint, &mut endpoint_descriptor) }
             .to_result_with_val(|| endpoint_descriptor)
     }
@@ -267,10 +279,12 @@ impl UsbIo {
     pub fn string_descriptor(&mut self, lang_id: u16, string_id: u8) -> Result<PoolString> {
         let mut string_ptr = ptr::null_mut();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `string_ptr` outlives
+        // the call.
         unsafe { (self.0.get_string_descriptor)(&mut self.0, lang_id, string_id, &mut string_ptr) }
             .to_result()?;
-        // SAFETY: The memory is valid.
+        // SAFETY: On success, the firmware returns a NUL-terminated string that it
+        // allocated from pool and that the caller must free (UEFI spec).
         unsafe { PoolString::new(string_ptr.cast::<Char16>()) }
     }
 
@@ -279,7 +293,8 @@ impl UsbIo {
         let mut lang_id_table_ptr = ptr::null();
         let mut lang_id_table_size = 0;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and both out-pointers
+        // outlive the call.
         unsafe {
             (self.0.get_supported_languages)(
                 &mut self.0,
@@ -294,7 +309,9 @@ impl UsbIo {
             if lang_id_table_ptr.is_null() || lang_count == 0 {
                 &[]
             } else {
-                // SAFETY: The memory is valid.
+                // SAFETY: The firmware owns the non-null table of
+                // `lang_id_table_size` bytes and keeps it valid while the
+                // protocol exists. The slice borrows `self`.
                 unsafe { slice::from_raw_parts(lang_id_table_ptr, lang_count) }
             }
         })
@@ -304,7 +321,7 @@ impl UsbIo {
     ///
     /// This function should work for all USB devices except USB Hub Controllers.
     pub fn port_reset(&mut self) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.port_reset)(&mut self.0) }.to_result()
     }
 }

@@ -87,7 +87,8 @@ impl GraphicsOutput {
         let mut info_heap_ptr = ptr::null_mut();
         // query_mode allocates a buffer and stores the heap ptr in the provided
         // variable. In this buffer, the queried data can be found.
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and the out-pointers
+        // reference locals.
         unsafe { (self.0.query_mode)(&self.0, index, &mut info_sz, &mut info_heap_ptr) }
             .to_result()?;
 
@@ -133,7 +134,7 @@ impl GraphicsOutput {
     ///
     /// This function will invalidate the current framebuffer.
     pub fn set_mode(&mut self, mode: &Mode) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.set_mode)(&mut self.0, mode.index) }.to_result()
     }
 
@@ -142,7 +143,9 @@ impl GraphicsOutput {
     /// Every operation requires different parameters.
     pub fn blt(&mut self, op: BltOp) -> Result {
         // Demultiplex the operation type.
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. The region checks keep
+        // all accesses within the frame buffer and `buffer`, and the firmware
+        // only reads from `color` and from `buffer` in `BufferToVideo`.
         unsafe {
             match op {
                 BltOp::VideoFill {
@@ -311,7 +314,8 @@ impl GraphicsOutput {
     /// Returns the frame buffer information for the current mode.
     #[must_use]
     pub const fn current_mode_info(&self) -> ModeInfo {
-        // SAFETY: The memory is valid.
+        // SAFETY: The firmware keeps `info` valid for the protocol's lifetime,
+        // and `ModeInfo` is `repr(transparent)` over the raw mode info.
         unsafe { *self.mode().info.cast::<ModeInfo>() }
     }
 
@@ -332,7 +336,7 @@ impl GraphicsOutput {
     }
 
     const fn mode(&self) -> &GraphicsOutputProtocolMode {
-        // SAFETY: The memory is valid.
+        // SAFETY: The firmware keeps `mode` valid for the protocol's lifetime.
         unsafe { &*self.0.mode }
     }
 }
@@ -611,7 +615,8 @@ impl FrameBuffer<'_> {
     #[inline]
     pub unsafe fn write_byte(&mut self, index: usize, value: u8) {
         debug_assert!(index < self.size, "Frame buffer accessed out of bounds");
-        // SAFETY: The memory is valid.
+        // SAFETY: The caller keeps `index` within the `size` bytes of the frame
+        // buffer at `base` per this function's safety contract.
         unsafe { self.base.add(index).write_volatile(value) }
     }
 
@@ -626,7 +631,8 @@ impl FrameBuffer<'_> {
     #[must_use]
     pub unsafe fn read_byte(&self, index: usize) -> u8 {
         debug_assert!(index < self.size, "Frame buffer accessed out of bounds");
-        // SAFETY: The memory is valid.
+        // SAFETY: The caller keeps `index` within the `size` bytes of the frame
+        // buffer at `base` per this function's safety contract.
         unsafe { self.base.add(index).read_volatile() }
     }
 
@@ -655,7 +661,8 @@ impl FrameBuffer<'_> {
             self.base.wrapping_add(index).cast::<T>().is_aligned(),
             "Frame buffer accessed at unaligned index"
         );
-        // SAFETY: The memory is valid.
+        // SAFETY: The caller keeps the `T` at `index` aligned and within the
+        // `size` bytes of the frame buffer per this function's safety contract.
         unsafe {
             let ptr = self.base.add(index).cast::<T>();
             ptr.write_volatile(value)

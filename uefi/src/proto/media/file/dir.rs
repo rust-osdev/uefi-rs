@@ -22,7 +22,9 @@ impl Directory {
     /// doing otherwise is unsafe.
     #[must_use]
     pub const unsafe fn new(handle: FileHandle) -> Self {
-        // SAFETY: The memory is valid.
+        // SAFETY: `handle` is a directory (per this function's safety contract), but
+        // `Directory` only uses the inner `RegularFile` for operations that the
+        // spec also allows on directories (Read and SetPosition(0)).
         Self(unsafe { RegularFile::new(handle) })
     }
 

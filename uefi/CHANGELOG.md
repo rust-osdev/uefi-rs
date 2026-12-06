@@ -35,6 +35,10 @@
   attributes can make memory of the running image inaccessible, read-only, or
   non-executable, and clearing them removes protection that other code may rely
   on.
+- The panic handler of the `panic_handler` feature now reports the panic via
+  `log::error!` if a logger is set up and only falls back to `stdout`
+  otherwise. This way, panics are visible on serial or debugcon loggers,
+  also after exiting boot services or when the screen is used for graphics.
 
 ## Fixed
 

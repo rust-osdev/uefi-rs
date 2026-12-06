@@ -162,7 +162,9 @@
 //!   is not a high-performance logger.
 //! - `log-debugcon`: Whether the logger set up by `logger` should also log
 //!   to the debugcon device (available in QEMU or Cloud Hypervisor on x86).
-//! - `panic_handler`: Add a default panic handler that logs to `stdout`.
+//! - `panic_handler`: Add a default panic handler. It reports the panic via
+//!   the [`log`] crate if a logger is set up, and otherwise prints it to
+//!   `stdout`.
 //! - `time03`: Integration of [`Time`][time-struct] with the `time` crate
 //!   (version 0.3). Specifically, it provides [`TryFrom`] integration with
 //!   `PrimitiveDateTime` and `OffsetDateTime` of the `time` crate.

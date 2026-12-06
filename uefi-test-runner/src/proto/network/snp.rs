@@ -264,4 +264,11 @@ pub fn test() {
         .stop()
         .expect("should stop the started device");
     assert_eq!(simple_network.mode().state, NetworkState::STOPPED);
+
+    // Opening the protocol exclusively disconnected the firmware's network
+    // stack from the device. Reconnect it for the other network tests.
+    let handle = simple_network.open_params().handle;
+    drop(simple_network);
+    boot::connect_controller(handle, &[], None, true)
+        .expect("should reconnect the network stack to the device");
 }

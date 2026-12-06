@@ -1,12 +1,34 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use alloc::vec::Vec;
+use core::time::Duration;
 
 use uefi::proto::network::http::{HttpBinding, HttpHelper};
 use uefi::proto::network::ip4config2::Ip4Config2;
 use uefi::{Handle, boot};
 
 use uefi_raw::protocol::network::http::HttpStatusCode;
+
+/// How often [`fetch_http_with_retry`] tries a request before giving up.
+const FETCH_ATTEMPTS: usize = 3;
+
+/// Pause between two attempts, to let transient network errors such as
+/// refused connections clear up.
+const FETCH_RETRY_DELAY: Duration = Duration::from_secs(3);
+
+/// Like [`fetch_http`], but retries failed requests.
+fn fetch_http_with_retry(handle: Handle, url: &str) -> Option<Vec<u8>> {
+    for attempt in 1..=FETCH_ATTEMPTS {
+        if let Some(data) = fetch_http(handle, url) {
+            return Some(data);
+        }
+        if attempt < FETCH_ATTEMPTS {
+            warn!("http: attempt {attempt}/{FETCH_ATTEMPTS} for {url} failed, retrying ...");
+            boot::stall(FETCH_RETRY_DELAY);
+        }
+    }
+    None
+}
 
 fn fetch_http(handle: Handle, url: &str) -> Option<Vec<u8>> {
     info!("http: fetching {url} ...");
@@ -87,17 +109,21 @@ pub fn test() {
 
         // hard to find web sites which still allow plain http these days ...
         info!("Testing HTTP");
-        fetch_http(*h, "http://example.com/").expect("http request to http://example.com failed");
+        fetch_http_with_retry(*h, "http://example.com/")
+            .expect("http request to http://example.com failed");
 
-        // EDK2 uses platform-specific OpenSSL configurations, which can affect
-        // certificate compatibility with HTTPS hosts. Because both our test
-        // hosts and their certificates may change, try multiple candidates and
-        // require at least one request to succeed.
+        // Every host must support TLS 1.2 with RSA key exchange and serve an
+        // RSA-only certificate chain: the aarch64 OVMF build has no EC
+        // support in OpenSSL (-DEDK2_OPENSSL_NOEC=1).
         //
-        // Not all firmware builds support modern tls versions.
+        // We don't control these hosts. The test fails if one of them changes
+        // its TLS setup, moves to a CA that is missing in https/cacerts.bin,
+        // or is down for longer than the retries cover. For the time being,
+        // we accept that risk.
+        //
         // request() -> ABORTED typically is a tls handshake error.
         // check the firmware log for details.
-        let https_url_candidates = [
+        let https_urls = [
             "https://example.com/",
             "https://raw.githubusercontent.com/rust-osdev/uefi-rs/refs/heads/main/Cargo.toml",
             "https://www.cloudflare.com/",
@@ -105,19 +131,13 @@ pub fn test() {
         ];
 
         info!("Testing HTTPS");
-        let https_results = https_url_candidates
+        let failed_urls = https_urls
             .iter()
-            .map(|url| (url, fetch_http(*h, url)))
+            .filter(|url| fetch_http_with_retry(*h, url).is_none())
             .collect::<Vec<_>>();
-        for (url, res) in &https_results {
-            debug!(
-                "HTTPS request to: {url}: {}",
-                if res.is_some() { "OK" } else { "FAILED" }
-            );
-        }
         assert!(
-            https_results.iter().any(|(_, res)| res.is_some()),
-            "No HTTPS request succeeded"
+            failed_urls.is_empty(),
+            "HTTPS requests failed: {failed_urls:?}"
         );
 
         info!("PASSED");

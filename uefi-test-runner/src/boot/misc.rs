@@ -8,7 +8,7 @@ use uefi::boot::{
 };
 use uefi::mem::memory_map::MemoryType;
 use uefi::proto::unsafe_protocol;
-use uefi::{Event, Guid, Identify, boot, guid, system};
+use uefi::{Event, Guid, Handle, Identify, ResultExt, Status, boot, guid, system};
 
 pub fn test() {
     test_tpl();
@@ -25,6 +25,7 @@ pub fn test() {
     test_install_protocol_interface();
     test_reinstall_protocol_interface();
     test_uninstall_protocol_interface();
+    test_multiple_protocol_interfaces();
     test_install_configuration_table();
     info!("Testing crc32...");
     test_calculate_crc32();
@@ -231,6 +232,73 @@ fn test_uninstall_protocol_interface() {
 
         boot::free_pool(NonNull::new(interface_ptr.cast()).unwrap()).unwrap();
     }
+}
+
+/// Dummy protocols for the multiple protocol interfaces tests. They are not
+/// used by other tests, so the handle database starts without them.
+#[unsafe_protocol("a6e1e94c-4bbf-4d7c-b2ad-0f0d10a1d1a1")]
+struct MultiTestProtocolA;
+#[unsafe_protocol("a6e1e94c-4bbf-4d7c-b2ad-0f0d10a1d1a2")]
+struct MultiTestProtocolB;
+#[unsafe_protocol("a6e1e94c-4bbf-4d7c-b2ad-0f0d10a1d1a3")]
+struct MultiTestProtocolC;
+
+static MULTI_TEST_PROTOCOL_A: MultiTestProtocolA = MultiTestProtocolA;
+static MULTI_TEST_PROTOCOL_B: MultiTestProtocolB = MultiTestProtocolB;
+static MULTI_TEST_PROTOCOL_C: MultiTestProtocolC = MultiTestProtocolC;
+
+/// Tests installing and uninstalling multiple protocol interfaces, including
+/// the firmware's rollback when a single interface fails.
+fn test_multiple_protocol_interfaces() {
+    info!("Installing and uninstalling multiple protocol interfaces");
+
+    let a = (
+        &MultiTestProtocolA::GUID,
+        ptr::from_ref(&MULTI_TEST_PROTOCOL_A).cast(),
+    );
+    let b = (
+        &MultiTestProtocolB::GUID,
+        ptr::from_ref(&MULTI_TEST_PROTOCOL_B).cast(),
+    );
+    let c = (
+        &MultiTestProtocolC::GUID,
+        ptr::from_ref(&MULTI_TEST_PROTOCOL_C).cast(),
+    );
+
+    let handle = unsafe { boot::install_multiple_protocol_interfaces(None, &[a, b]) }
+        .expect("should install interfaces on a new handle");
+    assert_eq!(installed_multi_test_protocols(handle), [true, true, false]);
+
+    // B is already installed, so the firmware must roll back C.
+    let res = unsafe { boot::install_multiple_protocol_interfaces(Some(handle), &[c, b]) };
+    assert_eq!(res.status(), Status::INVALID_PARAMETER);
+    assert_eq!(installed_multi_test_protocols(handle), [true, true, false]);
+
+    // C is not installed, so the firmware must reinstall A.
+    let res = unsafe { boot::uninstall_multiple_protocol_interfaces(handle, &[a, c]) };
+    assert_eq!(res.status(), Status::INVALID_PARAMETER);
+    assert_eq!(installed_multi_test_protocols(handle), [true, true, false]);
+
+    unsafe { boot::uninstall_multiple_protocol_interfaces(handle, &[a, b]) }
+        .expect("should uninstall all installed interfaces");
+    // Removing the last interface deletes the handle.
+    let res = boot::locate_handle_buffer(SearchType::from_proto::<MultiTestProtocolA>());
+    assert_eq!(res.status(), Status::NOT_FOUND);
+}
+
+/// Returns whether `MultiTestProtocol{A,B,C}` are installed on `handle`.
+fn installed_multi_test_protocols(handle: Handle) -> [bool; 3] {
+    let params = || OpenProtocolParams {
+        handle,
+        agent: boot::image_handle(),
+        controller: None,
+    };
+    [
+        boot::test_protocol::<MultiTestProtocolA>(params()),
+        boot::test_protocol::<MultiTestProtocolB>(params()),
+        boot::test_protocol::<MultiTestProtocolC>(params()),
+    ]
+    .map(|res| res.expect("should test protocol on a valid handle"))
 }
 
 fn test_install_configuration_table() {

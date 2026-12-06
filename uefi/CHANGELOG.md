@@ -51,6 +51,8 @@
   memory map entries, matching the Linux kernel. Before, a firmware whose
   memory map grew by more than 8 entries between the two attempts could cause
   a reset.
+- `BuildNode::write_data` for `&DevicePathNode` read past the node if `out`
+  was longer than the node. It now panics, like the generated implementations.
 
 ## Removed
 

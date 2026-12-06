@@ -239,12 +239,13 @@ unsafe impl BuildNode for &DevicePathNode {
     }
 
     fn write_data(&self, out: &mut [MaybeUninit<u8>]) {
+        assert_eq!(usize::from(self.header.length()), out.len());
         let src: *const u8 = self.as_ffi_ptr().cast();
 
         let dst: *mut u8 = maybe_uninit_slice_as_mut_ptr(out);
-        // SAFETY: The node is readable for its full length. This relies on callers
-        // passing `out` with exactly that length, as documented, which is not
-        // asserted here. `out` is a unique borrow, so it can't overlap the node.
+        // SAFETY: The node is readable for its full length, which the assert
+        // above ensures is `out.len()`. `out` is a unique borrow, so it can't
+        // overlap the node.
         unsafe {
             dst.copy_from_nonoverlapping(src, out.len());
         }
@@ -628,5 +629,16 @@ mod tests {
         ]);
 
         Ok(())
+    }
+
+    /// Copying a node into an output buffer that is longer than the node must
+    /// panic instead of reading past the node.
+    #[test]
+    #[should_panic(expected = "assertion `left == right` failed")]
+    fn test_copy_node_into_too_long_buffer() {
+        let bytes = [0x7f, 0xff, 0x04, 0x00];
+        let node = <&DevicePathNode>::try_from(&bytes[..]).unwrap();
+        let mut out = [MaybeUninit::uninit(); 64];
+        node.write_data(&mut out);
     }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use alloc::vec::Vec;
 use core::ops::DerefMut;
-use core::ptr::NonNull;
 use core::time::Duration;
 use smoltcp::wire::{
     ArpOperation, ArpPacket, ArpRepr, ETHERNET_HEADER_LEN, EthernetAddress, EthernetFrame,
@@ -9,7 +9,7 @@ use smoltcp::wire::{
 };
 use uefi::boot::ScopedProtocol;
 use uefi::proto::network::EfiMacAddr;
-use uefi::proto::network::snp::{InterruptStatus, ReceiveFlags, SimpleNetwork};
+use uefi::proto::network::snp::{ReceiveFlags, SimpleNetwork};
 use uefi::{Status, boot};
 use uefi_raw::protocol::network::snp::NetworkState;
 
@@ -17,6 +17,10 @@ use uefi_raw::protocol::network::snp::NetworkState;
 const EXPECTED_MAC: [u8; 6] = [0x52, 0x54, 0, 0, 0, 0x1];
 const ETHERNET_PROTOCOL_IPV4: u16 = 0x0800;
 const ETHERNET_PROTOCOL_ARP: u16 = 0x0806;
+
+/// How long to wait for a reply. QEMU's user network answers within
+/// milliseconds, so this only matters if the reply gets lost.
+const RECEIVE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Static IPv4 address of the interface.
 ///
@@ -65,19 +69,17 @@ fn receive(
     simple_network: &mut SimpleNetwork,
     buffer: &mut [u8],
 ) -> uefi::Result<usize, Option<usize>> {
-    // Wait for a bit to ensure that the previous packet has been processed.
-    boot::stall(Duration::from_millis(500));
-
     let mut recv_src_mac = EfiMacAddr([0; 32]);
     let mut recv_dst_mac = EfiMacAddr([0; 32]);
     let mut recv_ethernet_protocol = 0;
 
-    let res = simple_network.receive(
+    let res = simple_network.receive_blocking(
         buffer,
         None,
         Some(&mut recv_src_mac),
         Some(&mut recv_dst_mac),
         Some(&mut recv_ethernet_protocol),
+        Some(RECEIVE_TIMEOUT),
     );
 
     // To simplify debugging when receive an unexpected packet, we print the
@@ -109,6 +111,12 @@ fn receive(
     })
 }
 
+/// Returns a buffer that can hold any packet of the network interface.
+fn receive_buffer(simple_network: &SimpleNetwork) -> Vec<u8> {
+    let mode = simple_network.mode();
+    vec![0; (mode.media_header_size + mode.max_packet_size) as usize]
+}
+
 /// Broadcasts `frame` and waits until the transmission is complete.
 ///
 /// Passing the media header size makes the firmware fill in the Ethernet
@@ -119,37 +127,17 @@ fn transmit_broadcast(
     frame: &mut [u8],
     ethernet_protocol: u16,
 ) {
-    assert!(
-        !simple_network
-            .get_interrupt_status()
-            .unwrap()
-            .contains(InterruptStatus::TRANSMIT)
-    );
-
-    // SAFETY: `frame` stays valid until it is recycled below.
-    unsafe {
-        simple_network.transmit(
-            simple_network.mode().media_header_size as usize,
+    let header_size = simple_network.mode().media_header_size as usize;
+    let broadcast_address = simple_network.mode().broadcast_address;
+    simple_network
+        .transmit_blocking(
+            header_size,
             frame,
             None,
-            Some(simple_network.mode().broadcast_address),
+            Some(broadcast_address),
             Some(ethernet_protocol),
         )
-    }
-    .expect("Failed to transmit frame");
-
-    while !simple_network
-        .get_interrupt_status()
-        .unwrap()
-        .contains(InterruptStatus::TRANSMIT)
-    {}
-
-    // The firmware owns the buffer until it is recycled. Some firmware also
-    // keeps reporting the transmit interrupt until then.
-    let recycled = simple_network
-        .get_recycled_transmit_buffer_status()
-        .expect("should get the recycled transmit buffer");
-    assert_eq!(recycled, NonNull::new(frame.as_mut_ptr()));
+        .expect("should transmit the frame");
 }
 
 /// Announces [`CLIENT_IP`] with a gratuitous ARP request.
@@ -277,11 +265,23 @@ pub fn test() {
 
     announce_client_ip(&mut simple_network);
 
+    // The gratuitous ARP request gets no reply, so nothing is received.
+    let mut buffer = receive_buffer(&simple_network);
+    let res = simple_network.receive_blocking(
+        &mut buffer,
+        None,
+        None,
+        None,
+        None,
+        Some(Duration::from_millis(100)),
+    );
+    assert_eq!(res.unwrap_err().status(), Status::TIMEOUT);
+
     info!("Sending the frame");
     transmit_broadcast(&mut simple_network, &mut frame, ETHERNET_PROTOCOL_IPV4);
 
     // Attempt to receive a frame
-    let mut buffer = [0u8; 1500];
+    let mut buffer = receive_buffer(&simple_network);
 
     info!("Waiting for the reception");
     let n = receive(simple_network.deref_mut(), &mut buffer).unwrap();

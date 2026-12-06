@@ -75,6 +75,8 @@
 - The default `MemoryMap::get` and `MemoryMapMut::get_mut` read outside of
   `buffer()` if an implementation returned inconsistent values from `len()`,
   `meta()`, and `buffer()`. They now return `None` instead.
+- On aarch64, the panic handler idled with `hlt`, which raises an exception
+  unless an external debugger is attached. It now uses `wfi`.
 
 ## Removed
 

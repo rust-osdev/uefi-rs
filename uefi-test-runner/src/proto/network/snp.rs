@@ -4,7 +4,8 @@ use core::ops::DerefMut;
 use core::ptr::NonNull;
 use core::time::Duration;
 use smoltcp::wire::{
-    ETHERNET_HEADER_LEN, EthernetFrame, IPV4_HEADER_LEN, Ipv4Packet, UDP_HEADER_LEN, UdpPacket,
+    ArpOperation, ArpPacket, ArpRepr, ETHERNET_HEADER_LEN, EthernetAddress, EthernetFrame,
+    IPV4_HEADER_LEN, Ipv4Address, Ipv4Packet, UDP_HEADER_LEN, UdpPacket,
 };
 use uefi::boot::ScopedProtocol;
 use uefi::proto::network::EfiMacAddr;
@@ -15,6 +16,16 @@ use uefi_raw::protocol::network::snp::NetworkState;
 /// The MAC address configured for the interface.
 const EXPECTED_MAC: [u8; 6] = [0x52, 0x54, 0, 0, 0, 0x1];
 const ETHERNET_PROTOCOL_IPV4: u16 = 0x0800;
+const ETHERNET_PROTOCOL_ARP: u16 = 0x0806;
+
+/// Static IPv4 address of the interface.
+///
+/// This is the first address that the DHCP server of QEMU's user network
+/// hands out, so it matches what other network tests get via DHCP.
+const CLIENT_IP: Ipv4Address = Ipv4Address::new(192, 168, 17, 15);
+
+/// Address of the host in QEMU's user network.
+const HOST_IP: Ipv4Address = Ipv4Address::new(192, 168, 17, 2);
 
 fn find_network_device() -> Option<ScopedProtocol<SimpleNetwork>> {
     let mut maybe_handle = None;
@@ -136,10 +147,34 @@ fn transmit_broadcast(
     assert_eq!(recycled, NonNull::new(frame.as_mut_ptr()));
 }
 
+/// Announces [`CLIENT_IP`] with a gratuitous ARP request.
+///
+/// QEMU's user network only sends IPv4 packets to guest addresses in its
+/// ARP table. Otherwise, it holds the packet back, sends an ARP request, and
+/// drops the packet after one second. The table is filled by its DHCP server,
+/// but this test uses a static address, so we announce it ourselves.
+fn announce_client_ip(simple_network: &mut SimpleNetwork) {
+    let arp = ArpRepr::EthernetIpv4 {
+        operation: ArpOperation::Request,
+        source_hardware_addr: EthernetAddress::from_bytes(&EXPECTED_MAC),
+        source_protocol_addr: CLIENT_IP,
+        target_hardware_addr: EthernetAddress::from_bytes(&[0; 6]),
+        // Being equal to the source address makes this request gratuitous.
+        target_protocol_addr: CLIENT_IP,
+    };
+
+    let mut frame = vec![0; ETHERNET_HEADER_LEN + arp.buffer_len()];
+    arp.emit(&mut ArpPacket::new_unchecked(
+        &mut frame[ETHERNET_HEADER_LEN..],
+    ));
+
+    transmit_broadcast(simple_network, &mut frame, ETHERNET_PROTOCOL_ARP);
+}
+
 /// This test sends a simple UDP/IP packet to the `EchoService` (created by
 /// `cargo xtask run`) and receives its response.
 pub fn test() {
-    // This test currently depends on the PXE test running first.
+    // The test requires the network device that `cargo xtask run` attaches.
     if cfg!(not(feature = "pxe")) {
         return;
     }
@@ -196,10 +231,8 @@ pub fn test() {
         1, 2, 3, 4,
     ];
     let mut frame = {
-        // IP that was obtained by PXE test running earlier
-        // TODO we should make these tests not depend on each other.
-        let src_ip = smoltcp::wire::Ipv4Address::new(192, 168, 17, 15);
-        let dst_ip = smoltcp::wire::Ipv4Address::new(192, 168, 17, 2);
+        let src_ip = CLIENT_IP;
+        let dst_ip = HOST_IP;
 
         let udp_packet_len = UDP_HEADER_LEN + payload.len();
         let ipv4_packet_len = IPV4_HEADER_LEN + udp_packet_len;
@@ -237,6 +270,8 @@ pub fn test() {
         buffer
     };
 
+    announce_client_ip(&mut simple_network);
+
     info!("Sending the frame");
     transmit_broadcast(&mut simple_network, &mut frame, ETHERNET_PROTOCOL_IPV4);
 
@@ -261,8 +296,9 @@ pub fn test() {
         Ok(stats) => {
             info!("Stats: {stats:?}");
 
-            // One frame should have been transmitted and one received
-            assert_eq!(stats.tx_total_frames().unwrap(), 1);
+            // The ARP and UDP frames should have been transmitted and one
+            // frame received
+            assert_eq!(stats.tx_total_frames().unwrap(), 2);
             assert_eq!(stats.rx_total_frames().unwrap(), 1);
         }
         Err(e) => {

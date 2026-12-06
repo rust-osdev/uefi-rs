@@ -1,14 +1,41 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use core::fmt::Write;
 use core::panic::PanicInfo;
 use core::ptr;
 use core::time::Duration;
 
-use crate::{boot, println};
+use crate::{boot, system, table};
+
+/// Writes the panic message to stdout without panicking.
+///
+/// Does nothing if stdout is not usable, e.g., after exiting boot services.
+fn print_to_stdout(info: &PanicInfo) {
+    let Some(st) = table::system_table_raw() else {
+        return;
+    };
+    // SAFETY: The system table pointer is live here.
+    let st = unsafe { st.as_ref() };
+    if st.boot_services.is_null() || st.stdout.is_null() {
+        return;
+    }
+    system::with_stdout(|stdout| {
+        // Ignore errors: there is no better place to report them.
+        let _ = writeln!(stdout, "[PANIC]: {info}");
+    });
+}
 
 #[panic_handler]
 fn panic_handler(info: &PanicInfo) -> ! {
-    println!("[PANIC]: {}", info);
+    // Prefer the logger: unlike stdout, it may write to a serial or debugcon
+    // device, which still works after exiting boot services or once the
+    // screen is used for graphics. Without a logger, the message would be
+    // lost, so fall back to stdout.
+    if log::log_enabled!(log::Level::Error) {
+        log::error!("[PANIC]: {info}");
+    } else {
+        print_to_stdout(info);
+    }
 
     // Give the user some time to read the message
     if boot::are_boot_services_active() {

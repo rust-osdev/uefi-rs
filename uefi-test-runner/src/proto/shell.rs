@@ -142,6 +142,32 @@ pub fn test_var(shell: &mut ScopedProtocol<Shell>) {
     assert_eq!(cur_env_vec.count(), default_len);
 }
 
+/// Test `batch_is_active()`, `is_root_shell()`, the page break functions,
+/// and the version functions
+pub fn test_shell_state(shell: &mut ScopedProtocol<Shell>) {
+    // Whether batch mode is active and whether this is the root shell
+    // depends on how the shell was started, so only log those values.
+    let batch_is_active = shell.batch_is_active();
+    let is_root_shell = shell.is_root_shell();
+    info!("batch_is_active: {batch_is_active}");
+    info!("is_root_shell: {is_root_shell}");
+
+    // The OVMF shell is an EFI Shell 2.2 implementation.
+    assert_eq!(shell.major_version(), 2);
+    assert_eq!(shell.minor_version(), 2);
+
+    // Page break roundtrip. Restore the initial state afterwards so the
+    // remaining tests are not affected.
+    let initial_page_break = shell.get_page_break();
+    shell.enable_page_break();
+    assert!(shell.get_page_break());
+    shell.disable_page_break();
+    assert!(!shell.get_page_break());
+    if initial_page_break {
+        shell.enable_page_break();
+    }
+}
+
 pub fn test() {
     info!("Running shell protocol tests");
 
@@ -152,4 +178,5 @@ pub fn test() {
 
     test_current_dir(&mut shell);
     test_var(&mut shell);
+    test_shell_state(&mut shell);
 }

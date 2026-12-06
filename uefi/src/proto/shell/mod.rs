@@ -176,6 +176,67 @@ impl Shell {
         // SAFETY: The memory is valid.
         unsafe { (self.0.set_env)(name_ptr.cast(), value_ptr.cast(), volatile.into()) }.to_result()
     }
+
+    /// Returns whether the shell is currently executing a batch script
+    ///
+    /// The shell is in batch mode while it executes a `.nsh` script, such as
+    /// `startup.nsh`.
+    #[must_use]
+    pub fn batch_is_active(&self) -> bool {
+        // SAFETY: The shell protocol function pointer is valid.
+        unsafe { (self.0.batch_is_active)().is_true() }
+    }
+
+    /// Returns whether the shell is the root shell
+    ///
+    /// The root shell is the shell instance the firmware created when the
+    /// console devices were first connected. Shells started from within
+    /// another shell are not root shells.
+    #[must_use]
+    pub fn is_root_shell(&self) -> bool {
+        // SAFETY: The shell protocol function pointer is valid.
+        unsafe { (self.0.is_root_shell)().is_true() }
+    }
+
+    /// Enables page break mode
+    ///
+    /// While page break mode is enabled, the shell pauses after each full
+    /// screen of output, as if the user had pressed a key. See
+    /// [`Self::get_page_break`] to query the current state.
+    pub fn enable_page_break(&mut self) {
+        // SAFETY: The shell protocol function pointer is valid.
+        unsafe { (self.0.enable_page_break)() };
+    }
+
+    /// Disables page break mode
+    ///
+    /// This is the counterpart of [`Self::enable_page_break`].
+    pub fn disable_page_break(&mut self) {
+        // SAFETY: The shell protocol function pointer is valid.
+        unsafe { (self.0.disable_page_break)() };
+    }
+
+    /// Returns whether page break mode is enabled
+    ///
+    /// See [`Self::enable_page_break`] and [`Self::disable_page_break`] to
+    /// change the state.
+    #[must_use]
+    pub fn get_page_break(&self) -> bool {
+        // SAFETY: The shell protocol function pointer is valid.
+        unsafe { (self.0.get_page_break)().is_true() }
+    }
+
+    /// Returns the major version of the shell
+    #[must_use]
+    pub const fn major_version(&self) -> u32 {
+        self.0.major_version
+    }
+
+    /// Returns the minor version of the shell
+    #[must_use]
+    pub const fn minor_version(&self) -> u32 {
+        self.0.minor_version
+    }
 }
 
 #[cfg(test)]
@@ -184,6 +245,7 @@ mod tests {
     use alloc::collections::BTreeMap;
     use alloc::vec::Vec;
     use core::mem::MaybeUninit;
+    use core::sync::atomic::{AtomicBool, Ordering};
     use uefi::cstr16;
 
     /// Mock of `ShellProtocol::get_env` that returns no variable list.
@@ -202,6 +264,66 @@ mod tests {
         // SAFETY: `Shell` is a transparent wrapper and only reads `get_env`.
         let shell = unsafe { &*raw.as_ptr().cast::<Shell>() };
         assert_eq!(shell.vars().count(), 0);
+    }
+
+    /// Tracks the page break state used by the page break mocks.
+    static MOCK_PAGE_BREAK: AtomicBool = AtomicBool::new(false);
+
+    /// Mock of `ShellProtocol::batch_is_active` that reports batch mode.
+    unsafe extern "efiapi" fn mock_batch_is_active() -> uefi_raw::Boolean {
+        uefi_raw::Boolean::TRUE
+    }
+
+    /// Mock of `ShellProtocol::is_root_shell` that reports a non-root shell.
+    unsafe extern "efiapi" fn mock_is_root_shell() -> uefi_raw::Boolean {
+        uefi_raw::Boolean::FALSE
+    }
+
+    /// Mock of `ShellProtocol::enable_page_break` that enables page breaks.
+    unsafe extern "efiapi" fn mock_enable_page_break() {
+        MOCK_PAGE_BREAK.store(true, Ordering::SeqCst);
+    }
+
+    /// Mock of `ShellProtocol::disable_page_break` that disables page breaks.
+    unsafe extern "efiapi" fn mock_disable_page_break() {
+        MOCK_PAGE_BREAK.store(false, Ordering::SeqCst);
+    }
+
+    /// Mock of `ShellProtocol::get_page_break` that reports the tracked
+    /// page break state.
+    unsafe extern "efiapi" fn mock_get_page_break() -> uefi_raw::Boolean {
+        uefi_raw::Boolean::from(MOCK_PAGE_BREAK.load(Ordering::SeqCst))
+    }
+
+    /// Testing the shell-state functions.
+    #[test]
+    fn test_shell_state() {
+        // Only the shell-state fields are used, so leave the other fields
+        // uninitialised.
+        let mut raw = MaybeUninit::<ShellProtocol>::uninit();
+        // SAFETY: Writes individual fields of the allocated value.
+        unsafe {
+            (&raw mut (*raw.as_mut_ptr()).batch_is_active).write(mock_batch_is_active);
+            (&raw mut (*raw.as_mut_ptr()).is_root_shell).write(mock_is_root_shell);
+            (&raw mut (*raw.as_mut_ptr()).enable_page_break).write(mock_enable_page_break);
+            (&raw mut (*raw.as_mut_ptr()).disable_page_break).write(mock_disable_page_break);
+            (&raw mut (*raw.as_mut_ptr()).get_page_break).write(mock_get_page_break);
+            (*raw.as_mut_ptr()).major_version = 2;
+            (*raw.as_mut_ptr()).minor_version = 2;
+        }
+        // SAFETY: `Shell` is a transparent wrapper and only reads the
+        // shell-state fields initialised above.
+        let shell = unsafe { &mut *raw.as_mut_ptr().cast::<Shell>() };
+
+        assert!(shell.batch_is_active());
+        assert!(!shell.is_root_shell());
+        assert_eq!(shell.major_version(), 2);
+        assert_eq!(shell.minor_version(), 2);
+
+        shell.enable_page_break();
+        assert!(shell.get_page_break());
+        shell.disable_page_break();
+        assert!(!shell.get_page_break());
     }
 
     struct ShellMock<'a> {

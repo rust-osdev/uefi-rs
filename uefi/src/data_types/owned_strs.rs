@@ -187,7 +187,7 @@ impl TryFrom<Vec<u16>> for CString16 {
 
         // Convert the input vector from `u16` to `Char16`.
         let (ptr, len, cap) = vec_into_raw_parts(input);
-        // Safety: `Char16` is a transparent struct wrapping `u16`, so
+        // SAFETY: `Char16` is a transparent struct wrapping `u16`, so
         // the types are compatible. The pattern used here matches the
         // example in the docs for `into_raw_parts`.
         let rebuilt = unsafe {

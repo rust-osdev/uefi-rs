@@ -302,7 +302,7 @@ mod acpi {
             if slice.is_empty() {
                 None
             } else {
-                // Safety: `AdrSlice` has the same repr as `[u32]`.
+                // SAFETY: `AdrSlice` has the same repr as `[u32]`.
                 #[expect(clippy::undocumented_unsafe_blocks)] // quote!() is removing comments
                 let adr_slice: &Self = unsafe { mem::transmute(slice) };
                 Some(adr_slice)

@@ -52,7 +52,7 @@ impl BootServiceCapability {
     /// Supported hash algorithms.
     #[must_use]
     pub fn hash_algorithm(&self) -> HashAlgorithm {
-        // Safety: the value should always be 0x1 (indicating SHA-1), but
+        // SAFETY: the value should always be 0x1 (indicating SHA-1), but
         // we don't care if it's some unexpected value.
         HashAlgorithm::from_bits_retain(u32::from(self.0.hash_algorithm_bitmap))
     }
@@ -347,7 +347,7 @@ impl<'a> Iterator for EventLogIter<'a> {
             return None;
         }
 
-        // Safety: we trust that the protocol has given us a valid range
+        // SAFETY: we trust that the protocol has given us a valid range
         // of memory to read from.
         let event = unsafe { PcrEvent::from_ptr(self.location, self.log.last_entry) }?;
 

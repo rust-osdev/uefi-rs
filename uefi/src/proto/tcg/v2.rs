@@ -290,7 +290,7 @@ impl<'a> EventLogHeader<'a> {
             .checked_add(28)?;
         let vendor_info_size = usize::from(*event.get(vendor_info_size_byte_offset)?);
 
-        // Safety: we know the slice is big enough because we just
+        // SAFETY: we know the slice is big enough because we just
         // safely got the field after the slice (`vendor_info_size`).
         let algorithm_digest_sizes = unsafe {
             let ptr: *const AlgorithmDigestSize = event.as_ptr().add(28).cast();
@@ -368,7 +368,7 @@ impl EventLog<'_> {
         if self.location.is_null() {
             None
         } else {
-            // Safety: we trust that the protocol has given us a valid range
+            // SAFETY: we trust that the protocol has given us a valid range
             // of memory to read from.
             let event = unsafe { v1::PcrEvent::from_ptr(self.location, self.last_entry) }?;
             EventLogHeader::new(event)
@@ -614,7 +614,7 @@ impl<'a> Iterator for EventLogIter<'a> {
             return None;
         }
 
-        // Safety: we trust that the protocol has given us a valid range
+        // SAFETY: we trust that the protocol has given us a valid range
         // of memory to read from.
         let event = unsafe {
             PcrEvent::from_ptr(self.location, self.header.clone()?, self.log.last_entry)?

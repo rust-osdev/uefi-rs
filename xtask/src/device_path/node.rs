@@ -295,7 +295,7 @@ impl Node {
 
                     #try_from_body
 
-                    // Safety: the node fields have all been verified to
+                    // SAFETY: the node fields have all been verified to
                     // be safe for arbitrary byte patterns (see
                     // `BaseType::new`), and the overall node size has
                     // been verified above, so this conversion is safe.

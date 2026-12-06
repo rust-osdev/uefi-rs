@@ -83,7 +83,7 @@ fn test_callback_with_ctx() {
 
     extern "efiapi" fn callback(_event: Event, ctx: Option<NonNull<c_void>>) {
         info!("Inside the event callback with context");
-        // Safety: this callback is run within the parent function's
+        // SAFETY: this callback is run within the parent function's
         // scope, so the context pointer is still valid.
         unsafe {
             let ctx = ctx.unwrap().as_ptr().cast::<u32>();
@@ -115,7 +115,7 @@ fn test_signal_event() {
 
     extern "efiapi" fn callback(_event: Event, ctx: Option<NonNull<c_void>>) {
         info!("Inside the signal event callback");
-        // Safety: this callback is run within the parent function's
+        // SAFETY: this callback is run within the parent function's
         // scope, so the context pointer is still valid.
         unsafe {
             let ctx = ctx.unwrap().as_ptr().cast::<u32>();

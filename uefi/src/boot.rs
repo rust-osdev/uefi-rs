@@ -68,7 +68,7 @@ static IMAGE_HANDLE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 #[must_use]
 pub fn image_handle() -> Handle {
     let ptr = IMAGE_HANDLE.load(Ordering::Acquire);
-    // Safety: the image handle must be valid. We know it is, because it was set
+    // SAFETY: the image handle must be valid. We know it is, because it was set
     // by `set_image_handle`, which has that same safety requirement.
     unsafe { Handle::from_ptr(ptr) }.expect("set_image_handle has not been called")
 }
@@ -462,7 +462,7 @@ pub unsafe fn create_event(
     let mut event = ptr::null_mut();
 
     let notify_fn: Option<RawEventNotifyFn> =
-        // Safety: the argument types of the function pointers are defined
+        // SAFETY: the argument types of the function pointers are defined
         // differently, but are compatible and can be safely transmuted.
         unsafe { mem::transmute(notify_fn) };
 
@@ -540,7 +540,7 @@ pub unsafe fn create_event_ex(
     let mut event = ptr::null_mut();
 
     let notify_fn: Option<RawEventNotifyFn> =
-        // Safety: the argument types of the function pointers are defined
+        // SAFETY: the argument types of the function pointers are defined
         // differently, but are compatible and can be safely transmuted.
         unsafe { mem::transmute(notify_fn) };
 
@@ -1541,7 +1541,7 @@ pub unsafe fn open_protocol<P: ProtocolPointer + ?Sized>(
 pub fn open_protocol_exclusive<P: ProtocolPointer + ?Sized>(
     handle: Handle,
 ) -> Result<ScopedProtocol<P>> {
-    // Safety: opening in exclusive mode with the correct agent
+    // SAFETY: opening in exclusive mode with the correct agent
     // handle set ensures that the protocol cannot be modified or
     // removed while it is open, so this usage is safe.
     unsafe {

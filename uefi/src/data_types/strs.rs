@@ -491,7 +491,7 @@ impl CStr16 {
             .position(|c| *c == NUL_16)
             .ok_or(FromSliceUntilNulError::NoNul)?;
 
-        // Safety: the input is nul-terminated.
+        // SAFETY: the input is nul-terminated.
         unsafe { Ok(Self::from_char16_with_nul_unchecked(&chars[..=end])) }
     }
 
@@ -507,7 +507,7 @@ impl CStr16 {
         if let Some(null_index) = chars.iter().position(|c| *c == NUL_16) {
             // Verify the null character is at the end.
             if null_index == chars.len() - 1 {
-                // Safety: the input is null-terminated and has no interior nulls.
+                // SAFETY: the input is null-terminated and has no interior nulls.
                 Ok(unsafe { Self::from_char16_with_nul_unchecked(chars) })
             } else {
                 Err(FromSliceWithNulError::InteriorNul(null_index))
@@ -592,7 +592,7 @@ impl CStr16 {
             .ok_or(UnalignedCStr16Error::BufferTooSmall)?;
 
         src.copy_to_maybe_uninit(buf);
-        // Safety: `copy_buf` fully initializes the slice.
+        // SAFETY: `copy_buf` fully initializes the slice.
         let buf = unsafe { maybe_uninit_slice_assume_init_ref(buf) };
         Self::from_u16_with_nul(buf).map_err(|e| match e {
             FromSliceWithNulError::InvalidChar(v) => UnalignedCStr16Error::InvalidChar(v),
@@ -646,7 +646,7 @@ impl CStr16 {
             return Err(FromSliceWithNulError::NotAligned);
         }
 
-        // Safety: length is even and pointer is 2-byte aligned.
+        // SAFETY: length is even and pointer is 2-byte aligned.
         let u16_slice =
             // SAFETY: The pointer is valid for the requested slice length.
             unsafe { slice::from_raw_parts(bytes.as_ptr().cast::<u16>(), bytes.len() / 2) };

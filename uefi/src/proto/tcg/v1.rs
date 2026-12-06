@@ -280,6 +280,13 @@ pub struct EventLog<'a> {
 }
 
 impl EventLog<'_> {
+    /// Creates an event log from the pointers reported by the firmware.
+    ///
+    /// # Safety
+    ///
+    /// Unless `location` or `last_entry` is null, the memory from `location`
+    /// up to the end of the event at `last_entry` must be valid for reads. It
+    /// must stay valid and unmodified for the lifetime of the returned value.
     pub(super) const unsafe fn new(
         location: *const u8,
         last_entry: *const u8,

@@ -1766,6 +1766,11 @@ pub unsafe fn exit(
 }
 
 /// Get the current memory map and exit boot services.
+///
+/// # Safety
+///
+/// The caller must ensure that no references to boot-services data remain,
+/// because they become invalid once boot services are exited.
 unsafe fn get_memory_map_and_exit_boot_services(buf: &mut [u8]) -> Result<MemoryMapMeta> {
     let bt = boot_services_raw_panicking();
     // SAFETY: `bt` comes from the system table, which is valid per the
@@ -1780,9 +1785,8 @@ unsafe fn get_memory_map_and_exit_boot_services(buf: &mut [u8]) -> Result<Memory
     // what boot services functions can be called. In UEFI 2.8 and earlier,
     // only `get_memory_map` and `exit_boot_services` are allowed. Starting
     // in UEFI 2.9 other memory allocation functions may also be called.
-    // SAFETY: `map_key` is from the memory map retrieved above. The only caller,
-    // `exit_boot_services`, ensures that no references to boot-services
-    // data remain.
+    // SAFETY: `map_key` is from the memory map retrieved above. Per this
+    // function's safety contract, no references to boot-services data remain.
     unsafe { (bt.exit_boot_services)(image_handle().as_ptr(), memory_map.map_key.0) }
         .to_result_with_val(|| memory_map)
 }

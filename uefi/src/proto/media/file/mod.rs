@@ -248,6 +248,13 @@ impl<T: File> FileInternal for T {}
 pub struct FileHandle(*mut FileProtocolV1);
 
 impl FileHandle {
+    /// Wraps an open file protocol instance.
+    ///
+    /// # Safety
+    ///
+    /// `ptr` must point to a valid, open [`FileProtocolV1`] instance that stays
+    /// valid until it is closed. The returned handle takes ownership and closes
+    /// the file on drop, so nothing else may close it.
     pub(super) const unsafe fn new(ptr: *mut FileProtocolV1) -> Self {
         Self(ptr)
     }

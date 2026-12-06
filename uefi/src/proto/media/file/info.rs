@@ -59,6 +59,11 @@ trait InfoInternal: Align + ptr_meta::Pointee<Metadata = usize> {
 
     /// Get a mutable pointer to the name slice at the end of the
     /// struct.
+    ///
+    /// # Safety
+    ///
+    /// `ptr` must point to the start of a buffer for this info type that spans
+    /// at least `name_offset()` bytes.
     unsafe fn name_ptr(ptr: *mut u8) -> *mut Char16 {
         let offset_of_str = Self::name_offset();
         // SAFETY: Callers pass a pointer to an info struct, which spans at least

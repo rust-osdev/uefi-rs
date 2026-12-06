@@ -317,6 +317,14 @@ impl MemoryMapBackingMemory {
         unsafe { Ok(Self::from_raw(ptr, len)) }
     }
 
+    /// Takes ownership of the memory at `ptr`.
+    ///
+    /// # Safety
+    ///
+    /// `ptr` must be valid for reads and writes of `len` bytes, which must be
+    /// initialized. If boot services are still active when the instance is
+    /// dropped, it frees `ptr` with [`boot::free_pool`], so `ptr` must then
+    /// come from [`boot::allocate_pool`].
     unsafe fn from_raw(ptr: *mut u8, len: usize) -> Self {
         assert_eq!(ptr.align_offset(align_of::<MemoryDescriptor>()), 0);
 

@@ -142,6 +142,51 @@ pub fn test_var(shell: &mut ScopedProtocol<Shell>) {
     assert_eq!(cur_env_vec.count(), default_len);
 }
 
+/// Test shell state, version, page break, aliases, GUID names, and mappings.
+pub fn test_state_aliases_and_mappings(shell: &mut ScopedProtocol<Shell>) {
+    assert!(shell.major_version() >= 2);
+    let _ = shell.minor_version();
+    let _ = shell.is_root_shell();
+    let _ = shell.batch_is_active();
+    let _ = shell.execution_break();
+
+    let prev_page_break = shell.page_break();
+    shell.enable_page_break();
+    assert!(shell.page_break());
+    shell.disable_page_break();
+    assert!(!shell.page_break());
+    if prev_page_break {
+        shell.enable_page_break();
+    }
+
+    // Alias set, get, and delete
+    let alias_name = cstr16!("test_alias");
+    let alias_cmd = cstr16!("echo hello");
+    assert!(shell.alias(alias_name).is_none());
+    shell
+        .set_alias(Some(alias_cmd), alias_name, false, true)
+        .expect("Failed to set alias");
+    assert_eq!(shell.alias(alias_name), Some((alias_cmd, true)));
+    shell
+        .set_alias(None, alias_name, true, true)
+        .expect("Failed to delete alias");
+    assert!(shell.alias(alias_name).is_none());
+
+    // GUID name registration and lookup
+    let test_guid = uefi::guid!("a1b2c3d4-e5f6-4708-890a-bcdef0123456");
+    let test_guid_name = cstr16!("UefiRsTestGuid");
+    shell
+        .register_guid_name(&test_guid, test_guid_name)
+        .expect("Failed to register GUID name");
+    assert_eq!(shell.guid_name(&test_guid), Ok(test_guid_name));
+    assert_eq!(shell.guid_from_name(test_guid_name), Ok(test_guid));
+
+    // Device path / mapping round-trip for fs0:
+    if let Some(dp) = shell.device_path_from_map(cstr16!("fs0:")) {
+        assert!(shell.map_from_device_path(dp).is_some());
+    }
+}
+
 pub fn test() {
     info!("Running shell protocol tests");
 
@@ -152,4 +197,5 @@ pub fn test() {
 
     test_current_dir(&mut shell);
     test_var(&mut shell);
+    test_state_aliases_and_mappings(&mut shell);
 }

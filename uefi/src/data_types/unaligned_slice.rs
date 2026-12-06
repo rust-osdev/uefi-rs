@@ -131,7 +131,8 @@ impl<'a, T: Copy> UnalignedSlice<'a, T> {
     pub fn to_vec(&self) -> Vec<T> {
         let len = self.len();
         let mut v = Vec::with_capacity(len);
-        // SAFETY: The memory is valid.
+        // SAFETY: `copy_to_maybe_uninit` initializes all of the spare
+        // capacity (or panics), which has room for at least `len` elements.
         unsafe {
             self.copy_to_maybe_uninit(v.spare_capacity_mut());
             v.set_len(len);
@@ -231,11 +232,12 @@ mod tests {
         let bytes = &bytes[1..];
         let slice_ptr: *const u32 = bytes.as_ptr().cast();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: An empty slice reads no memory, and `bytes` outlives it.
         let slice: UnalignedSlice<u32> = unsafe { UnalignedSlice::new(slice_ptr, 0) };
         assert!(slice.is_empty());
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `bytes` holds 12 bytes, which is exactly three `u32`, and
+        // outlives `slice`.
         let slice: UnalignedSlice<u32> = unsafe { UnalignedSlice::new(slice_ptr, 3) };
         assert!(!slice.is_empty());
         assert_eq!(slice.len(), 3);

@@ -228,7 +228,6 @@ impl MemoryMapRefMut<'_> {
 
         // SAFETY: the data starting at `offset1` and `offset2` are valid
         // descriptors, and do not overlap.
-        // SAFETY: The memory is valid.
         unsafe {
             ptr::swap_nonoverlapping(base.add(offset1), base.add(offset2), self.meta.desc_size);
         }
@@ -313,7 +312,8 @@ impl MemoryMapBackingMemory {
         // If this panics, the UEFI implementation is broken.
         assert_eq!(memory_map_meta.map_size % memory_map_meta.desc_size, 0);
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `ptr` comes from `allocate_pool`, is valid for `len` bytes,
+        // and the new instance takes ownership of it.
         unsafe { Ok(Self::from_raw(ptr, len)) }
     }
 
@@ -333,7 +333,8 @@ impl MemoryMapBackingMemory {
     #[cfg(test)]
     pub(crate) fn from_slice(buffer: &mut [u8]) -> Self {
         let len = buffer.len();
-        // SAFETY: The memory is valid.
+        // SAFETY: `buffer` is valid for `len` bytes. Unit tests do not free it
+        // (no boot services) and must keep `buffer` alive while it is used.
         unsafe { Self::from_raw(buffer.as_mut_ptr(), len) }
     }
 
@@ -356,14 +357,15 @@ impl MemoryMapBackingMemory {
     /// Returns a slice to the underlying memory.
     #[must_use]
     pub const fn as_slice(&self) -> &[u8] {
-        // SAFETY: Memory is valid and initialized.
+        // SAFETY: `self` owns the allocation, which `new` fully initialized.
         unsafe { self.0.as_ref() }
     }
 
     /// Returns a mutable slice to the underlying memory.
     #[must_use]
     pub const fn as_mut_slice(&mut self) -> &mut [u8] {
-        // SAFETY: Memory is valid and initialized.
+        // SAFETY: `self` owns the allocation, which `new` fully initialized,
+        // and `&mut self` makes this borrow unique.
         unsafe { self.0.as_mut() }
     }
 }
@@ -659,7 +661,7 @@ mod tests {
         let mut mmap = MemoryMapOwned::from_initialized_mem(mmap, meta);
 
         assert_eq!(mmap.buffer().len(), map_size);
-        // SAFETY: The memory is valid.
+        // SAFETY: Only the length is read, so no entries are modified.
         assert_eq!(unsafe { mmap.buffer_mut() }.len(), map_size);
     }
 

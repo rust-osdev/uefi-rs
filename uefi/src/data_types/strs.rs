@@ -157,7 +157,8 @@ impl CStr8 {
     #[must_use]
     pub unsafe fn from_ptr<'ptr>(ptr: *const Char8) -> &'ptr Self {
         let mut len = 0;
-        // SAFETY: The memory is valid.
+        // SAFETY: Per this function's safety contract, `ptr` points to a
+        // NUL-terminated string, so every char up to the NUL is readable.
         while unsafe { *ptr.add(len) } != NUL_8 {
             len += 1
         }
@@ -416,7 +417,8 @@ impl CStr16 {
     #[must_use]
     pub unsafe fn from_ptr<'ptr>(ptr: *const Char16) -> &'ptr Self {
         let mut len = 0;
-        // SAFETY: The memory is valid.
+        // SAFETY: Per this function's safety contract, `ptr` points to a
+        // NUL-terminated string, so every char up to the NUL is readable.
         while unsafe { *ptr.add(len) } != NUL_16 {
             len += 1
         }
@@ -490,7 +492,6 @@ impl CStr16 {
             .ok_or(FromSliceUntilNulError::NoNul)?;
 
         // Safety: the input is nul-terminated.
-        // SAFETY: The memory is valid.
         unsafe { Ok(Self::from_char16_with_nul_unchecked(&chars[..=end])) }
     }
 
@@ -507,7 +508,6 @@ impl CStr16 {
             // Verify the null character is at the end.
             if null_index == chars.len() - 1 {
                 // Safety: the input is null-terminated and has no interior nulls.
-                // SAFETY: The memory is valid.
                 Ok(unsafe { Self::from_char16_with_nul_unchecked(chars) })
             } else {
                 Err(FromSliceWithNulError::InteriorNul(null_index))
@@ -592,11 +592,8 @@ impl CStr16 {
             .ok_or(UnalignedCStr16Error::BufferTooSmall)?;
 
         src.copy_to_maybe_uninit(buf);
-        // SAFETY: The memory is valid.
-        let buf = unsafe {
-            // Safety: `copy_buf` fully initializes the slice.
-            maybe_uninit_slice_assume_init_ref(buf)
-        };
+        // Safety: `copy_buf` fully initializes the slice.
+        let buf = unsafe { maybe_uninit_slice_assume_init_ref(buf) };
         Self::from_u16_with_nul(buf).map_err(|e| match e {
             FromSliceWithNulError::InvalidChar(v) => UnalignedCStr16Error::InvalidChar(v),
             FromSliceWithNulError::InteriorNul(v) => UnalignedCStr16Error::InteriorNul(v),
@@ -882,7 +879,8 @@ impl Deref for PoolString {
     type Target = CStr16;
 
     fn deref(&self) -> &Self::Target {
-        // SAFETY: The memory is valid.
+        // SAFETY: Per the contract of `PoolString::new`, the allocation holds
+        // a valid NUL-terminated `CStr16`, and `self` owns it.
         unsafe { CStr16::from_ptr(self.0.as_ptr().as_ptr().cast()) }
     }
 }
@@ -941,7 +939,7 @@ mod tests {
     #[test]
     fn test_cstr8_from_cstr() {
         let msg = "hello world\0";
-        // SAFETY: The memory is valid.
+        // SAFETY: `msg` is a NUL-terminated static string.
         let cstr = unsafe { CStr::from_ptr(msg.as_ptr().cast()) };
         let cstr8: &CStr8 = TryFrom::try_from(cstr).unwrap();
         assert!(cstr8.eq_str_until_nul(msg));
@@ -1203,7 +1201,8 @@ mod tests {
     #[test]
     fn test_unaligned_cstr16() {
         let mut buf = [0u16; 6];
-        // SAFETY: The memory is valid.
+        // SAFETY: `buf` has 12 bytes, so the five `u16` at byte offset 1 stay
+        // in bounds. Writes are unaligned, and `buf` outlives `us`.
         let us = unsafe {
             let ptr = buf.as_mut_ptr().cast::<u8>();
             // Intentionally create an unaligned u16 pointer. This

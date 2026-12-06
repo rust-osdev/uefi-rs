@@ -186,12 +186,10 @@ impl TryFrom<Vec<u16>> for CString16 {
         CStr16::from_u16_with_nul(&input)?;
 
         // Convert the input vector from `u16` to `Char16`.
-        //
+        let (ptr, len, cap) = vec_into_raw_parts(input);
         // Safety: `Char16` is a transparent struct wrapping `u16`, so
         // the types are compatible. The pattern used here matches the
         // example in the docs for `into_raw_parts`.
-        let (ptr, len, cap) = vec_into_raw_parts(input);
-        // SAFETY: The memory is valid.
         let rebuilt = unsafe {
             let ptr = ptr.cast::<Char16>();
             Vec::from_raw_parts(ptr, len, cap)

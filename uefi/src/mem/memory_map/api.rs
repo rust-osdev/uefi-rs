@@ -56,7 +56,9 @@ pub trait MemoryMap: Debug + Index<usize, Output = MemoryDescriptor> {
             None
         } else {
             let offset = index * self.meta().desc_size;
-            // SAFETY: The memory is valid.
+            // SAFETY: `index < len()`. All impls in this crate ensure that the
+            // buffer is 8-byte aligned and holds `len()` descriptors of
+            // `desc_size` bytes. The trait is safe, so other impls may not.
             unsafe {
                 self.buffer()
                     .as_ptr()
@@ -103,7 +105,8 @@ pub trait MemoryMapMut: MemoryMap + IndexMut<usize> {
             None
         } else {
             let offset = index * self.meta().desc_size;
-            // SAFETY: The memory is valid.
+            // SAFETY: Same as in `MemoryMap::get`. The returned reference only
+            // allows writing whole, typed descriptors, so no invalid entries.
             unsafe {
                 self.buffer_mut()
                     .as_mut_ptr()

@@ -101,7 +101,8 @@ impl AlignedBuffer {
     /// The length of `src` must be the same as `self`.
     pub fn copy_from_slice(&mut self, src: &[u8]) {
         assert_eq!(self.size(), src.len());
-        // SAFETY: The memory is valid.
+        // SAFETY: The assert ensures `self` owns exactly `src.len()` bytes, and
+        // `&mut self` rules out overlap with `src`.
         unsafe {
             self.ptr_mut().copy_from(src.as_ptr(), src.len());
         }

@@ -11,6 +11,7 @@
   - [Drawing to the Screen](how_to/drawing.md)
   - [Building drivers](how_to/building_drivers.md)
   - [Combining Rust `std` with `uefi`](how_to/rust-std.md)
+  - [Debugging](how_to/debugging.md)
 - [Concepts](concepts/introduction.md)
   - [Boot Stages](concepts/boot_stages.md)
   - [Tables](concepts/tables.md)

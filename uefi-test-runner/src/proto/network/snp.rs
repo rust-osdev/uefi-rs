@@ -123,15 +123,17 @@ fn transmit_broadcast(
             .contains(InterruptStatus::TRANSMIT)
     );
 
-    simple_network
-        .transmit(
+    // SAFETY: `frame` stays valid until it is recycled below.
+    unsafe {
+        simple_network.transmit(
             simple_network.mode().media_header_size as usize,
             frame,
             None,
             Some(simple_network.mode().broadcast_address),
             Some(ethernet_protocol),
         )
-        .expect("Failed to transmit frame");
+    }
+    .expect("Failed to transmit frame");
 
     while !simple_network
         .get_interrupt_status()

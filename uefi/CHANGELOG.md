@@ -43,6 +43,9 @@
   `log::error!` if a logger is set up and only falls back to `stdout`
   otherwise. This way, panics are visible on serial or debugcon loggers,
   also after exiting boot services or when the screen is used for graphics.
+- **Breaking**: `proto::network::snp::SimpleNetwork::transmit` is now `unsafe`.
+  The network interface may still read the buffer after the function returns,
+  so the caller must keep it valid until it is recycled.
 
 ## Fixed
 

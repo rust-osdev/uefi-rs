@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use core::ops::DerefMut;
+use core::ptr::NonNull;
 use core::time::Duration;
 use smoltcp::wire::{
-    ETHERNET_HEADER_LEN, EthernetFrame, IPV4_HEADER_LEN, Ipv4Packet, UDP_HEADER_LEN, UdpPacket,
+    ArpOperation, ArpPacket, ArpRepr, ETHERNET_HEADER_LEN, EthernetAddress, EthernetFrame,
+    IPV4_HEADER_LEN, Ipv4Address, Ipv4Packet, UDP_HEADER_LEN, UdpPacket,
 };
 use uefi::boot::ScopedProtocol;
 use uefi::proto::network::EfiMacAddr;
@@ -14,6 +16,16 @@ use uefi_raw::protocol::network::snp::NetworkState;
 /// The MAC address configured for the interface.
 const EXPECTED_MAC: [u8; 6] = [0x52, 0x54, 0, 0, 0, 0x1];
 const ETHERNET_PROTOCOL_IPV4: u16 = 0x0800;
+const ETHERNET_PROTOCOL_ARP: u16 = 0x0806;
+
+/// Static IPv4 address of the interface.
+///
+/// This is the first address that the DHCP server of QEMU's user network
+/// hands out, so it matches what other network tests get via DHCP.
+const CLIENT_IP: Ipv4Address = Ipv4Address::new(192, 168, 17, 15);
+
+/// Address of the host in QEMU's user network.
+const HOST_IP: Ipv4Address = Ipv4Address::new(192, 168, 17, 2);
 
 fn find_network_device() -> Option<ScopedProtocol<SimpleNetwork>> {
     let mut maybe_handle = None;
@@ -94,10 +106,75 @@ fn receive(simple_network: &mut SimpleNetwork, buffer: &mut [u8]) -> uefi::Resul
     })
 }
 
+/// Broadcasts `frame` and waits until the transmission is complete.
+///
+/// Passing the media header size makes the firmware fill in the Ethernet
+/// header: its station address as source, the broadcast address as
+/// destination, and `ethernet_protocol` as ethertype.
+fn transmit_broadcast(
+    simple_network: &mut SimpleNetwork,
+    frame: &mut [u8],
+    ethernet_protocol: u16,
+) {
+    assert!(
+        !simple_network
+            .get_interrupt_status()
+            .unwrap()
+            .contains(InterruptStatus::TRANSMIT)
+    );
+
+    simple_network
+        .transmit(
+            simple_network.mode().media_header_size as usize,
+            frame,
+            None,
+            Some(simple_network.mode().broadcast_address),
+            Some(ethernet_protocol),
+        )
+        .expect("Failed to transmit frame");
+
+    while !simple_network
+        .get_interrupt_status()
+        .unwrap()
+        .contains(InterruptStatus::TRANSMIT)
+    {}
+
+    // The firmware owns the buffer until it is recycled. Some firmware also
+    // keeps reporting the transmit interrupt until then.
+    let recycled = simple_network
+        .get_recycled_transmit_buffer_status()
+        .expect("should get the recycled transmit buffer");
+    assert_eq!(recycled, NonNull::new(frame.as_mut_ptr()));
+}
+
+/// Announces [`CLIENT_IP`] with a gratuitous ARP request.
+///
+/// QEMU's user network only sends IPv4 packets to guest addresses in its
+/// ARP table. Otherwise, it holds the packet back, sends an ARP request, and
+/// drops the packet after one second. The table is filled by its DHCP server,
+/// but this test uses a static address, so we announce it ourselves.
+fn announce_client_ip(simple_network: &mut SimpleNetwork) {
+    let arp = ArpRepr::EthernetIpv4 {
+        operation: ArpOperation::Request,
+        source_hardware_addr: EthernetAddress::from_bytes(&EXPECTED_MAC),
+        source_protocol_addr: CLIENT_IP,
+        target_hardware_addr: EthernetAddress::from_bytes(&[0; 6]),
+        // Being equal to the source address makes this request gratuitous.
+        target_protocol_addr: CLIENT_IP,
+    };
+
+    let mut frame = vec![0; ETHERNET_HEADER_LEN + arp.buffer_len()];
+    arp.emit(&mut ArpPacket::new_unchecked(
+        &mut frame[ETHERNET_HEADER_LEN..],
+    ));
+
+    transmit_broadcast(simple_network, &mut frame, ETHERNET_PROTOCOL_ARP);
+}
+
 /// This test sends a simple UDP/IP packet to the `EchoService` (created by
 /// `cargo xtask run`) and receives its response.
 pub fn test() {
-    // This test currently depends on the PXE test running first.
+    // The test requires the network device that `cargo xtask run` attaches.
     if cfg!(not(feature = "pxe")) {
         return;
     }
@@ -154,10 +231,8 @@ pub fn test() {
         1, 2, 3, 4,
     ];
     let mut frame = {
-        // IP that was obtained by PXE test running earlier
-        // TODO we should make these tests not depend on each other.
-        let src_ip = smoltcp::wire::Ipv4Address::new(192, 168, 17, 15);
-        let dst_ip = smoltcp::wire::Ipv4Address::new(192, 168, 17, 2);
+        let src_ip = CLIENT_IP;
+        let dst_ip = HOST_IP;
 
         let udp_packet_len = UDP_HEADER_LEN + payload.len();
         let ipv4_packet_len = IPV4_HEADER_LEN + udp_packet_len;
@@ -195,32 +270,10 @@ pub fn test() {
         buffer
     };
 
-    assert!(
-        !simple_network
-            .get_interrupt_status()
-            .unwrap()
-            .contains(InterruptStatus::TRANSMIT)
-    );
+    announce_client_ip(&mut simple_network);
 
-    // Send the frame. Passing the media header size makes the firmware fill
-    // in the Ethernet header: its station address as source, the broadcast
-    // address as destination, and the IPv4 ethertype.
-    simple_network
-        .transmit(
-            simple_network.mode().media_header_size as usize,
-            &mut frame,
-            None,
-            Some(simple_network.mode().broadcast_address),
-            Some(ETHERNET_PROTOCOL_IPV4),
-        )
-        .expect("Failed to transmit frame");
-
-    info!("Waiting for the transmit");
-    while !simple_network
-        .get_interrupt_status()
-        .unwrap()
-        .contains(InterruptStatus::TRANSMIT)
-    {}
+    info!("Sending the frame");
+    transmit_broadcast(&mut simple_network, &mut frame, ETHERNET_PROTOCOL_IPV4);
 
     // Attempt to receive a frame
     let mut buffer = [0u8; 1500];
@@ -243,8 +296,9 @@ pub fn test() {
         Ok(stats) => {
             info!("Stats: {stats:?}");
 
-            // One frame should have been transmitted and one received
-            assert_eq!(stats.tx_total_frames().unwrap(), 1);
+            // The ARP and UDP frames should have been transmitted and one
+            // frame received
+            assert_eq!(stats.tx_total_frames().unwrap(), 2);
             assert_eq!(stats.rx_total_frames().unwrap(), 1);
         }
         Err(e) => {
@@ -256,10 +310,19 @@ pub fn test() {
         }
     }
 
-    // Workaround for OVMF firmware. `stop()` works in CI on x86_64, but not
-    // x86 or aarch64.
-    if simple_network.mode().state == NetworkState::STARTED {
-        simple_network.stop().unwrap();
-    }
-    simple_network.shutdown().unwrap();
+    // Leave the device in the state we found it in.
+    simple_network
+        .shutdown()
+        .expect("should shut down the initialized device");
+    simple_network
+        .stop()
+        .expect("should stop the started device");
+    assert_eq!(simple_network.mode().state, NetworkState::STOPPED);
+
+    // Opening the protocol exclusively disconnected the firmware's network
+    // stack from the device. Reconnect it for the other network tests.
+    let handle = simple_network.open_params().handle;
+    drop(simple_network);
+    boot::connect_controller(handle, &[], None, true)
+        .expect("should reconnect the network stack to the device");
 }

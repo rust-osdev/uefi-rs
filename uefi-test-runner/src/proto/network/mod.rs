@@ -3,12 +3,12 @@
 pub fn test() {
     info!("Testing Network protocols");
 
+    // Run the SNP test first, as it uses the network device without the
+    // firmware's network stack. This ensures that it does not depend on
+    // the address configuration (DHCP) done by the other tests.
+    snp::test();
     http::test();
     pxe::test();
-    // Currently, we are in the unfortunate situation that the SNP test
-    // depends on the PXE test, as it assigns an IPv4 address to the
-    // interface via DHCP.
-    snp::test();
 }
 
 mod http;

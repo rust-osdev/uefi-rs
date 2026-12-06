@@ -48,6 +48,9 @@
 - **Breaking**: `proto::network::snp::SimpleNetwork::transmit` is now `unsafe`.
   The network interface may still read the buffer after the function returns,
   so the caller must keep it valid until it is recycled.
+- **Breaking**: `proto::network::snp::SimpleNetwork::receive` now returns
+  `Result<usize, Option<usize>>`. On `BUFFER_TOO_SMALL`, the error data contains
+  the required buffer size.
 
 ## Fixed
 

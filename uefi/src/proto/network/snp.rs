@@ -379,7 +379,27 @@ impl SimpleNetwork {
 
     /// Receive a packet from a network interface.
     ///
-    /// On success, returns the size of bytes of the received packet.
+    /// On success, returns the size in bytes of the received packet, including
+    /// the media header. A `buffer` of at least `media_header_size +
+    /// max_packet_size` bytes (see [`NetworkMode`]) can hold any packet.
+    ///
+    /// Only use this function with exclusive access to the protocol, e.g. via
+    /// [`boot::open_protocol_exclusive`]. Otherwise, other users of the
+    /// network interface, such as the firmware's network stack, may receive
+    /// the packets instead.
+    ///
+    /// # Errors
+    ///
+    /// - [`Status::NOT_READY`]: No packet has been received.
+    /// - [`Status::BUFFER_TOO_SMALL`]: `buffer` is too small for the packet.
+    ///   The error data contains the required size. The UEFI specification
+    ///   does not define whether the packet stays queued, so depending on the
+    ///   firmware, it may be lost.
+    /// - [`Status::NOT_STARTED`]: The network interface has not been started.
+    /// - [`Status::DEVICE_ERROR`]: The network interface has not been
+    ///   initialized, or the command could not be sent to it.
+    ///
+    /// [`boot::open_protocol_exclusive`]: crate::boot::open_protocol_exclusive
     pub fn receive(
         &self,
         buffer: &mut [u8],
@@ -387,7 +407,7 @@ impl SimpleNetwork {
         src_addr: Option<&mut EfiMacAddr>,
         dest_addr: Option<&mut EfiMacAddr>,
         protocol: Option<&mut u16>,
-    ) -> Result<usize> {
+    ) -> Result<usize, Option<usize>> {
         let mut buffer_size = buffer.len();
         // SAFETY: `self.0` is a valid protocol instance, which the firmware only
         // reads. `buffer` is valid for writes of `buffer_size` bytes, and the
@@ -403,7 +423,10 @@ impl SimpleNetwork {
                 protocol.map(ptr::from_mut).unwrap_or(ptr::null_mut()),
             )
         };
-        status.to_result_with_val(|| buffer_size)
+        status.to_result_with(
+            || buffer_size,
+            |status| (status == Status::BUFFER_TOO_SMALL).then_some(buffer_size),
+        )
     }
 
     /// Event that fires once a packet is available to be received.

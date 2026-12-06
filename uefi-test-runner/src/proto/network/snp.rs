@@ -61,7 +61,10 @@ fn find_network_device() -> Option<ScopedProtocol<SimpleNetwork>> {
 /// Receives the next IPv4 packet and prints corresponding metadata.
 ///
 /// Returns the length of the response.
-fn receive(simple_network: &mut SimpleNetwork, buffer: &mut [u8]) -> uefi::Result<usize> {
+fn receive(
+    simple_network: &mut SimpleNetwork,
+    buffer: &mut [u8],
+) -> uefi::Result<usize, Option<usize>> {
     // Wait for a bit to ensure that the previous packet has been processed.
     boot::stall(Duration::from_millis(500));
 

@@ -198,8 +198,13 @@ impl SimpleNetwork {
         .to_result()
     }
 
-    /// Read the current interrupt status and recycled transmit buffer
-    /// status from a network interface.
+    /// Read the current interrupt status from a network interface.
+    ///
+    /// Reading the status clears it. Use
+    /// [`get_recycled_transmit_buffer_status`] to get the recycled transmit
+    /// buffers.
+    ///
+    /// [`get_recycled_transmit_buffer_status`]: Self::get_recycled_transmit_buffer_status
     pub fn get_interrupt_status(&mut self) -> Result<InterruptStatus> {
         let mut interrupt_status = InterruptStatus::empty();
         let status =

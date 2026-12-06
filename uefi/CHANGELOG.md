@@ -77,6 +77,8 @@
   `meta()`, and `buffer()`. They now return `None` instead.
 - On aarch64, the panic handler idled with `hlt`, which raises an exception
   unless an external debugger is attached. It now uses `wfi`.
+- If `print!` or `println!` failed to write, they panicked while still
+  holding stdout, and the panic handler then accessed stdout again.
 
 ## Removed
 

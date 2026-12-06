@@ -59,6 +59,9 @@
   was longer than the node. It now panics, like the generated implementations.
 - `fs::Path` is now `#[repr(transparent)]`. Before, `Path::new` relied on
   `Path` and `CStr16` sharing a layout, which Rust did not guarantee.
+- The default `MemoryMap::get` and `MemoryMapMut::get_mut` read outside of
+  `buffer()` if an implementation returned inconsistent values from `len()`,
+  `meta()`, and `buffer()`. They now return `None` instead.
 
 ## Removed
 

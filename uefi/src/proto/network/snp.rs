@@ -14,8 +14,8 @@ use crate::proto::unsafe_protocol;
 use crate::{Result, StatusExt};
 use core::ffi::c_void;
 use core::net::IpAddr;
-use core::ptr;
 use core::ptr::NonNull;
+use core::{hint, ptr};
 use uefi::Error;
 use uefi_raw::protocol::network::snp::SimpleNetworkProtocol;
 use uefi_raw::{Boolean, IpAddress as EfiIpAddr, MacAddress as EfiMacAddr, Status};
@@ -249,6 +249,7 @@ impl SimpleNetwork {
     /// `buffer` after it returns. Recycle transmitted buffers regularly with
     /// [`get_recycled_transmit_buffer_status`], as the network interface
     /// stops transmitting when it cannot store more recycled buffers.
+    /// [`transmit_blocking`] does this for you.
     ///
     /// # Arguments
     /// - `header_size`: The size in bytes of the media header to be filled by
@@ -276,6 +277,7 @@ impl SimpleNetwork {
     /// [ethertype]: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml#ieee-802-numbers-1
     /// [`get_recycled_transmit_buffer_status`]: Self::get_recycled_transmit_buffer_status
     /// [`shutdown`]: Self::shutdown
+    /// [`transmit_blocking`]: Self::transmit_blocking
     pub unsafe fn transmit(
         &self,
         header_size: usize,
@@ -299,6 +301,80 @@ impl SimpleNetwork {
             )
         }
         .to_result()
+    }
+
+    /// Transmit a packet and wait until the network interface no longer uses
+    /// the buffer.
+    ///
+    /// This is the safe, blocking variant of [`transmit`] and takes the same
+    /// arguments. As recommended by the UEFI specification, it calls
+    /// `Transmit()` and then `GetStatus()` until `buffer` shows up as a
+    /// recycled transmit buffer. While the transmit engine is busy, it retries
+    /// the transmission. There is no time limit.
+    ///
+    /// Only use this function with exclusive access to the protocol (see
+    /// [`get_recycled_transmit_buffer_status`]), and not while other
+    /// transmissions are pending. If another user of the network interface
+    /// recycles `buffer`, this function never returns.
+    ///
+    /// # Errors
+    ///
+    /// - Errors of [`transmit`], except [`Status::NOT_READY`].
+    /// - Errors of [`get_recycled_transmit_buffer_status`]. The network
+    ///   interface is then shut down to release `buffer` (see [`shutdown`]),
+    ///   so it must be initialized again before further use.
+    /// - [`Status::ABORTED`]: The packet was transmitted, but the network
+    ///   interface also recycled buffers of other pending transmissions. These
+    ///   buffers are no longer in use, but their addresses are lost.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the network interface cannot be shut down after an error, as
+    /// it may then still use `buffer`.
+    ///
+    /// [`get_recycled_transmit_buffer_status`]: Self::get_recycled_transmit_buffer_status
+    /// [`shutdown`]: Self::shutdown
+    /// [`transmit`]: Self::transmit
+    pub fn transmit_blocking(
+        &mut self,
+        header_size: usize,
+        buffer: &mut [u8],
+        src_addr: Option<EfiMacAddr>,
+        dst_addr: Option<EfiMacAddr>,
+        protocol: Option<u16>,
+    ) -> Result {
+        loop {
+            // SAFETY: Before returning, we wait until the network interface
+            // no longer uses `buffer`, either by recycling it or by shutting
+            // the network interface down.
+            match unsafe { self.transmit(header_size, buffer, src_addr, dst_addr, protocol) } {
+                Err(err) if err.status() == Status::NOT_READY => hint::spin_loop(),
+                result => break result?,
+            }
+        }
+
+        let mut recycled_other_buffers = false;
+        loop {
+            match self.get_recycled_transmit_buffer_status() {
+                Ok(Some(recycled)) if recycled.as_ptr() == buffer.as_mut_ptr() => break,
+                Ok(Some(_)) => recycled_other_buffers = true,
+                Ok(None) => hint::spin_loop(),
+                Err(err) => {
+                    // Shutdown() drops pending transmissions, so the network
+                    // interface no longer uses `buffer` afterwards.
+                    self.shutdown().expect(
+                        "should shut down the network interface to release the transmit buffer",
+                    );
+                    return Err(err);
+                }
+            }
+        }
+
+        if recycled_other_buffers {
+            Err(Status::ABORTED.into())
+        } else {
+            Ok(())
+        }
     }
 
     /// Receive a packet from a network interface.

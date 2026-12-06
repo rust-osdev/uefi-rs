@@ -17,6 +17,8 @@
 - `proto::console::gop::EdidOverride`, `EdidOverrideAttributes`, and
   `EdidOverrideData`.
 - `proto::console::text::ScanCode::PAUSE`.
+- `proto::network::snp::SimpleNetwork::transmit_blocking`, which transmits a
+  packet and waits until the network interface no longer uses the buffer.
 
 ## Changed
 

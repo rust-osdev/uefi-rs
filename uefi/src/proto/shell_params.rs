@@ -28,7 +28,8 @@ impl ShellParameters {
     pub fn args(&self) -> impl Iterator<Item = &CStr16> {
         self.args_slice()
             .iter()
-            // SAFETY: The memory is valid.
+            // SAFETY: Each `argv` entry is a NUL-terminated string from the shell,
+            // and the result borrows `self`.
             .map(|x| unsafe { CStr16::from_ptr(*x) })
     }
 
@@ -39,7 +40,8 @@ impl ShellParameters {
         if self.0.argv.is_null() || self.0.argc == 0 {
             return &[];
         }
-        // SAFETY: The memory is valid.
+        // SAFETY: `argv` is non-null and points to `argc` entries set up by the shell.
+        // `Char16` is `repr(transparent)` over `u16`.
         unsafe {
             from_raw_parts(
                 self.0.argv.cast::<*const data_types::chars::Char16>(),

@@ -48,7 +48,8 @@ impl PartitionInfo {
         }
 
         if self.partition_type() == PartitionType::MBR {
-            // SAFETY: The memory is valid and `MbrPartitionRecord` has alignment 1.
+            // SAFETY: `partition_type` is MBR, so `mbr` is the active union field, and
+            // `MbrPartitionRecord` has alignment 1.
             Some(unsafe { &self.0.record.mbr })
         } else {
             None
@@ -64,7 +65,8 @@ impl PartitionInfo {
         }
 
         if self.partition_type() == PartitionType::GPT {
-            // SAFETY: The memory is valid and `GptPartitionEntry` has alignment 1.
+            // SAFETY: `partition_type` is GPT, so `gpt` is the active union field, and
+            // `GptPartitionEntry` has alignment 1.
             Some(unsafe { &self.0.record.gpt })
         } else {
             None

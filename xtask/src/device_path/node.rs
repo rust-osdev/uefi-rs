@@ -218,7 +218,9 @@ impl Node {
                         let ptr = &raw const #field_val;
                         let (ptr, len) = ptr_meta::to_raw_parts(ptr);
                         let byte_len = size_of::<#slice_elem_ty>() * len;
-                        // SAFETY: The memory is valid.
+                        // SAFETY: `ptr` and `len` come from the slice field of `&self`,
+                        // which lies within the initialized node bytes. `u8` has
+                        // alignment 1, so the packed field's misalignment is fine.
                         #[expect(clippy::undocumented_unsafe_blocks)] // quote!() is removing comments
                         unsafe { slice::from_raw_parts(ptr.cast::<u8>(), byte_len) }
                     })
@@ -488,7 +490,9 @@ impl Node {
                     DeviceSubType::#sub_type,
                     length,
                 );
-                // SAFETY: The memory is valid.
+                // SAFETY: The assert ensures that `out` holds `size` bytes,
+                // which cover the header and every field at its offset.
+                // All writes are unaligned.
                 #[expect(clippy::undocumented_unsafe_blocks)] // quote!() is removing comments
                 unsafe {
                     out_ptr.cast::<DevicePathHeader>().write_unaligned(header);

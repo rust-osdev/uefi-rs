@@ -58,7 +58,8 @@ impl ComponentName1 {
     pub fn driver_name(&self, language: &str) -> Result<&CStr16> {
         let language = language_to_cstr(language)?;
         let mut driver_name = ptr::null();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `language` is
+        // NUL-terminated and outlives the call.
         unsafe { (self.0.get_driver_name)(&self.0, language.as_ptr(), &mut driver_name) }
             .to_result()?;
         // SAFETY: The firmware wrote NULL or a valid string pointer.
@@ -78,7 +79,8 @@ impl ComponentName1 {
     ) -> Result<&CStr16> {
         let language = language_to_cstr(language)?;
         let mut driver_name = ptr::null();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `language` is
+        // NUL-terminated and outlives the call.
         unsafe {
             (self.0.get_controller_name)(
                 &self.0,
@@ -134,7 +136,8 @@ impl ComponentName2 {
     pub fn driver_name(&self, language: &str) -> Result<&CStr16> {
         let language = language_to_cstr(language)?;
         let mut driver_name = ptr::null();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `language` is
+        // NUL-terminated and outlives the call.
         unsafe { (self.0.get_driver_name)(&self.0, language.as_ptr(), &mut driver_name) }
             .to_result()?;
         // SAFETY: The firmware wrote NULL or a valid string pointer.
@@ -154,7 +157,8 @@ impl ComponentName2 {
     ) -> Result<&CStr16> {
         let language = language_to_cstr(language)?;
         let mut driver_name = ptr::null();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `language` is
+        // NUL-terminated and outlives the call.
         unsafe {
             (self.0.get_controller_name)(
                 &self.0,
@@ -298,7 +302,8 @@ impl LanguageIter<'_> {
         }
         let mut index = 0;
         loop {
-            // SAFETY: The memory is valid.
+            // SAFETY: `languages` is non-null and points to the firmware's
+            // NUL-terminated language list, and the loop stops at the NUL.
             let c = unsafe { languages.add(index).read() };
             if c == 0 {
                 break;

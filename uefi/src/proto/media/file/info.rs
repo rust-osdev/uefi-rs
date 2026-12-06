@@ -61,7 +61,8 @@ trait InfoInternal: Align + ptr_meta::Pointee<Metadata = usize> {
     /// struct.
     unsafe fn name_ptr(ptr: *mut u8) -> *mut Char16 {
         let offset_of_str = Self::name_offset();
-        // SAFETY: The memory is valid.
+        // SAFETY: Callers pass a pointer to an info struct, which spans at least
+        // `name_offset()` bytes, so the result stays in bounds.
         unsafe { ptr.add(offset_of_str).cast::<Char16>() }
     }
 
@@ -112,11 +113,13 @@ trait InfoInternal: Align + ptr_meta::Pointee<Metadata = usize> {
         // Create a pointer to the part of info where the name is
         // stored. Note that `info_ptr` is used rather than `storage` to
         // comply with Stacked Borrows.
-        // SAFETY: The memory is valid.
+        // SAFETY: `info_ptr` points to `storage`, which holds at least
+        // `info_size >= name_offset()` bytes.
         let info_name_ptr = unsafe { Self::name_ptr(info_ptr.cast::<u8>()) };
 
         // Initialize the name slice.
-        // SAFETY: The memory is valid.
+        // SAFETY: `name` has `name_length_ucs2` chars including the NUL, and `storage`
+        // has room for them at `name_offset()`, which keeps `Char16` alignment.
         unsafe { ptr::copy(name.as_ptr(), info_name_ptr, name_length_ucs2) };
 
         // SAFETY: The pointer is not null, aligned, and initialized.
@@ -239,7 +242,7 @@ impl FileInfo {
         attribute: FileAttribute,
         file_name: &CStr16,
     ) -> result::Result<&'buf mut Self, FileInfoCreationError> {
-        // SAFETY: The memory is valid.
+        // SAFETY: The closure initializes every header field, as `new_impl` requires.
         unsafe {
             Self::new_impl(storage, file_name, |ptr, size| {
                 (&raw mut (*ptr).size).write(size);
@@ -292,7 +295,8 @@ impl FileInfo {
     /// Name of the file
     #[must_use]
     pub fn file_name(&self) -> &CStr16 {
-        // SAFETY: The memory is valid.
+        // SAFETY: `file_name` ends with a NUL (ensured by `new_impl` and `from_uefi`),
+        // and the result borrows `self`.
         unsafe { CStr16::from_ptr(self.file_name.as_ptr()) }
     }
 
@@ -363,7 +367,7 @@ impl FileSystemInfo {
         block_size: u32,
         volume_label: &CStr16,
     ) -> result::Result<&'buf mut Self, FileInfoCreationError> {
-        // SAFETY: The memory is valid.
+        // SAFETY: The closure initializes every header field, as `new_impl` requires.
         unsafe {
             Self::new_impl(storage, volume_label, |ptr, size| {
                 (&raw mut (*ptr).size).write(size);
@@ -402,7 +406,8 @@ impl FileSystemInfo {
     /// Volume label
     #[must_use]
     pub fn volume_label(&self) -> &CStr16 {
-        // SAFETY: The memory is valid.
+        // SAFETY: `volume_label` ends with a NUL (ensured by `new_impl` and
+        // `from_uefi`), and the result borrows `self`.
         unsafe { CStr16::from_ptr(self.volume_label.as_ptr()) }
     }
 }
@@ -449,14 +454,15 @@ impl FileSystemVolumeLabel {
         storage: &'buf mut [u8],
         volume_label: &CStr16,
     ) -> result::Result<&'buf mut Self, FileInfoCreationError> {
-        // SAFETY: The memory is valid.
+        // SAFETY: The struct has no header fields, so there is nothing to initialize.
         unsafe { Self::new_impl(storage, volume_label, |_ptr, _size| {}) }
     }
 
     /// Volume label
     #[must_use]
     pub fn volume_label(&self) -> &CStr16 {
-        // SAFETY: The memory is valid.
+        // SAFETY: `volume_label` ends with a NUL (ensured by `new_impl` and
+        // `from_uefi`), and the result borrows `self`.
         unsafe { CStr16::from_ptr(self.volume_label.as_ptr()) }
     }
 }
@@ -492,7 +498,8 @@ mod tests {
         assert_eq!(align_of_val(info), T::alignment());
         // Check the hardcoded name slice offset.
         assert_eq!(
-            // SAFETY: The memory is valid.
+            // SAFETY: Callers pass a field of `info` as `name`, so both pointers are
+            // in the same allocation.
             unsafe {
                 name.as_ptr()
                     .cast::<u8>()

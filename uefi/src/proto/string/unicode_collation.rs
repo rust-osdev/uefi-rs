@@ -27,7 +27,8 @@ impl UnicodeCollation {
     /// null-terminated strings.
     #[must_use]
     pub fn stri_coll(&self, s1: &CStr16, s2: &CStr16) -> Ordering {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and both strings are
+        // NUL-terminated and outlive the call.
         let order = unsafe { (self.0.stri_coll)(&self.0, s1.as_ptr().cast(), s2.as_ptr().cast()) };
         order.cmp(&0)
     }
@@ -56,7 +57,8 @@ impl UnicodeCollation {
     /// any single character followed by a "." followed by any string.
     #[must_use]
     pub fn metai_match(&self, s: &CStr16, pattern: &CStr16) -> bool {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and both strings are
+        // NUL-terminated and outlive the call.
         unsafe { (self.0.metai_match)(&self.0, s.as_ptr().cast(), pattern.as_ptr().cast()) }.into()
     }
 
@@ -68,7 +70,8 @@ impl UnicodeCollation {
     ) -> Result<&'a CStr16, StrConversionError> {
         let buf = copy_with_nul(s, buf)?;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `buf` holds a
+        // NUL-terminated copy of `s` that the firmware converts in place.
         unsafe { (self.0.str_lwr)(&self.0, buf.as_mut_ptr()) };
 
         // SAFETY: `buf` holds exactly the NUL-terminated copy of `s`, which
@@ -84,7 +87,8 @@ impl UnicodeCollation {
     ) -> Result<&'a CStr16, StrConversionError> {
         let buf = copy_with_nul(s, buf)?;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `buf` holds a
+        // NUL-terminated copy of `s` that the firmware converts in place.
         unsafe { (self.0.str_upr)(&self.0, buf.as_mut_ptr()) };
 
         // SAFETY: `buf` holds exactly the NUL-terminated copy of `s`, which
@@ -105,7 +109,8 @@ impl UnicodeCollation {
         let buf = buf
             .get_mut(..fat_len)
             .ok_or(StrConversionError::BufferTooSmall)?;
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, `fat` is valid for reads
+        // of `fat_len` bytes, and `buf` has room for `fat_len` characters.
         unsafe { (self.0.fat_to_str)(&self.0, fat_len, fat.as_ptr().cast(), buf.as_mut_ptr()) };
         // The firmware wrote the output, so validate it instead of trusting
         // it blindly.
@@ -125,7 +130,8 @@ impl UnicodeCollation {
         // terminator; the remaining buffer keeps its previous content.
         // Pre-zero the buffer so the result is NUL-terminated.
         buf.fill(0);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, `s` is NUL-terminated,
+        // and `buf` is valid for writes of the passed length in bytes.
         let failed = unsafe {
             (self.0.str_to_fat)(
                 &self.0,

@@ -36,7 +36,8 @@ impl HiiConfigRouting {
     ///   provide a result string.
     pub fn export(&self) -> uefi::Result<String> {
         let mut results: *mut Char16 = ptr::null_mut();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. On success, the firmware
+        // stores a pool-allocated string in `results`, which is freed below.
         unsafe { (self.0.export_config)(&self.0, &mut results) }.to_result()?;
         if results.is_null() {
             return Err(Status::NOT_FOUND.into());

@@ -74,7 +74,8 @@ pub trait File: Sized {
     ) -> Result<FileHandle> {
         let mut ptr = ptr::null_mut();
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance, `filename` is
+        // NUL-terminated, and `ptr` is a valid out-pointer.
         unsafe {
             (self.imp().open)(
                 self.imp(),
@@ -84,7 +85,7 @@ pub trait File: Sized {
                 attributes,
             )
         }
-        // SAFETY: The memory is valid.
+        // SAFETY: On success, the firmware stored a newly opened file handle in `ptr`.
         .to_result_with_val(|| unsafe { FileHandle::new(ptr) })
     }
 
@@ -99,7 +100,8 @@ pub trait File: Sized {
     ///
     /// * [`Status::WARN_DELETE_FAILURE`]
     fn delete(mut self) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance. Delete also closes
+        // the handle, so `self` is forgotten below to avoid a second close.
         let result = unsafe { (self.imp().delete)(self.imp()) }.to_result();
         mem::forget(self);
         result
@@ -134,7 +136,8 @@ pub trait File: Sized {
     ) -> Result<&'buf mut Info, Option<usize>> {
         let mut buffer_size = buffer.len();
         Info::assert_aligned(buffer);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance, and `buffer` is
+        // valid for writes of `buffer_size` bytes.
         unsafe {
             (self.imp().get_info)(
                 self.imp(),
@@ -180,7 +183,8 @@ pub trait File: Sized {
     fn set_info<Info: FileProtocolInfo + ?Sized>(&mut self, info: &Info) -> Result {
         let info_ptr = ptr::from_ref(info).cast::<c_void>();
         let info_size = size_of_val(info);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance, and `info_ptr` is
+        // valid for reads of `info_size` bytes.
         unsafe { (self.imp().set_info)(self.imp(), &Info::GUID, info_size, info_ptr).to_result() }
     }
 
@@ -197,7 +201,7 @@ pub trait File: Sized {
     /// * [`Status::ACCESS_DENIED`]
     /// * [`Status::VOLUME_FULL`]
     fn flush(&mut self) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance.
         unsafe { (self.imp().flush)(self.imp()) }.to_result()
     }
 
@@ -255,10 +259,12 @@ impl FileHandle {
 
         self.is_regular_file().map(|is_file| {
             if is_file {
-                // SAFETY: The memory is valid.
+                // SAFETY: `is_regular_file` returned true, so the handle is not a
+                // directory.
                 unsafe { Regular(RegularFile::new(self)) }
             } else {
-                // SAFETY: The memory is valid.
+                // SAFETY: GetPosition returned `UNSUPPORTED`, which the spec reserves
+                // for open directories.
                 unsafe { Dir(Directory::new(self)) }
             }
         })
@@ -300,7 +306,7 @@ impl File for FileHandle {
         // - get_position fails with EFI_UNSUPPORTED on directories
         // - result is an error if the underlying file was already closed or deleted.
         let mut pos = 0;
-        // SAFETY: The memory is valid.
+        // SAFETY: `this` is the valid file protocol instance behind this handle.
         match unsafe { (this.get_position)(this, &mut pos) } {
             Status::SUCCESS => Ok(true),
             Status::UNSUPPORTED => Ok(false),
@@ -315,7 +321,8 @@ impl File for FileHandle {
 
 impl Drop for FileHandle {
     fn drop(&mut self) {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance, and the handle
+        // is not used after this close.
         let result: Result = unsafe { (self.imp().close)(self.imp()) }.to_result();
         // The spec says this always succeeds. Let's not panic in a drop for
         // higher reliability.
@@ -379,7 +386,8 @@ mod tests {
         };
         let file_handle = FileHandle(&mut file_impl);
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `file_handle` points to a stub that behaves as a regular file, and
+        // `file_impl` outlives `file`.
         let mut file = unsafe { RegularFile::new(file_handle) };
         let info = file.get_boxed_info::<FileInfo>().unwrap();
         assert_eq!(info.file_size(), 123);
@@ -392,7 +400,7 @@ mod tests {
         buffer_size: *mut usize,
         buffer: *mut c_void,
     ) -> Status {
-        // SAFETY: The memory is valid.
+        // SAFETY: `get_info` passes a reference to the info type's GUID.
         assert_eq!(unsafe { *information_type }, FileInfo::GUID);
 
         // Use a temporary buffer to get some file info, then copy that
@@ -413,15 +421,16 @@ mod tests {
         )
         .unwrap();
         let required_size = size_of_val(info);
-        // SAFETY: The memory is valid.
+        // SAFETY: `get_info` passes a reference to its local `buffer_size`.
         if unsafe { *buffer_size } < required_size {
-            // SAFETY: The memory is valid.
+            // SAFETY: `get_info` passes a reference to its local `buffer_size`.
             unsafe {
                 *buffer_size = required_size;
             }
             Status::BUFFER_TOO_SMALL
         } else {
-            // SAFETY: The memory is valid.
+            // SAFETY: `buffer` is valid for writes of `*buffer_size >= required_size`
+            // bytes, and `info` lives in the separate `tmp` allocation.
             unsafe {
                 ptr::copy_nonoverlapping(
                     ptr::from_ref::<FileInfo>(info).cast(),
@@ -429,7 +438,7 @@ mod tests {
                     required_size,
                 );
             }
-            // SAFETY: The memory is valid.
+            // SAFETY: `get_info` passes a reference to its local `buffer_size`.
             unsafe {
                 *buffer_size = required_size;
             }

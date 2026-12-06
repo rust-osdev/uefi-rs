@@ -118,6 +118,22 @@ low-level environment that UEFI operates in:
 - When an UEFI function fails, nothing can be assumed about the state of data
   behind `*mut` pointers.
 
+### Safety comments
+
+Every `unsafe` block needs a `// SAFETY:` comment, which Clippy enforces. Keep
+it short (one to three lines) and explain why the preconditions of the unsafe
+operation hold, with a focus on the non-obvious ones.
+
+Protocol wrappers mostly call into the function table of their `uefi-raw`
+counterpart. Users only get such a wrapper from an opened protocol, so
+`self.0` is valid. Mention only the arguments that need care:
+
+```rust
+// SAFETY: `self.0` is a valid protocol instance, and `buffer` is valid for
+// writes of `buffer.len()` bytes.
+unsafe { (self.0.read)(&mut self.0, buffer.len(), buffer.as_mut_ptr()) }
+```
+
 ## Adding new protocols
 
 You should start by [forking this repository][fork] and cloning it.

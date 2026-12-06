@@ -44,7 +44,7 @@ impl MemoryProtection {
     ) -> Result<MemoryAttribute> {
         let mut attributes = MemoryAttribute::empty();
         let (base_address, length) = range_to_base_and_len(byte_region);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe {
             (self.0.get_memory_attributes)(&self.0, base_address, length, &mut attributes)
                 .to_result_with_val(|| attributes)

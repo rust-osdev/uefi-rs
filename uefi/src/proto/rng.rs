@@ -25,7 +25,8 @@ impl Rng {
     ) -> Result<&'buf [RngAlgorithmType], Option<usize>> {
         let mut algorithm_list_size = size_of_val(algorithm_list);
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `algorithm_list` is
+        // valid for writes of `algorithm_list_size` bytes.
         unsafe {
             (self.0.get_info)(
                 &mut self.0,
@@ -57,7 +58,8 @@ impl Rng {
             Some(algo) => ptr::from_ref(algo),
         };
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, `algo` is null or points
+        // to a local, and `buffer` is valid for writes of `buffer_length` bytes.
         unsafe {
             (self.0.get_rng)(&mut self.0, algo, buffer_length, buffer.as_mut_ptr()).to_result()
         }

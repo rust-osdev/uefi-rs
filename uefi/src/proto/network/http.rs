@@ -34,7 +34,9 @@ impl Http {
     /// Receive HTTP Protocol configuration.
     pub fn get_mode_data(&mut self) -> uefi::Result<HttpConfigData> {
         let mut config_data = HttpConfigData::default();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `config_data` outlives the
+        // call. Its `access_point` is null, although the spec requires the caller
+        // to allocate it.
         let status = unsafe { (self.0.get_mode_data)(&mut self.0, &mut config_data) };
         match status {
             Status::SUCCESS => Ok(config_data),
@@ -44,7 +46,9 @@ impl Http {
 
     /// Configure HTTP Protocol.  Must be called before sending HTTP requests.
     pub fn configure(&mut self, config_data: &HttpConfigData) -> uefi::Result<()> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `config_data` outlives the
+        // call. This safe function cannot ensure that its `access_point` pointer
+        // is valid.
         let status = unsafe { (self.0.configure)(&mut self.0, config_data) };
         debug!("http raw: configure({config_data:?}) -> {status}");
         match status {
@@ -55,13 +59,16 @@ impl Http {
 
     /// Send HTTP request.
     pub fn request(&mut self, token: &mut HttpToken) -> uefi::Result<()> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. This safe function does not
+        // ensure that `token.message` is valid or that `token` outlives the
+        // asynchronous request, as the firmware requires.
         let status = unsafe { (self.0.request)(&mut self.0, token) };
         debug!(
             "http raw: request(headers={}, body_len={}) -> {status}, token.status={}",
-            // SAFETY: The memory is valid.
+            // SAFETY: Assumes that `token.message` points to a valid `HttpMessage`,
+            // which this safe function does not ensure.
             unsafe { (*token.message).header_count },
-            // SAFETY: The memory is valid.
+            // SAFETY: Same assumption about `token.message` as above.
             unsafe { (*token.message).body_length },
             token.status,
         );
@@ -73,7 +80,7 @@ impl Http {
 
     /// Cancel HTTP request.
     pub fn cancel(&mut self, token: &mut HttpToken) -> uefi::Result<()> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `token` outlives the call.
         let status = unsafe { (self.0.cancel)(&mut self.0, token) };
         match status {
             Status::SUCCESS => Ok(()),
@@ -83,11 +90,14 @@ impl Http {
 
     /// Receive HTTP response.
     pub fn response(&mut self, token: &mut HttpToken) -> uefi::Result<()> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. This safe function does not
+        // ensure that `token.message` is valid or that `token` outlives the
+        // asynchronous request, as the firmware requires.
         let status = unsafe { (self.0.response)(&mut self.0, token) };
         debug!(
             "http raw: response(body_len={}) -> {status}, token.status={}",
-            // SAFETY: The memory is valid.
+            // SAFETY: Assumes that `token.message` points to a valid `HttpMessage`,
+            // which this safe function does not ensure.
             unsafe { (*token.message).body_length },
             token.status,
         );
@@ -99,7 +109,7 @@ impl Http {
 
     /// Poll network stack for updates.
     pub fn poll(&mut self) -> uefi::Result<()> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         let status = unsafe { (self.0.poll)(&mut self.0) };
         match status {
             Status::SUCCESS => Ok(()),
@@ -165,7 +175,9 @@ impl HttpBinding {
         let mut c_handle = ptr::null_mut();
         let status;
         let handle;
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `c_handle` outlives the
+        // call. On success, the firmware wrote a valid handle to `c_handle`, and
+        // `handle` is only used in that case.
         unsafe {
             status = (self.0.create_child)(&mut self.0, &mut c_handle);
             handle = Handle::from_ptr(c_handle);
@@ -178,7 +190,7 @@ impl HttpBinding {
 
     /// Destroy HTTP Protocol Handle.
     pub fn destroy_child(&mut self, handle: Handle) -> uefi::Result<()> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         let status = unsafe { (self.0.destroy_child)(&mut self.0, handle.as_ptr()) };
         match status {
             Status::SUCCESS => Ok(()),
@@ -241,7 +253,8 @@ unsafe fn free_response_headers(msg: &HttpMessage) {
 impl HttpHelper {
     /// Create new HTTP helper instance for the given NIC handle.
     pub fn new(nic_handle: Handle) -> uefi::Result<Self> {
-        // SAFETY: The memory is valid.
+        // SAFETY: Nothing in this helper uninstalls the binding protocol, and it is
+        // assumed to stay installed on `nic_handle` while the helper exists.
         let mut binding = unsafe {
             boot::open_protocol::<HttpBinding>(
                 boot::OpenProtocolParams {
@@ -257,7 +270,8 @@ impl HttpHelper {
         let child_handle = binding.create_child()?;
         debug!("http: child handle ok");
 
-        // SAFETY: The memory is valid.
+        // SAFETY: The helper owns `child_handle`, and `Drop` closes this protocol
+        // before it destroys the child.
         let protocol_res = unsafe {
             boot::open_protocol::<Http>(
                 boot::OpenProtocolParams {
@@ -418,7 +432,9 @@ impl HttpHelper {
         for i in 0..rx_msg.header_count {
             let n;
             let v;
-            // SAFETY: The memory is valid.
+            // SAFETY: The completed response's `header` points to `header_count` entries
+            // with NUL-terminated field names and values, which are freed only after
+            // this loop.
             unsafe {
                 n = CStr::from_ptr((*rx_msg.header.add(i)).field_name.cast::<c_char>());
                 v = CStr::from_ptr((*rx_msg.header.add(i)).field_value.cast::<c_char>());

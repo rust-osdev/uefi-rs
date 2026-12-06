@@ -70,7 +70,8 @@ impl DevicePathToText {
         display_only: DisplayOnly,
         allow_shortcuts: AllowShortcuts,
     ) -> Result<PoolString> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `device_node` is a
+        // complete node that outlives the call.
         let text = unsafe {
             (self.0.convert_device_node_to_text)(
                 device_node.as_ffi_ptr().cast(),
@@ -78,7 +79,8 @@ impl DevicePathToText {
                 allow_shortcuts.0.into(),
             )
         };
-        // SAFETY: The memory is valid.
+        // SAFETY: The firmware returns null or a NUL-terminated string allocated from
+        // pool memory, as `PoolString::new` requires.
         unsafe { PoolString::new(text.cast()) }
     }
 
@@ -94,7 +96,8 @@ impl DevicePathToText {
         display_only: DisplayOnly,
         allow_shortcuts: AllowShortcuts,
     ) -> Result<PoolString> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `device_path` is a
+        // complete path that outlives the call.
         let text = unsafe {
             (self.0.convert_device_path_to_text)(
                 device_path.as_ffi_ptr().cast(),
@@ -102,7 +105,8 @@ impl DevicePathToText {
                 allow_shortcuts.0.into(),
             )
         };
-        // SAFETY: The memory is valid.
+        // SAFETY: The firmware returns null or a NUL-terminated string allocated from
+        // pool memory, as `PoolString::new` requires.
         unsafe { PoolString::new(text.cast()) }
     }
 }
@@ -130,7 +134,8 @@ impl DevicePathFromText {
         &self,
         text_device_node: &CStr16,
     ) -> Result<PoolDevicePathNode> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `text_device_node` is
+        // NUL-terminated. A non-null result is a pool-allocated node we must free.
         unsafe {
             let ptr = (self.0.convert_text_to_device_node)(text_device_node.as_ptr().cast());
             NonNull::new(ptr)
@@ -148,7 +153,8 @@ impl DevicePathFromText {
     ///
     /// [`OUT_OF_RESOURCES`]: Status::OUT_OF_RESOURCES
     pub fn convert_text_to_device_path(&self, text_device_path: &CStr16) -> Result<PoolDevicePath> {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `text_device_path` is
+        // NUL-terminated. A non-null result is a pool-allocated path we must free.
         unsafe {
             let ptr = (self.0.convert_text_to_device_path)(text_device_path.as_ptr().cast());
             NonNull::new(ptr)

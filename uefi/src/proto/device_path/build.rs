@@ -121,7 +121,8 @@ impl<'a> DevicePathBuilder<'a> {
                 vec.reserve(node_size);
                 let buf = &mut vec.spare_capacity_mut()[..node_size];
                 node.write_data(buf);
-                // SAFETY: The memory is valid.
+                // SAFETY: `reserve` made room for `node_size` more bytes, and
+                // `write_data` initialized all of them per the `BuildNode` contract.
                 unsafe {
                     vec.set_len(old_size + node_size);
                 }
@@ -140,7 +141,8 @@ impl<'a> DevicePathBuilder<'a> {
         let this = self.push(&end::Entire)?;
 
         let data: &[u8] = match &this.storage {
-            // SAFETY: The memory is valid.
+            // SAFETY: Every `push` initialized the bytes before `offset` through
+            // `write_data`, per the `BuildNode` contract.
             BuilderStorage::Buf { buf, offset } => unsafe {
                 maybe_uninit_slice_assume_init_ref(&buf[..*offset])
             },
@@ -149,7 +151,9 @@ impl<'a> DevicePathBuilder<'a> {
         };
 
         let ptr: *const () = data.as_ptr().cast();
-        // SAFETY: The memory is valid.
+        // SAFETY: `data` holds the pushed nodes up to the end-entire node, and
+        // `DevicePath` has alignment 1. The builder is consumed, so nothing else
+        // accesses the `'a` storage.
         Ok(unsafe { &*ptr_meta::from_raw_parts(ptr, data.len()) })
     }
 }
@@ -238,7 +242,9 @@ unsafe impl BuildNode for &DevicePathNode {
         let src: *const u8 = self.as_ffi_ptr().cast();
 
         let dst: *mut u8 = maybe_uninit_slice_as_mut_ptr(out);
-        // SAFETY: The memory is valid.
+        // SAFETY: The node is readable for its full length. This relies on callers
+        // passing `out` with exactly that length, as documented, which is not
+        // asserted here. `out` is a unique borrow, so it can't overlap the node.
         unsafe {
             dst.copy_from_nonoverlapping(src, out.len());
         }

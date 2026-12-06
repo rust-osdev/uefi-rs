@@ -31,7 +31,8 @@ impl HiiDatabase {
             proto: &HiiDatabase,
             buf: &'a mut [u8],
         ) -> Result<&'a mut [u8], Error<Option<usize>>> {
-            // SAFETY: The memory is valid.
+            // SAFETY: `proto.0` is a valid protocol instance, and `buf` is valid for
+            // writes of `size` bytes.
             unsafe {
                 let mut size = buf.len();
                 let status = {

@@ -41,7 +41,7 @@ impl LoadedImage {
     /// Returns a handle to the storage device on which the image is located.
     #[must_use]
     pub fn device(&self) -> Option<Handle> {
-        // SAFETY: The memory is valid.
+        // SAFETY: The firmware sets `device_handle` to a valid handle or null.
         unsafe { Handle::from_ptr(self.0.device_handle) }
     }
 
@@ -59,7 +59,9 @@ impl LoadedImage {
         if self.0.file_path.is_null() {
             None
         } else {
-            // SAFETY: The memory is valid.
+            // SAFETY: `file_path` is non-null and points to the firmware's device
+            // path for the image, which lives as long as the protocol. The result
+            // borrows `self`.
             unsafe { Some(DevicePath::from_ffi_ptr(self.0.file_path.cast())) }
         }
     }
@@ -82,7 +84,8 @@ impl LoadedImage {
         {
             Err(LoadOptionsError::NotAligned)
         } else {
-            // SAFETY: The memory is valid.
+            // SAFETY: `load_options` is non-null and `u16`-aligned (checked above), and
+            // points to `load_options_size` bytes per the spec or `set_load_options`.
             let s = unsafe {
                 slice::from_raw_parts(
                     self.0.load_options.cast::<u16>(),
@@ -108,7 +111,8 @@ impl LoadedImage {
         if self.0.load_options.is_null() {
             None
         } else {
-            // SAFETY: The memory is valid.
+            // SAFETY: `load_options` is non-null and points to `load_options_size`
+            // bytes, per the spec or `set_load_options`.
             unsafe {
                 Some(slice::from_raw_parts(
                     self.0.load_options.cast(),
@@ -160,7 +164,9 @@ impl LoadedImage {
         unload: extern "efiapi" fn(image_handle: Handle) -> Status,
     ) {
         let unload: unsafe extern "efiapi" fn(image_handle: uefi_raw::Handle) -> uefi_raw::Status =
-            // SAFETY: The memory is valid.
+            // SAFETY: `Handle` is `repr(transparent)` over `NonNull<c_void>`, so the
+            // ABI matches, and the firmware passes a non-null image handle to
+            // `unload`.
             unsafe { mem::transmute(unload) };
         self.0.unload = Some(unload);
     }

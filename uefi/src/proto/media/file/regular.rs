@@ -51,7 +51,8 @@ impl RegularFile {
     pub fn read(&mut self, buffer: &mut [u8]) -> Result<usize> {
         let chunk_size = 1024 * 1024;
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance, and `read_chunked`
+        // passes a `buf` that is valid for writes of `*buf_size` bytes.
         read_chunked(buffer, chunk_size, |buf, buf_size| unsafe {
             (self.imp().read)(self.imp(), buf_size, buf.cast())
         })
@@ -62,7 +63,8 @@ impl RegularFile {
     pub(super) fn read_unchunked(&mut self, buffer: &mut [u8]) -> Result<usize, Option<usize>> {
         let mut buffer_size = buffer.len();
         let status =
-            // SAFETY: The memory is valid.
+            // SAFETY: `self.imp()` is a valid file protocol instance, and `buffer` is
+            // valid for writes of `buffer_size` bytes.
             unsafe { (self.imp().read)(self.imp(), &mut buffer_size, buffer.as_mut_ptr().cast()) };
 
         status.to_result_with(
@@ -101,7 +103,8 @@ impl RegularFile {
     /// * [`Status::VOLUME_FULL`]
     pub fn write(&mut self, buffer: &[u8]) -> Result<(), usize> {
         let mut buffer_size = buffer.len();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance, and `buffer` is
+        // valid for reads of `buffer_size` bytes.
         unsafe { (self.imp().write)(self.imp(), &mut buffer_size, buffer.as_ptr().cast()) }
             .to_result_with_err(|_| buffer_size)
     }
@@ -115,7 +118,7 @@ impl RegularFile {
     /// * [`Status::DEVICE_ERROR`]
     pub fn get_position(&mut self) -> Result<u64> {
         let mut pos = 0u64;
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance.
         unsafe { (self.imp().get_position)(self.imp(), &mut pos) }.to_result_with_val(|| pos)
     }
 
@@ -135,7 +138,7 @@ impl RegularFile {
     ///
     /// * [`Status::DEVICE_ERROR`]
     pub fn set_position(&mut self, position: u64) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.imp()` is a valid file protocol instance.
         unsafe { (self.imp().set_position)(self.imp(), position) }.to_result()
     }
 }
@@ -183,7 +186,8 @@ where
             let read_size = read_size.min(requested_read_size);
             total_read_size += read_size;
             remaining_size -= read_size;
-            // SAFETY: The memory is valid.
+            // SAFETY: `read_size <= requested_read_size <= remaining_size` before the
+            // subtraction, so the pointer stays within `buffer` or one past its end.
             output_ptr = unsafe { output_ptr.add(read_size) };
 
             // Exit the loop if there's nothing left to read.
@@ -221,7 +225,8 @@ mod tests {
 
             let remaining_data_size = data.len() - *offset;
             let size_to_read = remaining_data_size.min(*buffer_size);
-            // SAFETY: The memory is valid.
+            // SAFETY: `read_chunked` passes a `buffer` valid for `*buffer_size`
+            // bytes, and `offset + size_to_read <= data.len()`.
             unsafe { buffer.copy_from(data.as_ptr().add(*offset), size_to_read) };
             *offset += size_to_read;
             *buffer_size = size_to_read;

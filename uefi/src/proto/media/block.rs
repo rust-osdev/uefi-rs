@@ -23,7 +23,8 @@ impl BlockIO {
     /// Pointer for block IO media.
     #[must_use]
     pub const fn media(&self) -> &BlockIOMedia {
-        // SAFETY: The memory is valid.
+        // SAFETY: The firmware keeps `media` valid for the protocol's lifetime, and
+        // `BlockIOMedia` is `repr(transparent)` over `BlockIoMedia`.
         unsafe { &*self.0.media.cast::<BlockIOMedia>() }
     }
 
@@ -83,7 +84,7 @@ impl BlockIO {
     /// * `Status::DEVICE_ERROR`  The block device is not functioning
     ///   correctly and could not be reset.
     pub fn reset(&mut self, extended_verification: bool) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.reset)(&mut self.0, extended_verification.into()) }.to_result()
     }
 
@@ -105,7 +106,8 @@ impl BlockIO {
     ///   proper alignment.
     pub fn read_blocks(&mut self, media_id: u32, lba: Lba, buffer: &mut [u8]) -> Result {
         let buffer_size = buffer.len();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `buffer` is valid for
+        // writes of `buffer_size` bytes.
         unsafe {
             (self.0.read_blocks)(
                 &self.0,
@@ -137,7 +139,8 @@ impl BlockIO {
     ///   on proper alignment.
     pub fn write_blocks(&mut self, media_id: u32, lba: Lba, buffer: &[u8]) -> Result {
         let buffer_size = buffer.len();
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance, and `buffer` is valid for
+        // reads of `buffer_size` bytes.
         unsafe {
             (self.0.write_blocks)(
                 &mut self.0,
@@ -156,7 +159,7 @@ impl BlockIO {
     /// * `Status::DEVICE_ERROR`          The device reported an error while attempting to write data.
     /// * `Status::NO_MEDIA`              There is no media in the device.
     pub fn flush_blocks(&mut self) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.flush_blocks)(&mut self.0) }.to_result()
     }
 }
@@ -251,7 +254,8 @@ impl BlockIO2 {
     /// Pointer for block IO media.
     #[must_use]
     pub const fn media(&self) -> &BlockIOMedia {
-        // SAFETY: The memory is valid.
+        // SAFETY: The firmware keeps `media` valid for the protocol's lifetime, and
+        // `BlockIOMedia` is `repr(transparent)` over `BlockIoMedia`.
         unsafe { &*self.0.media.cast::<BlockIOMedia>() }
     }
 
@@ -263,7 +267,7 @@ impl BlockIO2 {
     /// # Errors
     /// * [`Status::DEVICE_ERROR`] The block device is not functioning correctly and could not be reset.
     pub fn reset(&mut self, extended_verification: bool) -> Result {
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance.
         unsafe { (self.0.reset)(&mut self.0, extended_verification.into()) }.to_result()
     }
 
@@ -296,7 +300,9 @@ impl BlockIO2 {
         buffer: *mut u8,
     ) -> Result {
         let token = opt_nonnull_to_ptr(token);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. Per this function's safety
+        // contract, `buffer` (`len` bytes) and `token` stay valid until the request
+        // completes.
         unsafe { (self.0.read_blocks_ex)(&self.0, media_id, lba, token.cast(), len, buffer.cast()) }
             .to_result()
     }
@@ -331,7 +337,9 @@ impl BlockIO2 {
         buffer: *const u8,
     ) -> Result {
         let token = opt_nonnull_to_ptr(token);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. Per this function's safety
+        // contract, `buffer` (`len` bytes) and `token` stay valid until the request
+        // completes.
         unsafe {
             (self.0.write_blocks_ex)(&mut self.0, media_id, lba, token.cast(), len, buffer.cast())
         }
@@ -351,7 +359,8 @@ impl BlockIO2 {
     /// * [`Status::WRITE_PROTECTED`]   The device cannot be written to.
     pub fn flush_blocks_ex(&mut self, token: Option<NonNull<BlockIO2Token>>) -> Result {
         let token = opt_nonnull_to_ptr(token);
-        // SAFETY: The memory is valid.
+        // SAFETY: `self.0` is a valid protocol instance. A non-null `token` is assumed
+        // to stay valid until the flush completes, which this safe fn cannot ensure.
         unsafe { (self.0.flush_blocks_ex)(&mut self.0, token.cast()) }.to_result()
     }
 }

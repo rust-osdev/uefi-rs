@@ -6,6 +6,8 @@
 - `SmbiosProtocol`, `SecurityArchProtocol`, `Security2ArchProtocol`, and `StatusCodeProtocol`.
 - Standard UEFI and PI event group GUID constants under `table::boot::event_group`.
 - Standard configuration table GUID constants on `table::configuration::ConfigurationTable`.
+- `RtPropertiesTable`, `RtSupported`, and
+  `ConfigurationTable::RT_PROPERTIES_GUID`.
 - `PartitionInfoProtocol` and MBR/GPT partition record types under `protocol::disk`.
 - `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.

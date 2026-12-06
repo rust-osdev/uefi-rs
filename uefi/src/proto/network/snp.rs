@@ -9,13 +9,15 @@
 //! No interface function must be called until `SimpleNetwork.start` is successfully
 //! called first.
 
+use crate::boot::{self, EventType, TimerTrigger, Tpl};
 use crate::data_types::Event;
 use crate::proto::unsafe_protocol;
 use crate::{Result, StatusExt};
 use core::ffi::c_void;
 use core::net::IpAddr;
-use core::ptr;
 use core::ptr::NonNull;
+use core::time::Duration;
+use core::{hint, ptr};
 use uefi::Error;
 use uefi_raw::protocol::network::snp::SimpleNetworkProtocol;
 use uefi_raw::{Boolean, IpAddress as EfiIpAddr, MacAddress as EfiMacAddr, Status};
@@ -198,8 +200,13 @@ impl SimpleNetwork {
         .to_result()
     }
 
-    /// Read the current interrupt status and recycled transmit buffer
-    /// status from a network interface.
+    /// Read the current interrupt status from a network interface.
+    ///
+    /// Reading the status clears it. Use
+    /// [`get_recycled_transmit_buffer_status`] to get the recycled transmit
+    /// buffers.
+    ///
+    /// [`get_recycled_transmit_buffer_status`]: Self::get_recycled_transmit_buffer_status
     pub fn get_interrupt_status(&mut self) -> Result<InterruptStatus> {
         let mut interrupt_status = InterruptStatus::empty();
         let status =
@@ -211,6 +218,17 @@ impl SimpleNetwork {
 
     /// Read the current recycled transmit buffer status from a
     /// network interface.
+    ///
+    /// Returns the address of a buffer that was passed to [`transmit`] and
+    /// that the network interface no longer uses, or `None` if there is no
+    /// such buffer.
+    ///
+    /// Only use this function with exclusive access to the protocol, e.g. via
+    /// [`boot::open_protocol_exclusive`]. Otherwise, it may take buffers that
+    /// belong to other users of the network interface.
+    ///
+    /// [`boot::open_protocol_exclusive`]: crate::boot::open_protocol_exclusive
+    /// [`transmit`]: Self::transmit
     pub fn get_recycled_transmit_buffer_status(&mut self) -> Result<Option<NonNull<u8>>> {
         let mut tx_buf: *mut c_void = ptr::null_mut();
         // SAFETY: `self.0` is a valid protocol instance, and `tx_buf` outlives the
@@ -229,6 +247,12 @@ impl SimpleNetwork {
     /// parameters, but the buffer must already reserve the space for the
     /// header.
     ///
+    /// This function does not block: the network interface may still read
+    /// `buffer` after it returns. Recycle transmitted buffers regularly with
+    /// [`get_recycled_transmit_buffer_status`], as the network interface
+    /// stops transmitting when it cannot store more recycled buffers.
+    /// [`transmit_blocking`] does this for you.
+    ///
     /// # Arguments
     /// - `header_size`: The size in bytes of the media header to be filled by
     ///   the `transmit()` function. If this is `0`, the (ethernet frame) header
@@ -246,8 +270,17 @@ impl SimpleNetwork {
     ///   [IANA IEEE 802 Numbers][ethertype] for examples. Typically, this is
     ///   `0x0800` (IPv4) or `0x0806` (ARP).
     ///
+    /// # Safety
+    ///
+    /// If this function succeeds, `buffer` must not be modified or freed until
+    /// [`get_recycled_transmit_buffer_status`] returns its address or until
+    /// [`shutdown`] succeeds, which drops pending transmissions.
+    ///
     /// [ethertype]: https://www.iana.org/assignments/ieee-802-numbers/ieee-802-numbers.xhtml#ieee-802-numbers-1
-    pub fn transmit(
+    /// [`get_recycled_transmit_buffer_status`]: Self::get_recycled_transmit_buffer_status
+    /// [`shutdown`]: Self::shutdown
+    /// [`transmit_blocking`]: Self::transmit_blocking
+    pub unsafe fn transmit(
         &self,
         header_size: usize,
         buffer: &mut [u8],
@@ -256,8 +289,8 @@ impl SimpleNetwork {
         protocol: Option<u16>,
     ) -> Result {
         // SAFETY: `self.0` is a valid protocol instance, and the address pointers
-        // outlive the call. The firmware may read `buffer` until it is recycled
-        // (see `get_recycled_transmit_buffer_status`), which is not enforced.
+        // outlive the call. The caller keeps `buffer` valid until the firmware
+        // no longer uses it.
         unsafe {
             (self.0.transmit)(
                 ptr::from_ref(&self.0).cast_mut(),
@@ -272,9 +305,103 @@ impl SimpleNetwork {
         .to_result()
     }
 
+    /// Transmit a packet and wait until the network interface no longer uses
+    /// the buffer.
+    ///
+    /// This is the safe, blocking variant of [`transmit`] and takes the same
+    /// arguments. As recommended by the UEFI specification, it calls
+    /// `Transmit()` and then `GetStatus()` until `buffer` shows up as a
+    /// recycled transmit buffer. While the transmit engine is busy, it retries
+    /// the transmission. There is no time limit.
+    ///
+    /// Only use this function with exclusive access to the protocol (see
+    /// [`get_recycled_transmit_buffer_status`]), and not while other
+    /// transmissions are pending. If another user of the network interface
+    /// recycles `buffer`, this function never returns.
+    ///
+    /// # Errors
+    ///
+    /// - Errors of [`transmit`], except [`Status::NOT_READY`].
+    /// - Errors of [`get_recycled_transmit_buffer_status`]. The network
+    ///   interface is then shut down to release `buffer` (see [`shutdown`]),
+    ///   so it must be initialized again before further use.
+    /// - [`Status::ABORTED`]: The packet was transmitted, but the network
+    ///   interface also recycled buffers of other pending transmissions. These
+    ///   buffers are no longer in use, but their addresses are lost.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the network interface cannot be shut down after an error, as
+    /// it may then still use `buffer`.
+    ///
+    /// [`get_recycled_transmit_buffer_status`]: Self::get_recycled_transmit_buffer_status
+    /// [`shutdown`]: Self::shutdown
+    /// [`transmit`]: Self::transmit
+    pub fn transmit_blocking(
+        &mut self,
+        header_size: usize,
+        buffer: &mut [u8],
+        src_addr: Option<EfiMacAddr>,
+        dst_addr: Option<EfiMacAddr>,
+        protocol: Option<u16>,
+    ) -> Result {
+        loop {
+            // SAFETY: Before returning, we wait until the network interface
+            // no longer uses `buffer`, either by recycling it or by shutting
+            // the network interface down.
+            match unsafe { self.transmit(header_size, buffer, src_addr, dst_addr, protocol) } {
+                Err(err) if err.status() == Status::NOT_READY => hint::spin_loop(),
+                result => break result?,
+            }
+        }
+
+        let mut recycled_other_buffers = false;
+        loop {
+            match self.get_recycled_transmit_buffer_status() {
+                Ok(Some(recycled)) if recycled.as_ptr() == buffer.as_mut_ptr() => break,
+                Ok(Some(_)) => recycled_other_buffers = true,
+                Ok(None) => hint::spin_loop(),
+                Err(err) => {
+                    // Shutdown() drops pending transmissions, so the network
+                    // interface no longer uses `buffer` afterwards.
+                    self.shutdown().expect(
+                        "should shut down the network interface to release the transmit buffer",
+                    );
+                    return Err(err);
+                }
+            }
+        }
+
+        if recycled_other_buffers {
+            Err(Status::ABORTED.into())
+        } else {
+            Ok(())
+        }
+    }
+
     /// Receive a packet from a network interface.
     ///
-    /// On success, returns the size of bytes of the received packet.
+    /// On success, returns the size in bytes of the received packet, including
+    /// the media header. A `buffer` of at least `media_header_size +
+    /// max_packet_size` bytes (see [`NetworkMode`]) can hold any packet.
+    ///
+    /// Only use this function with exclusive access to the protocol, e.g. via
+    /// [`boot::open_protocol_exclusive`]. Otherwise, other users of the
+    /// network interface, such as the firmware's network stack, may receive
+    /// the packets instead.
+    ///
+    /// # Errors
+    ///
+    /// - [`Status::NOT_READY`]: No packet has been received.
+    /// - [`Status::BUFFER_TOO_SMALL`]: `buffer` is too small for the packet.
+    ///   The error data contains the required size. The UEFI specification
+    ///   does not define whether the packet stays queued, so depending on the
+    ///   firmware, it may be lost.
+    /// - [`Status::NOT_STARTED`]: The network interface has not been started.
+    /// - [`Status::DEVICE_ERROR`]: The network interface has not been
+    ///   initialized, or the command could not be sent to it.
+    ///
+    /// [`boot::open_protocol_exclusive`]: crate::boot::open_protocol_exclusive
     pub fn receive(
         &self,
         buffer: &mut [u8],
@@ -282,7 +409,7 @@ impl SimpleNetwork {
         src_addr: Option<&mut EfiMacAddr>,
         dest_addr: Option<&mut EfiMacAddr>,
         protocol: Option<&mut u16>,
-    ) -> Result<usize> {
+    ) -> Result<usize, Option<usize>> {
         let mut buffer_size = buffer.len();
         // SAFETY: `self.0` is a valid protocol instance, which the firmware only
         // reads. `buffer` is valid for writes of `buffer_size` bytes, and the
@@ -298,13 +425,93 @@ impl SimpleNetwork {
                 protocol.map(ptr::from_mut).unwrap_or(ptr::null_mut()),
             )
         };
-        status.to_result_with_val(|| buffer_size)
+        status.to_result_with(
+            || buffer_size,
+            |status| (status == Status::BUFFER_TOO_SMALL).then_some(buffer_size),
+        )
+    }
+
+    /// Receive a packet from a network interface, waiting until one is
+    /// available.
+    ///
+    /// This is the blocking variant of [`receive`] and takes the same
+    /// arguments. It polls [`receive`] until it returns anything other than
+    /// [`Status::NOT_READY`], or until `timeout` expires. If `timeout` is
+    /// `None`, it waits without time limit.
+    ///
+    /// Like [`receive`], only use this function with exclusive access to the
+    /// protocol.
+    ///
+    /// # Errors
+    ///
+    /// - Errors of [`receive`], except [`Status::NOT_READY`].
+    /// - [`Status::TIMEOUT`]: No packet was received within `timeout`.
+    /// - Errors of [`boot::create_event`] and [`boot::set_timer`] for the
+    ///   timeout.
+    ///
+    /// [`receive`]: Self::receive
+    pub fn receive_blocking(
+        &self,
+        buffer: &mut [u8],
+        mut header_size: Option<&mut usize>,
+        mut src_addr: Option<&mut EfiMacAddr>,
+        mut dest_addr: Option<&mut EfiMacAddr>,
+        mut protocol: Option<&mut u16>,
+        timeout: Option<Duration>,
+    ) -> Result<usize, Option<usize>> {
+        let without_size = |err: Error| Error::new(err.status(), None);
+
+        let timer = match timeout {
+            Some(timeout) => {
+                // SAFETY: The event has no notification function.
+                let timer =
+                    unsafe { boot::create_event(EventType::TIMER, Tpl::APPLICATION, None, None) }
+                        .map_err(without_size)?;
+                if let Err(err) = boot::set_timer(&timer, TimerTrigger::Relative(timeout)) {
+                    // The UEFI specification defines no errors for CloseEvent().
+                    let _ = boot::close_event(timer);
+                    return Err(without_size(err));
+                }
+                Some(timer)
+            }
+            None => None,
+        };
+
+        let result = loop {
+            match self.receive(
+                buffer,
+                header_size.as_deref_mut(),
+                src_addr.as_deref_mut(),
+                dest_addr.as_deref_mut(),
+                protocol.as_deref_mut(),
+            ) {
+                Err(err) if err.status() == Status::NOT_READY => {}
+                result => break result,
+            }
+
+            if let Some(timer) = &timer {
+                match boot::check_event(timer) {
+                    Ok(true) => break Err(Error::new(Status::TIMEOUT, None)),
+                    Ok(false) => {}
+                    Err(err) => break Err(without_size(err)),
+                }
+            }
+            hint::spin_loop();
+        };
+
+        if let Some(timer) = timer {
+            // The UEFI specification defines no errors for CloseEvent().
+            let _ = boot::close_event(timer);
+        }
+        result
     }
 
     /// Event that fires once a packet is available to be received.
     ///
-    /// On QEMU, this event seems to never fire; it is suggested to verify that your implementation
-    /// of UEFI properly implements this event before using it.
+    /// Not all firmware signals this event reliably, even when a packet is
+    /// available. To wait for a packet, prefer [`receive_blocking`].
+    ///
+    /// [`receive_blocking`]: Self::receive_blocking
     pub fn wait_for_packet_event(&self) -> Result<Event> {
         // SAFETY: The firmware keeps `wait_for_packet` valid for the protocol's
         // lifetime.

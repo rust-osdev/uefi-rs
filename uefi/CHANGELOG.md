@@ -17,6 +17,10 @@
 - `proto::console::gop::EdidOverride`, `EdidOverrideAttributes`, and
   `EdidOverrideData`.
 - `proto::console::text::ScanCode::PAUSE`.
+- `proto::network::snp::SimpleNetwork::transmit_blocking`, which transmits a
+  packet and waits until the network interface no longer uses the buffer.
+- `proto::network::snp::SimpleNetwork::receive_blocking`, which waits until a
+  packet is received, with an optional timeout.
 
 ## Changed
 
@@ -43,6 +47,12 @@
   `log::error!` if a logger is set up and only falls back to `stdout`
   otherwise. This way, panics are visible on serial or debugcon loggers,
   also after exiting boot services or when the screen is used for graphics.
+- **Breaking**: `proto::network::snp::SimpleNetwork::transmit` is now `unsafe`.
+  The network interface may still read the buffer after the function returns,
+  so the caller must keep it valid until it is recycled.
+- **Breaking**: `proto::network::snp::SimpleNetwork::receive` now returns
+  `Result<usize, Option<usize>>`. On `BUFFER_TOO_SMALL`, the error data contains
+  the required buffer size.
 
 ## Fixed
 

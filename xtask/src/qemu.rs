@@ -24,7 +24,7 @@ use {std::fs::Permissions, std::os::unix::fs::PermissionsExt};
 /// Name of the ovmf-prebuilt release to use by default.
 ///
 /// This is typically the latest stable release.
-const OVMF_PREBUILT_SOURCE: Source = Source::EDK2_STABLE202605_R1;
+const OVMF_PREBUILT_SOURCE: Source = Source::EDK2_STABLE202611_R1;
 
 /// Name of the ovmf-prebuilt release to use for IA32.
 ///

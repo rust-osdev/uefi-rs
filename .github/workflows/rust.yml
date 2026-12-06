@@ -65,7 +65,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Install QEMU
-        run: choco install qemu --version 2026.5.1 --no-progress --no-color
+        run: choco install qemu --version 2026.8.11 --no-progress --no-color
       - name: Checkout sources
         uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2

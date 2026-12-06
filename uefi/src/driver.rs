@@ -132,6 +132,18 @@ impl<T> DriverBindingInterface<T> {
     }
 }
 
+/// `Supported` callback of the driver binding protocol.
+///
+/// # Safety
+///
+/// This is called through the protocol installed by [`install`], usually by
+/// the firmware. The caller must ensure that:
+/// - `this` is null or points to the [`DriverBindingProtocol`] embedded in the
+///   leaked `DriverBindingInterface<T>`, and no other reference to that
+///   interface exists during the call.
+/// - `controller` is null or a valid handle.
+/// - `remaining` is null or points to a valid device path that stays valid
+///   for the duration of the call.
 unsafe extern "efiapi" fn driver_supported<T: Driver>(
     this: *const DriverBindingProtocol,
     controller: uefi_raw::Handle,
@@ -163,6 +175,18 @@ unsafe extern "efiapi" fn driver_supported<T: Driver>(
     this.driver.supported(agent, controller, remaining).status()
 }
 
+/// `Start` callback of the driver binding protocol.
+///
+/// # Safety
+///
+/// This is called through the protocol installed by [`install`], usually by
+/// the firmware. The caller must ensure that:
+/// - `this` is null or points to the [`DriverBindingProtocol`] embedded in the
+///   leaked `DriverBindingInterface<T>`, and no other reference to that
+///   interface exists during the call.
+/// - `controller` is null or a valid handle.
+/// - `remaining` is null or points to a valid device path that stays valid
+///   for the duration of the call.
 unsafe extern "efiapi" fn driver_start<T: Driver>(
     this: *const DriverBindingProtocol,
     controller: uefi_raw::Handle,
@@ -194,6 +218,16 @@ unsafe extern "efiapi" fn driver_start<T: Driver>(
     this.driver.start(agent, controller, remaining).status()
 }
 
+/// `Stop` callback of the driver binding protocol.
+///
+/// # Safety
+///
+/// This is called through the protocol installed by [`install`], usually by
+/// the firmware. The caller must ensure that:
+/// - `this` is null or points to the [`DriverBindingProtocol`] embedded in the
+///   leaked `DriverBindingInterface<T>`, and no other reference to that
+///   interface exists during the call.
+/// - `controller` is null or a valid handle.
 unsafe extern "efiapi" fn driver_stop<T: Driver>(
     this: *const DriverBindingProtocol,
     controller: uefi_raw::Handle,

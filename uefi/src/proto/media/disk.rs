@@ -123,6 +123,10 @@ impl DiskIo2 {
     /// Because of the asynchronous nature of the disk transaction, manual lifetime
     /// tracking is required.
     ///
+    /// `buffer` must be valid for writes of `len` bytes. `buffer` and `token`
+    /// (if any) must stay valid until the request completes, which may be after
+    /// this function returns.
+    ///
     /// # Errors
     /// * [`Status::INVALID_PARAMETER`] The read request contains device addresses that are not valid for the device.
     /// * [`Status::OUT_OF_RESOURCES`]  The request could not be completed due to a lack of resources.
@@ -160,6 +164,10 @@ impl DiskIo2 {
     ///
     /// Because of the asynchronous nature of the disk transaction, manual lifetime
     /// tracking is required.
+    ///
+    /// `buffer` must be valid for reads of `len` bytes. `buffer` and `token`
+    /// (if any) must stay valid until the request completes, which may be after
+    /// this function returns.
     ///
     /// # Errors
     /// * [`Status::INVALID_PARAMETER`] The write request contains device addresses that are not valid for the device.

@@ -215,7 +215,12 @@ impl error::Error for BuildError {}
 /// The methods of this trait are safe to call, but the trait itself is
 /// `unsafe` because an incorrect implementation could cause
 /// unsafety. In particular, the `write_data` is required to
-/// completely initialize all bytes in the output slice.
+/// completely initialize all bytes in the output slice. The node it writes
+/// must also have a header length equal to [`size_in_bytes`], as
+/// [`DevicePathBuilder::finalize`] relies on it to return a valid
+/// [`DevicePath`].
+///
+/// [`size_in_bytes`]: BuildNode::size_in_bytes
 ///
 /// [`&DevicePathNode`]: DevicePathNode
 pub unsafe trait BuildNode {
@@ -232,7 +237,9 @@ pub unsafe trait BuildNode {
     fn write_data(&self, out: &mut [MaybeUninit<u8>]);
 }
 
-// SAFETY: The type satisfies the contract required by this unsafe impl.
+// SAFETY: `write_data` copies the whole node, including its header, so its
+// header length equals `size_in_bytes`. With `out` of that length, as `push`
+// passes it, all bytes of `out` are initialized.
 unsafe impl BuildNode for &DevicePathNode {
     fn size_in_bytes(&self) -> Result<u16, BuildError> {
         Ok(self.header.length())

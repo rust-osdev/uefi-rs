@@ -52,7 +52,7 @@ impl BootServiceCapability {
     /// Supported hash algorithms.
     #[must_use]
     pub fn hash_algorithm(&self) -> HashAlgorithm {
-        // Safety: the value should always be 0x1 (indicating SHA-1), but
+        // SAFETY: the value should always be 0x1 (indicating SHA-1), but
         // we don't care if it's some unexpected value.
         HashAlgorithm::from_bits_retain(u32::from(self.0.hash_algorithm_bitmap))
     }
@@ -103,7 +103,8 @@ impl PcrEvent {
     /// # Safety
     ///
     /// The memory from `ptr` up to `last_entry`, or up to the end of the
-    /// event if `ptr` is the last entry, must be valid for reads.
+    /// event if `ptr` is the last entry, must be valid for reads. It must stay
+    /// valid and unmodified for the returned lifetime `'a`.
     pub(super) unsafe fn from_ptr<'a>(ptr: *const u8, last_entry: *const u8) -> Option<&'a Self> {
         // `None` for the last event, whose end is unknown.
         let available = (ptr < last_entry).then(|| last_entry.addr() - ptr.addr());
@@ -114,7 +115,9 @@ impl PcrEvent {
         }
         // Get the `event_size` field.
         let ptr_u32: *const u32 = ptr.cast();
-        // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+        // SAFETY: The `event_data_size` field at byte offset 28 is within the
+        // `HEADER_SIZE` bytes, which are readable per this function's safety
+        // contract (checked by `fits` unless this is the last event).
         let event_size = unsafe { ptr_u32.add(7).read_unaligned() };
         let event_size = usize_from_u32(event_size);
         if !fits(Self::HEADER_SIZE.checked_add(event_size)?) {
@@ -280,6 +283,13 @@ pub struct EventLog<'a> {
 }
 
 impl EventLog<'_> {
+    /// Creates an event log from the pointers reported by the firmware.
+    ///
+    /// # Safety
+    ///
+    /// Unless `location` or `last_entry` is null, the memory from `location`
+    /// up to the end of the event at `last_entry` must be valid for reads. It
+    /// must stay valid and unmodified for the lifetime of the returned value.
     pub(super) const unsafe fn new(
         location: *const u8,
         last_entry: *const u8,
@@ -347,7 +357,7 @@ impl<'a> Iterator for EventLogIter<'a> {
             return None;
         }
 
-        // Safety: we trust that the protocol has given us a valid range
+        // SAFETY: we trust that the protocol has given us a valid range
         // of memory to read from.
         let event = unsafe { PcrEvent::from_ptr(self.location, self.log.last_entry) }?;
 
@@ -556,7 +566,9 @@ mod tests {
         assert_eq!(event.event_data(), data);
 
         let event_ptr: *const PcrEvent = event;
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `event_ptr` comes from the `event` reference, which is valid
+        // for `size_of_val(event)` bytes. `PcrEvent` is packed, so all of them
+        // are initialized.
         let bytes = unsafe { slice::from_raw_parts(event_ptr.cast::<u8>(), size_of_val(event)) };
         #[rustfmt::skip]
         assert_eq!(bytes, [

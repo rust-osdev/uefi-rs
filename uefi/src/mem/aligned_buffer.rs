@@ -69,14 +69,16 @@ impl AlignedBuffer {
     /// Get the underlying memory region as immutable slice.
     #[must_use]
     pub const fn as_slice(&self) -> &[u8] {
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `ptr` owns `size()` bytes that were zero-initialized at allocation
+        // (or is dangling and aligned for size 0) and lives as long as `self`.
         unsafe { slice::from_raw_parts(self.ptr(), self.size()) }
     }
 
     /// Get the underlying memory region as mutable slice.
     #[must_use]
     pub const fn as_slice_mut(&mut self) -> &mut [u8] {
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `ptr` owns `size()` bytes that were zero-initialized at allocation
+        // (or is dangling and aligned for size 0), and `&mut self` grants exclusivity.
         unsafe { slice::from_raw_parts_mut(self.ptr_mut(), self.size()) }
     }
 

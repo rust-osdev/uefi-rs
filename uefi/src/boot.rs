@@ -68,7 +68,7 @@ static IMAGE_HANDLE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 #[must_use]
 pub fn image_handle() -> Handle {
     let ptr = IMAGE_HANDLE.load(Ordering::Acquire);
-    // Safety: the image handle must be valid. We know it is, because it was set
+    // SAFETY: the image handle must be valid. We know it is, because it was set
     // by `set_image_handle`, which has that same safety requirement.
     unsafe { Handle::from_ptr(ptr) }.expect("set_image_handle has not been called")
 }
@@ -125,7 +125,8 @@ fn boot_services_raw_panicking() -> NonNull<BootServices> {
 #[must_use]
 pub unsafe fn raise_tpl(tpl: Tpl) -> TplGuard {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     TplGuard {
@@ -165,7 +166,8 @@ pub fn allocate_pages(
     count: usize,
 ) -> Result<NonNull<u8>> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let (ty, initial_addr) = match allocation_type {
@@ -220,7 +222,8 @@ pub fn allocate_pages(
 /// * [`Status::INVALID_PARAMETER`]: `ptr` is not page aligned or is otherwise invalid.
 pub unsafe fn free_pages(ptr: NonNull<u8>, count: usize) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let addr = ptr.as_ptr() as PhysicalAddress;
@@ -252,7 +255,8 @@ pub unsafe fn free_pages(ptr: NonNull<u8>, count: usize) -> Result {
 ///   [`MemoryType::UNACCEPTED`], or in the range <code>[MemoryType::MAX]..=0x6fff_ffff</code>.
 pub fn allocate_pool(memory_type: MemoryType, size: usize) -> Result<NonNull<u8>> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut buffer = ptr::null_mut();
@@ -275,7 +279,8 @@ pub fn allocate_pool(memory_type: MemoryType, size: usize) -> Result<NonNull<u8>
 /// * [`Status::INVALID_PARAMETER`]: `ptr` is invalid.
 pub unsafe fn free_pool(ptr: NonNull<u8>) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: This pointer was allocated by the matching UEFI allocator.
@@ -291,7 +296,8 @@ pub unsafe fn free_pool(ptr: NonNull<u8>) -> Result {
 #[must_use]
 pub(crate) fn memory_map_size() -> MemoryMapMeta {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut map_size = 0;
@@ -385,7 +391,8 @@ pub fn memory_map(mt: MemoryType) -> Result<MemoryMapOwned> {
 ///   size larger than the buffer.
 pub(crate) fn get_memory_map(buf: &mut [u8]) -> Result<MemoryMapMeta> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut map_size = buf.len();
@@ -456,13 +463,14 @@ pub unsafe fn create_event(
     notify_ctx: Option<NonNull<c_void>>,
 ) -> Result<Event> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut event = ptr::null_mut();
 
     let notify_fn: Option<RawEventNotifyFn> =
-        // Safety: the argument types of the function pointers are defined
+        // SAFETY: the argument types of the function pointers are defined
         // differently, but are compatible and can be safely transmuted.
         unsafe { mem::transmute(notify_fn) };
 
@@ -530,7 +538,8 @@ pub unsafe fn create_event_ex(
     event_group: Option<&Guid>,
 ) -> Result<Event> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     if bt.header.revision < Revision::EFI_2_00 {
@@ -540,7 +549,7 @@ pub unsafe fn create_event_ex(
     let mut event = ptr::null_mut();
 
     let notify_fn: Option<RawEventNotifyFn> =
-        // Safety: the argument types of the function pointers are defined
+        // SAFETY: the argument types of the function pointers are defined
         // differently, but are compatible and can be safely transmuted.
         unsafe { mem::transmute(notify_fn) };
 
@@ -579,7 +588,8 @@ pub unsafe fn create_event_ex(
 /// [`NOTIFY_SIGNAL`]: EventType::NOTIFY_SIGNAL
 pub fn check_event(event: &Event) -> Result<bool> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: `event` is valid by construction of `Event`.
@@ -613,7 +623,8 @@ pub fn check_event(event: &Event) -> Result<bool> {
 /// [`NOTIFY_SIGNAL`]: EventType::NOTIFY_SIGNAL
 pub fn signal_event(event: &Event) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: `event` is valid by construction of `Event`.
@@ -632,7 +643,8 @@ pub fn signal_event(event: &Event) -> Result {
 /// allowed to return an error if needed.
 pub fn close_event(event: Event) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: `event` is valid by construction of `Event`. It is consumed here,
@@ -649,7 +661,8 @@ pub fn close_event(event: Event) -> Result {
 /// [`TIMER`]: EventType::TIMER
 pub fn set_timer(event: &Event, trigger_time: TimerTrigger) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let time = trigger_time.to_100ns_steps();
@@ -697,7 +710,8 @@ pub fn set_timer(event: &Event, trigger_time: TimerTrigger) -> Result {
 /// [`NOTIFY_SIGNAL`]: EventType::NOTIFY_SIGNAL
 pub fn wait_for_event(events: &[Event]) -> Result<usize, Option<usize>> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let number_of_events = events.len();
@@ -743,7 +757,8 @@ pub fn connect_controller(
     recursive: bool,
 ) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let driver_image: *const uefi_raw::Handle = if let Some(last) = driver_image.last() {
@@ -792,7 +807,8 @@ pub fn disconnect_controller(
     child: Option<Handle>,
 ) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: Only handles are passed, which are valid by construction of `Handle`.
@@ -816,6 +832,9 @@ pub fn disconnect_controller(
 /// # Safety
 ///
 /// The caller is responsible for ensuring that they pass a valid `Guid` for `protocol`.
+/// `interface` must point to a valid instance of the protocol identified by
+/// `protocol`, and the interface must stay valid for as long as it is
+/// installed.
 ///
 /// # Errors
 ///
@@ -827,7 +846,8 @@ pub unsafe fn install_protocol_interface(
     interface: *const c_void,
 ) -> Result<Handle> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut handle = Handle::opt_to_ptr(handle);
@@ -871,7 +891,8 @@ pub unsafe fn reinstall_protocol_interface(
     new_interface: *const c_void,
 ) -> Result<()> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: `protocol` outlives the call. Per this function's safety contract,
@@ -903,7 +924,8 @@ pub unsafe fn uninstall_protocol_interface(
     interface: *const c_void,
 ) -> Result<()> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: `protocol` outlives the call. Per this function's safety contract,
@@ -1047,7 +1069,8 @@ pub unsafe fn install_multiple_protocol_interfaces(
     }
 
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut handle = Handle::opt_to_ptr(handle);
@@ -1124,7 +1147,8 @@ pub unsafe fn uninstall_multiple_protocol_interfaces(
     }
 
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: The removal of the interfaces is allowed by the caller.
@@ -1155,7 +1179,8 @@ pub fn register_protocol_notify(
     event: &Event,
 ) -> Result<SearchType<'static>> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut key = ptr::null_mut();
@@ -1178,7 +1203,8 @@ pub fn register_protocol_notify(
 /// * [`Status::OUT_OF_RESOURCES`]: out of memory.
 pub fn protocols_per_handle(handle: Handle) -> Result<ProtocolsPerHandle> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut protocols = ptr::null_mut();
@@ -1227,7 +1253,8 @@ pub fn locate_device_path<P: ProtocolPointer + ?Sized>(
     device_path: &mut &DevicePath,
 ) -> Result<Handle> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut handle = ptr::null_mut();
@@ -1280,7 +1307,8 @@ pub fn locate_handle<'buf>(
     buffer: &'buf mut [MaybeUninit<Handle>],
 ) -> Result<&'buf [Handle], Option<usize>> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // Obtain the needed data from the parameters.
@@ -1335,7 +1363,8 @@ pub fn locate_handle<'buf>(
 /// * [`Status::INVALID_PARAMETER`]: the firmware returned a null handle.
 pub fn locate_handle_buffer(search_ty: SearchType) -> Result<HandleBuffer> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let (ty, guid, key) = match search_ty {
@@ -1490,7 +1519,8 @@ pub unsafe fn open_protocol<P: ProtocolPointer + ?Sized>(
     attributes: OpenProtocolAttributes,
 ) -> Result<ScopedProtocol<P>> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut interface = ptr::null_mut();
@@ -1541,7 +1571,7 @@ pub unsafe fn open_protocol<P: ProtocolPointer + ?Sized>(
 pub fn open_protocol_exclusive<P: ProtocolPointer + ?Sized>(
     handle: Handle,
 ) -> Result<ScopedProtocol<P>> {
-    // Safety: opening in exclusive mode with the correct agent
+    // SAFETY: opening in exclusive mode with the correct agent
     // handle set ensures that the protocol cannot be modified or
     // removed while it is open, so this usage is safe.
     unsafe {
@@ -1567,7 +1597,8 @@ pub fn test_protocol<P: ProtocolPointer + ?Sized>(params: OpenProtocolParams) ->
     const TEST_PROTOCOL: u32 = 0x04;
 
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut interface = ptr::null_mut();
@@ -1619,7 +1650,8 @@ pub fn test_protocol<P: ProtocolPointer + ?Sized>(params: OpenProtocolParams) ->
 ///   should not be started.
 pub fn load_image(parent_image_handle: Handle, source: LoadImageSource) -> Result<Handle> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let (boot_policy, device_path, source_buffer, source_size) = source.to_ffi_params();
@@ -1652,7 +1684,8 @@ pub fn load_image(parent_image_handle: Handle, source: LoadImageSource) -> Resul
 /// * [`Status::INVALID_PARAMETER`]: `image_handle` is not valid.
 pub fn unload_image(image_handle: Handle) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: `image_handle` is valid by construction of `Handle`, and the
@@ -1670,7 +1703,8 @@ pub fn unload_image(image_handle: Handle) -> Result {
 ///   should not be started.
 pub fn start_image(image_handle: Handle) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // TODO: implement returning exit data to the caller.
@@ -1715,7 +1749,8 @@ pub unsafe fn exit(
     exit_data: *mut Char16,
 ) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: Per this function's safety contract, the application's resources
@@ -1734,9 +1769,15 @@ pub unsafe fn exit(
 }
 
 /// Get the current memory map and exit boot services.
+///
+/// # Safety
+///
+/// The caller must ensure that no references to boot-services data remain,
+/// because they become invalid once boot services are exited.
 unsafe fn get_memory_map_and_exit_boot_services(buf: &mut [u8]) -> Result<MemoryMapMeta> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // Get the memory map.
@@ -1747,9 +1788,8 @@ unsafe fn get_memory_map_and_exit_boot_services(buf: &mut [u8]) -> Result<Memory
     // what boot services functions can be called. In UEFI 2.8 and earlier,
     // only `get_memory_map` and `exit_boot_services` are allowed. Starting
     // in UEFI 2.9 other memory allocation functions may also be called.
-    // SAFETY: `map_key` is from the memory map retrieved above. The only caller,
-    // `exit_boot_services`, ensures that no references to boot-services
-    // data remain.
+    // SAFETY: `map_key` is from the memory map retrieved above. Per this
+    // function's safety contract, no references to boot-services data remain.
     unsafe { (bt.exit_boot_services)(image_handle().as_ptr(), memory_map.map_key.0) }
         .to_result_with_val(|| memory_map)
 }
@@ -1875,7 +1915,8 @@ pub unsafe fn install_configuration_table(
     table_ptr: *const c_void,
 ) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     // SAFETY: `guid_entry` is `'static`. Per this function's safety contract,
@@ -1903,7 +1944,8 @@ pub unsafe fn install_configuration_table(
 /// [`runtime::get_next_high_monotonic_count`]: crate::runtime::get_next_high_monotonic_count
 pub fn get_next_monotonic_count() -> Result<u64> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let mut count = 0;
@@ -1942,7 +1984,8 @@ pub fn set_watchdog_timer(
     data: Option<&mut [u16]>,
 ) -> Result {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let (data_size, data) = data
@@ -1965,7 +2008,8 @@ pub fn set_watchdog_timer(
 /// Stalls execution for the given duration.
 pub fn stall(duration: Duration) {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
 
     let microseconds = duration.as_micros() as usize;
@@ -2010,7 +2054,8 @@ pub fn get_image_file_system(image_handle: Handle) -> Result<ScopedProtocol<Simp
 /// * [`Status::INVALID_PARAMETER`]
 pub fn calculate_crc32(data: &[u8]) -> Result<u32> {
     let bt = boot_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `bt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let bt = unsafe { bt.as_ref() };
     let mut crc = 0u32;
 
@@ -2058,7 +2103,6 @@ impl Deref for ProtocolsPerHandle {
         // * Protocol GUIDs should be constants or statics, so a 'static
         //   lifetime (of the individual pointers, not the overall slice) can be
         //   assumed.
-        // SAFETY: The pointer is valid for the requested slice length.
         unsafe { slice::from_raw_parts(ptr, self.count) }
     }
 }
@@ -2145,7 +2189,8 @@ impl<P: Protocol + ?Sized> Drop for ScopedProtocol<P> {
             return;
         }
         let bt = boot_services_raw_panicking();
-        // SAFETY: The pointer is not null and we assume it to be initialized.
+        // SAFETY: `bt` comes from the system table, which is valid per the
+        // requirements of `set_system_table`.
         let bt = unsafe { bt.as_ref() };
 
         // SAFETY: These are the parameters used to open the protocol, and the
@@ -2232,7 +2277,8 @@ impl Drop for TplGuard {
             return;
         }
         let bt = boot_services_raw_panicking();
-        // SAFETY: The pointer is not null and we assume it to be initialized.
+        // SAFETY: `bt` comes from the system table, which is valid per the
+        // requirements of `set_system_table`.
         let bt = unsafe { bt.as_ref() };
 
         // SAFETY: `old_tpl` is the TPL that `raise_tpl` returned when creating this

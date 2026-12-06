@@ -20,6 +20,8 @@ impl AcpiTable {
     ///
     /// # Safety
     ///
+    /// `acpi_table_ptr` must be valid for reads of `acpi_table_size` bytes.
+    ///
     /// When installing ACPI table, the data pointed to by
     /// `acpi_table_ptr` must be a pool allocation of type
     /// [`ACPI_RECLAIM`] or other type suitable for data handed off to

@@ -547,6 +547,12 @@ impl DevicePath {
     /// Calculate the size in bytes of the entire `DevicePath` starting
     /// at `ptr`. This adds up each node's length, including the
     /// end-entire node.
+    ///
+    /// # Safety
+    ///
+    /// `ptr` must point to a valid device path: a sequence of nodes with
+    /// correct length fields, terminated by an end-entire node, all of it
+    /// valid for reads.
     unsafe fn size_in_bytes_from_ptr(ptr: *const c_void) -> usize {
         let mut ptr = ptr.cast::<u8>();
         let mut total_size_in_bytes: usize = 0;

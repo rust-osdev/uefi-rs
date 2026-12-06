@@ -233,7 +233,7 @@ impl UsbIo {
     /// Returns information about USB devices, including the device's class, subclass, and number
     /// of configurations.
     pub fn device_descriptor(&mut self) -> Result<DeviceDescriptor> {
-        // SAFETY: The C descriptor is immediately filled by firmware.
+        // SAFETY: `DeviceDescriptor` has only integer fields, so all zeroes are valid.
         let mut device_descriptor = unsafe { mem::zeroed() };
 
         // SAFETY: `self.0` is a valid protocol instance, and `device_descriptor`
@@ -244,7 +244,7 @@ impl UsbIo {
 
     /// Returns information about the active configuration of the USB device.
     pub fn config_descriptor(&mut self) -> Result<ConfigDescriptor> {
-        // SAFETY: The C descriptor is immediately filled by firmware.
+        // SAFETY: `ConfigDescriptor` has only integer fields, so all zeroes are valid.
         let mut config_descriptor = unsafe { mem::zeroed() };
 
         // SAFETY: `self.0` is a valid protocol instance, and `config_descriptor`
@@ -255,7 +255,7 @@ impl UsbIo {
 
     /// Returns information about the interface of the USB device.
     pub fn interface_descriptor(&mut self) -> Result<InterfaceDescriptor> {
-        // SAFETY: The C descriptor is immediately filled by firmware.
+        // SAFETY: `InterfaceDescriptor` has only integer fields, so all zeroes are valid.
         let mut interface_descriptor = unsafe { mem::zeroed() };
 
         // SAFETY: `self.0` is a valid protocol instance, and `interface_descriptor`
@@ -266,7 +266,7 @@ impl UsbIo {
 
     /// Returns information about the interface of the USB device.
     pub fn endpoint_descriptor(&mut self, endpoint: u8) -> Result<EndpointDescriptor> {
-        // SAFETY: The C descriptor is immediately filled by firmware.
+        // SAFETY: `EndpointDescriptor` has only integer fields, so all zeroes are valid.
         let mut endpoint_descriptor = unsafe { mem::zeroed() };
 
         // SAFETY: `self.0` is a valid protocol instance, and `endpoint_descriptor`

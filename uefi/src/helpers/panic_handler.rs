@@ -14,7 +14,7 @@ fn print_to_stdout(info: &PanicInfo) {
     let Some(st) = table::system_table_raw() else {
         return;
     };
-    // SAFETY: The system table pointer is live here.
+    // SAFETY: The system table is valid per the requirements of `set_system_table`.
     let st = unsafe { st.as_ref() };
     if st.boot_services.is_null() || st.stdout.is_null() {
         return;
@@ -44,7 +44,7 @@ fn panic_handler(info: &PanicInfo) -> ! {
         let mut dummy = 0u64;
         // FIXME: May need different counter values in debug & release builds
         for i in 0..300_000_000 {
-            // SAFETY: we own the memory.
+            // SAFETY: `&mut dummy` is a valid and exclusive pointer to a local.
             unsafe {
                 ptr::write_volatile(&mut dummy, i);
             }
@@ -63,7 +63,8 @@ fn panic_handler(info: &PanicInfo) -> ! {
         _ => {
             // If the system table is available, use UEFI's standard shutdown mechanism
             if let Some(st) = crate::table::system_table_raw() {
-                // SAFETY: The handle is known to point to live storage here.
+                // SAFETY: The system table is valid per the requirements of
+                // `set_system_table`.
                 if !unsafe { st.as_ref().runtime_services }.is_null() {
                     crate::runtime::reset(crate::runtime::ResetType::SHUTDOWN, crate::Status::ABORTED, None);
                 }
@@ -76,7 +77,8 @@ fn panic_handler(info: &PanicInfo) -> ! {
             cfg_select! {
                 target_arch = "x86_64" => {
                     loop {
-                        // SAFETY: No side-effects on memory.
+                        // SAFETY: `hlt` waits for the next interrupt and touches
+                        // no memory or stack, as declared by `nomem` and `nostack`.
                         unsafe {
                             // Try to at least keep CPU from running at 100%
                             core::arch::asm!("hlt", options(nomem, nostack));
@@ -85,7 +87,8 @@ fn panic_handler(info: &PanicInfo) -> ! {
                 }
                 target_arch = "aarch64" => {
                     loop {
-                        // SAFETY: No side-effects on memory.
+                        // SAFETY: The instruction accesses neither memory nor the
+                        // stack, as declared by `nomem` and `nostack`.
                         unsafe {
                             // Try to at least keep CPU from running at 100%
                             core::arch::asm!("hlt 420", options(nomem, nostack));

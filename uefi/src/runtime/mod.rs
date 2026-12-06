@@ -48,7 +48,8 @@ fn runtime_services_raw_panicking() -> NonNull<RuntimeServices> {
 /// Query the current time and date information.
 pub fn get_time() -> Result<Time> {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     let mut time = Time::invalid();
@@ -61,7 +62,8 @@ pub fn get_time() -> Result<Time> {
 /// Query the current time and date information and the RTC capabilities.
 pub fn get_time_and_caps() -> Result<(Time, TimeCapabilities)> {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     let mut time = Time::invalid();
@@ -91,7 +93,8 @@ pub fn get_time_and_caps() -> Result<(Time, TimeCapabilities)> {
 /// [`boot::get_next_monotonic_count`]: crate::boot::get_next_monotonic_count
 pub fn get_next_high_monotonic_count() -> Result<u32> {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     let mut high_count = 0;
@@ -110,7 +113,8 @@ pub fn get_next_high_monotonic_count() -> Result<u32> {
 /// use this function at the same time without synchronisation.
 pub unsafe fn set_time(time: &Time) -> Result {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     let time: *const Time = time;
@@ -134,7 +138,8 @@ pub unsafe fn set_time(time: &Time) -> Result {
 ///   after exiting boot services.
 pub fn variable_exists(name: &CStr16, vendor: &VariableVendor) -> Result<bool> {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     let attributes = ptr::null_mut();
@@ -187,7 +192,8 @@ pub fn get_variable<'buf>(
     buf: &'buf mut [u8],
 ) -> Result<(&'buf mut [u8], VariableAttributes), Option<usize>> {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     let mut attributes = VariableAttributes::empty();
@@ -270,7 +276,8 @@ pub fn get_next_variable_key(
     vendor: &mut VariableVendor,
 ) -> Result<(), Option<usize>> {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     let mut name_size_in_bytes = size_of_val(name);
@@ -408,7 +415,8 @@ pub fn set_variable(
     data: &[u8],
 ) -> Result {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     // SAFETY: `name` is null-terminated, `vendor` outlives the call, and `data` is
@@ -454,7 +462,8 @@ pub fn delete_variable(name: &CStr16, vendor: &VariableVendor) -> Result {
 ///   supported on this platform, or the UEFI version is less than 2.0.
 pub fn query_variable_info(attributes: VariableAttributes) -> Result<VariableStorageInfo> {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     if rt.header.revision < Revision::EFI_2_00 {
@@ -496,7 +505,8 @@ pub fn update_capsule(
     capsule_block_descriptors: &[CapsuleBlockDescriptor],
 ) -> Result {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     // SAFETY: `&CapsuleHeader` has pointer layout, so this passes `len()` valid
@@ -528,7 +538,8 @@ pub fn update_capsule(
 ///   boot services.
 pub fn query_capsule_capabilities(capsule_header_array: &[&CapsuleHeader]) -> Result<CapsuleInfo> {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     let mut info = CapsuleInfo::default();
@@ -595,7 +606,8 @@ pub fn query_capsule_capabilities(capsule_header_array: &[&CapsuleHeader]) -> Re
 /// [`RtSupported::RESET_SYSTEM`]: uefi_raw::table::rt_properties::RtSupported::RESET_SYSTEM
 pub fn reset(reset_type: ResetType, status: Status, data: Option<&[u8]>) {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     let (size, data) = data
@@ -619,7 +631,9 @@ pub fn reset(reset_type: ResetType, status: Status, data: Option<&[u8]>) {
 ///
 /// # Safety
 ///
-/// The caller must ensure the memory map is valid.
+/// The caller must ensure the memory map is valid, and that
+/// `new_system_table_virtual_addr` is the valid new virtual address of the
+/// system table under that map.
 ///
 /// # Errors
 ///
@@ -634,7 +648,8 @@ pub unsafe fn set_virtual_address_map(
     new_system_table_virtual_addr: *const SystemTable,
 ) -> Result {
     let rt = runtime_services_raw_panicking();
-    // SAFETY: The pointer is not null and we assume it to be initialized.
+    // SAFETY: `rt` comes from the system table, which is valid per the
+    // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
     // Unsafe Code Guidelines guarantees that there is no padding in an array or a slice
@@ -651,8 +666,9 @@ pub unsafe fn set_virtual_address_map(
         .to_result()?;
 
     // Update the global system table pointer.
-    // SAFETY: `new_system_table_virtual_addr` is the caller's translation of the
-    // system table to its new virtual address, as documented above.
+    // SAFETY: Per this function's safety contract,
+    // `new_system_table_virtual_addr` is the valid new address of the system
+    // table.
     unsafe { table::set_system_table(new_system_table_virtual_addr) };
 
     Ok(())

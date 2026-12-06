@@ -21,7 +21,7 @@ use core::slice;
 #[must_use]
 pub fn firmware_vendor() -> &'static CStr16 {
     let st = table::system_table_raw_panicking();
-    // SAFETY: The system table pointer is live here.
+    // SAFETY: The system table is valid per the requirements of `set_system_table`.
     let st = unsafe { st.as_ref() };
 
     let vendor: *const Char16 = st.firmware_vendor.cast();
@@ -40,7 +40,7 @@ pub fn firmware_vendor() -> &'static CStr16 {
 #[must_use]
 pub fn firmware_revision() -> u32 {
     let st = table::system_table_raw_panicking();
-    // SAFETY: The system table pointer is live here.
+    // SAFETY: The system table is valid per the requirements of `set_system_table`.
     let st = unsafe { st.as_ref() };
 
     st.firmware_revision
@@ -51,7 +51,7 @@ pub fn firmware_revision() -> u32 {
 #[must_use]
 pub fn uefi_revision() -> Revision {
     let st = table::system_table_raw_panicking();
-    // SAFETY: The system table pointer is live here.
+    // SAFETY: The system table is valid per the requirements of `set_system_table`.
     let st = unsafe { st.as_ref() };
 
     st.header.revision
@@ -86,7 +86,7 @@ where
     F: FnMut(&[ConfigTableEntry]) -> R,
 {
     let st = table::system_table_raw_panicking();
-    // SAFETY: The system table pointer is live here.
+    // SAFETY: The system table is valid per the requirements of `set_system_table`.
     let st = unsafe { st.as_ref() };
 
     let ptr: *const ConfigTableEntry = st.configuration_table.cast();
@@ -128,7 +128,9 @@ where
 
     let stdin: *mut Input = st.stdin.cast();
 
-    // SAFETY: The pointer is not null, aligned, and initialized.
+    // SAFETY: `stdin` is non-null and stays valid while boot services are active,
+    // and `Input` is `repr(transparent)` over the raw protocol. Exclusivity relies on
+    // `f` not re-entering, as documented above.
     let stdin = unsafe { &mut *stdin };
 
     f(stdin)
@@ -153,7 +155,7 @@ where
     F: FnMut(&mut Output) -> R,
 {
     let st = table::system_table_raw_panicking();
-    // SAFETY: The system table pointer is live here.
+    // SAFETY: The system table is valid per the requirements of `set_system_table`.
     let st = unsafe { st.as_ref() };
     // The I/O protocols cannot be used after exiting boot services.
     assert!(!st.boot_services.is_null(), "boot services are not active");
@@ -161,7 +163,9 @@ where
 
     let stdout: *mut Output = st.stdout.cast();
 
-    // SAFETY: The pointer is not null, aligned, and initialized.
+    // SAFETY: `stdout` is non-null and stays valid while boot services are active,
+    // and `Output` is `repr(transparent)` over the raw protocol. Exclusivity relies on
+    // `f` not re-entering, as documented above.
     let stdout = unsafe { &mut *stdout };
 
     f(stdout)
@@ -182,7 +186,7 @@ where
     F: FnMut(&mut Output) -> R,
 {
     let st = table::system_table_raw_panicking();
-    // SAFETY: The system table pointer is live here.
+    // SAFETY: The system table is valid per the requirements of `set_system_table`.
     let st = unsafe { st.as_ref() };
     // The I/O protocols cannot be used after exiting boot services.
     assert!(!st.boot_services.is_null(), "boot services are not active");
@@ -190,7 +194,9 @@ where
 
     let stderr: *mut Output = st.stderr.cast();
 
-    // SAFETY: The pointer is not null, aligned, and initialized.
+    // SAFETY: `stderr` is non-null and stays valid while boot services are active,
+    // and `Output` is `repr(transparent)` over the raw protocol. Exclusivity relies on
+    // `f` not re-entering, as documented above.
     let stderr = unsafe { &mut *stderr };
 
     f(stderr)

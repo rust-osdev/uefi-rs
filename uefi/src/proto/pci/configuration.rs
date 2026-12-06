@@ -97,7 +97,8 @@ pub(crate) unsafe fn parse(base: *const c_void) -> Vec<QwordAddressSpaceDescript
     }
 
     // Phase 2: parse descriptors from resource table
-    // SAFETY: The pointer is valid for the requested slice length.
+    // SAFETY: Phase 1 only advanced `offset` over complete QWORD descriptors before
+    // the End Tag, which this function's contract guarantees are readable.
     let mut bfr: &[u8] = unsafe { slice::from_raw_parts(base, offset) };
     let mut descriptors = Vec::new();
     while !bfr.is_empty() {

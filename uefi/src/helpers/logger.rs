@@ -27,6 +27,15 @@ static LOGGER: Logger = Logger::new();
 ///
 /// This is unsafe because you must arrange for the logger to be reset with
 /// disable() on exit from UEFI boot services.
+///
+/// # Safety
+///
+/// The logger writes to the system table's stdout. The caller must ensure
+/// that [`disable`] is called before that [`Output`] becomes invalid, at the
+/// latest when boot services are exited. [`boot::exit_boot_services`] does
+/// this automatically.
+///
+/// [`boot::exit_boot_services`]: crate::boot::exit_boot_services
 pub unsafe fn init() {
     // Connect the logger to stdout.
     system::with_stdout(|stdout| {

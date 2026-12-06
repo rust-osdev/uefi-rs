@@ -39,6 +39,10 @@
   attributes can make memory of the running image inaccessible, read-only, or
   non-executable, and clearing them removes protection that other code may rely
   on.
+- **Breaking**: `BlockIO2::flush_blocks_ex` and `DiskIo2::flush_disk` are now
+  `unsafe`, like the other `*_ex` functions. With a token, the firmware
+  completes the flush asynchronously and writes to the token after the
+  function returns.
 - The panic handler of the `panic_handler` feature now reports the panic via
   `log::error!` if a logger is set up and only falls back to `stdout`
   otherwise. This way, panics are visible on serial or debugcon loggers,

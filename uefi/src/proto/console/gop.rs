@@ -611,7 +611,8 @@ impl FrameBuffer<'_> {
     ///
     /// This operation is unsafe because...
     /// - You must honor the pixel format and stride specified by the mode info
-    /// - There is no bound checking on memory accesses in release mode
+    /// - `index` must be less than [`size`](Self::size). This is only checked
+    ///   in debug builds.
     #[inline]
     pub unsafe fn write_byte(&mut self, index: usize, value: u8) {
         debug_assert!(index < self.size, "Frame buffer accessed out of bounds");
@@ -626,7 +627,8 @@ impl FrameBuffer<'_> {
     ///
     /// This operation is unsafe because...
     /// - You must honor the pixel format and stride specified by the mode info
-    /// - There is no bound checking on memory accesses in release mode
+    /// - `index` must be less than [`size`](Self::size). This is only checked
+    ///   in debug builds.
     #[inline]
     #[must_use]
     pub unsafe fn read_byte(&self, index: usize) -> u8 {
@@ -649,8 +651,8 @@ impl FrameBuffer<'_> {
     /// - You must honor the pixel format and stride specified by the mode info
     /// - The frame buffer address plus `index` must be aligned to
     ///   `align_of::<T>()`, as the value is accessed as a `T`
-    /// - There is no bound or alignment checking on memory accesses in
-    ///   release mode
+    /// - `index + size_of::<T>()` must not exceed [`size`](Self::size)
+    /// - Bounds and alignment are only checked in debug builds
     #[inline]
     pub unsafe fn write_value<T>(&mut self, index: usize, value: T) {
         debug_assert!(
@@ -678,12 +680,13 @@ impl FrameBuffer<'_> {
     /// # Safety
     ///
     /// This operation is unsafe because...
-    /// - It is your responsibility to make sure that the value type makes sense
+    /// - It is your responsibility to make sure that the value type makes sense:
+    ///   the bytes read must be a valid `T`
     /// - You must honor the pixel format and stride specified by the mode info
     /// - The frame buffer address plus `index` must be aligned to
     ///   `align_of::<T>()`, as the value is accessed as a `T`
-    /// - There is no bound or alignment checking on memory accesses in
-    ///   release mode
+    /// - `index + size_of::<T>()` must not exceed [`size`](Self::size)
+    /// - Bounds and alignment are only checked in debug builds
     #[inline]
     #[must_use]
     pub unsafe fn read_value<T>(&self, index: usize) -> T {

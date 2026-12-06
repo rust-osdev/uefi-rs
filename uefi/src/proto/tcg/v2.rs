@@ -469,7 +469,8 @@ impl<'a> PcrEvent<'a> {
     /// # Safety
     ///
     /// The memory from `ptr` up to `last_entry`, or up to the end of the
-    /// event if `ptr` is the last entry, must be valid for reads.
+    /// event if `ptr` is the last entry, must be valid for reads. It must stay
+    /// valid and unmodified for the returned lifetime `'a`.
     unsafe fn from_ptr(
         ptr: *const u8,
         header: EventLogHeader<'a>,

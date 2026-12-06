@@ -832,6 +832,9 @@ pub fn disconnect_controller(
 /// # Safety
 ///
 /// The caller is responsible for ensuring that they pass a valid `Guid` for `protocol`.
+/// `interface` must point to a valid instance of the protocol identified by
+/// `protocol`, and the interface must stay valid for as long as it is
+/// installed.
 ///
 /// # Errors
 ///

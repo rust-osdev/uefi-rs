@@ -103,7 +103,8 @@ impl PcrEvent {
     /// # Safety
     ///
     /// The memory from `ptr` up to `last_entry`, or up to the end of the
-    /// event if `ptr` is the last entry, must be valid for reads.
+    /// event if `ptr` is the last entry, must be valid for reads. It must stay
+    /// valid and unmodified for the returned lifetime `'a`.
     pub(super) unsafe fn from_ptr<'a>(ptr: *const u8, last_entry: *const u8) -> Option<&'a Self> {
         // `None` for the last event, whose end is unknown.
         let available = (ptr < last_entry).then(|| last_entry.addr() - ptr.addr());

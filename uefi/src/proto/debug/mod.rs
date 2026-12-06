@@ -137,7 +137,8 @@ impl DebugSupport {
     /// Note: Applications built with EDK2 (such as OVMF) ignore the `processor_index` parameter
     ///
     /// # Safety
-    /// `start` must be a c_void ptr to a valid memory address
+    /// `start` must be a c_void ptr to a valid memory address, and the whole
+    /// range `start..start + length` must be valid memory.
     pub unsafe fn invalidate_instruction_cache(
         &mut self,
         processor_index: usize,

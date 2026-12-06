@@ -284,6 +284,10 @@ impl BlockIO2 {
     /// Because of the asynchronous nature of the block transaction, manual lifetime
     /// tracking is required.
     ///
+    /// `buffer` must be valid for writes of `len` bytes. `buffer` and `token`
+    /// (if any) must stay valid until the request completes, which may be after
+    /// this function returns.
+    ///
     /// # Errors
     /// * [`Status::INVALID_PARAMETER`] The read request contains LBAs that are not valid, or the buffer is not on proper alignment.
     /// * [`Status::OUT_OF_RESOURCES`]  The request could not be completed due to a lack of resources.
@@ -319,6 +323,10 @@ impl BlockIO2 {
     /// # Safety
     /// Because of the asynchronous nature of the block transaction, manual
     /// lifetime tracking is required.
+    ///
+    /// `buffer` must be valid for reads of `len` bytes. `buffer` and `token`
+    /// (if any) must stay valid until the request completes, which may be after
+    /// this function returns.
     ///
     /// # Errors
     /// * [`Status::INVALID_PARAMETER`] The write request contains LBAs that are not valid, or the buffer is not on proper alignment.

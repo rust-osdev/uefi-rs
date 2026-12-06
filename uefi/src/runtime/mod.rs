@@ -597,7 +597,9 @@ pub fn reset(reset_type: ResetType, status: Status, data: Option<&[u8]>) -> ! {
 ///
 /// # Safety
 ///
-/// The caller must ensure the memory map is valid.
+/// The caller must ensure the memory map is valid, and that
+/// `new_system_table_virtual_addr` is the valid new virtual address of the
+/// system table under that map.
 ///
 /// # Errors
 ///
@@ -630,8 +632,9 @@ pub unsafe fn set_virtual_address_map(
         .to_result()?;
 
     // Update the global system table pointer.
-    // SAFETY: `new_system_table_virtual_addr` is the caller's translation of the
-    // system table to its new virtual address, as documented above.
+    // SAFETY: Per this function's safety contract,
+    // `new_system_table_virtual_addr` is the valid new address of the system
+    // table.
     unsafe { table::set_system_table(new_system_table_virtual_addr) };
 
     Ok(())

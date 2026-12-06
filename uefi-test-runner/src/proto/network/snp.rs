@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use core::ops::DerefMut;
+use core::ptr::NonNull;
 use core::time::Duration;
 use smoltcp::wire::{
     ETHERNET_HEADER_LEN, EthernetFrame, IPV4_HEADER_LEN, Ipv4Packet, UDP_HEADER_LEN, UdpPacket,
@@ -126,6 +127,13 @@ fn transmit_broadcast(
         .unwrap()
         .contains(InterruptStatus::TRANSMIT)
     {}
+
+    // The firmware owns the buffer until it is recycled. Some firmware also
+    // keeps reporting the transmit interrupt until then.
+    let recycled = simple_network
+        .get_recycled_transmit_buffer_status()
+        .expect("should get the recycled transmit buffer");
+    assert_eq!(recycled, NonNull::new(frame.as_mut_ptr()));
 }
 
 /// This test sends a simple UDP/IP packet to the `EchoService` (created by

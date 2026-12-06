@@ -10,8 +10,9 @@ use core::ffi;
 
 pub type FontHandle = *mut ffi::c_void;
 
-#[derive(Debug)]
-#[repr(C)]
+/// `EFI_HII_GLYPH_INFO`
+#[derive(Debug, Clone, Copy)]
+#[repr(C, packed)]
 pub struct HiiGlyphInfo {
     pub width: u16,
     pub height: u16,
@@ -19,6 +20,12 @@ pub struct HiiGlyphInfo {
     pub offset_y: i16,
     pub advance_x: i16,
 }
+
+// Compile-time ABI check.
+const _: () = {
+    assert!(size_of::<HiiGlyphInfo>() == 10);
+    assert!(align_of::<HiiGlyphInfo>() == 1);
+};
 
 bitflags::bitflags! {
     /// EFI_FONT_INFO_MASK

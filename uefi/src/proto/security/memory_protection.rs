@@ -59,19 +59,29 @@ impl MemoryProtection {
     /// Implementations typically require that the start and end of the memory
     /// region are aligned to the [UEFI page size].
     ///
+    /// # Safety
+    ///
+    /// Setting attributes restricts how the memory region can be accessed.
+    /// The caller must ensure that no code accesses the region in a way the
+    /// new attributes forbid, for example by writing to it after setting
+    /// [`READ_ONLY`], executing it after setting [`EXECUTE_PROTECT`], or
+    /// accessing it at all after setting [`READ_PROTECT`]. This includes the
+    /// code and data of the running image, such as its stack and heap.
+    ///
     /// [`READ_PROTECT`]: MemoryAttribute::READ_PROTECT
     /// [`EXECUTE_PROTECT`]: MemoryAttribute::EXECUTE_PROTECT
     /// [`READ_ONLY`]: MemoryAttribute::READ_ONLY
     /// [UEFI page size]: uefi::boot::PAGE_SIZE
-    pub fn set_memory_attributes(
-        &self,
+    pub unsafe fn set_memory_attributes(
+        &mut self,
         byte_region: Range<PhysicalAddress>,
         attributes: MemoryAttribute,
     ) -> Result {
         let (base_address, length) = range_to_base_and_len(byte_region);
-        // SAFETY: The memory is valid.
+        // SAFETY: The caller upholds the safety contract of this function.
         unsafe {
-            (self.0.set_memory_attributes)(&self.0, base_address, length, attributes).to_result()
+            (self.0.set_memory_attributes)(&mut self.0, base_address, length, attributes)
+                .to_result()
         }
     }
 
@@ -83,19 +93,28 @@ impl MemoryProtection {
     /// Implementations typically require that the start and end of the memory
     /// region are aligned to the [UEFI page size].
     ///
+    /// # Safety
+    ///
+    /// Clearing attributes weakens the protection of the memory region, for
+    /// example it makes data executable or read-only memory writable. The
+    /// caller must ensure that no code relies on the protection of the region,
+    /// such as firmware or images that expect their code to stay read-only or
+    /// their data to stay non-executable.
+    ///
     /// [`READ_PROTECT`]: MemoryAttribute::READ_PROTECT
     /// [`EXECUTE_PROTECT`]: MemoryAttribute::EXECUTE_PROTECT
     /// [`READ_ONLY`]: MemoryAttribute::READ_ONLY
     /// [UEFI page size]: uefi::boot::PAGE_SIZE
-    pub fn clear_memory_attributes(
-        &self,
+    pub unsafe fn clear_memory_attributes(
+        &mut self,
         byte_region: Range<PhysicalAddress>,
         attributes: MemoryAttribute,
     ) -> Result {
         let (base_address, length) = range_to_base_and_len(byte_region);
-        // SAFETY: The memory is valid.
+        // SAFETY: The caller upholds the safety contract of this function.
         unsafe {
-            (self.0.clear_memory_attributes)(&self.0, base_address, length, attributes).to_result()
+            (self.0.clear_memory_attributes)(&mut self.0, base_address, length, attributes)
+                .to_result()
         }
     }
 }

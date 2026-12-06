@@ -185,18 +185,35 @@ impl ScsiIoProtocol {
     pub const GUID: Guid = guid!("932f47e6-2362-4002-803e-3cd54b138f85");
 }
 
+bitflags::bitflags! {
+    /// Corresponds to the `EFI_EXT_SCSI_PASS_THRU_ATTRIBUTES_*` defines.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+    #[repr(transparent)]
+    pub struct ExtScsiPassThruAttributes: u32 {
+        /// The protocol interface is for physical devices on the SCSI channel.
+        const PHYSICAL = 0x0001;
+
+        /// The protocol interface is for logical devices on the SCSI channel.
+        const LOGICAL = 0x0002;
+
+        /// The protocol interface supports non-blocking I/O in addition to
+        /// blocking I/O.
+        const NONBLOCKIO = 0x0004;
+    }
+}
+
 #[derive(Clone, Debug)]
 #[repr(C)]
 pub struct ExtScsiPassThruMode {
     pub adapter_id: u32,
-    pub attributes: u32,
+    pub attributes: ExtScsiPassThruAttributes,
     pub io_align: u32,
 }
 
 #[derive(Debug)]
 #[repr(C)]
 pub struct ExtScsiPassThruProtocol {
-    pub passthru_mode: *const ExtScsiPassThruMode,
+    pub passthru_mode: *mut ExtScsiPassThruMode,
     pub pass_thru: unsafe extern "efiapi" fn(
         this: *mut Self,
         target: *const u8,

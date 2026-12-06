@@ -30,19 +30,19 @@ pub struct Ip4ModeData {
     /// Number of joined multicast groups.
     pub group_count: u32,
     /// List of joined multicast group addresses.
-    pub group_table: *const Ipv4Address,
+    pub group_table: *mut Ipv4Address,
     /// Number of entries in the routing table.
     pub route_count: u32,
     /// Routing table entries.
-    pub route_table: *const Ip4RouteTable,
+    pub route_table: *mut Ip4RouteTable,
     /// Number of entries in the supported ICMP types list.
     pub icmp_type_count: u32,
     /// Array of ICMP types and codes that are supported.
-    pub icmp_type_list: *const Ip4IcmpType,
+    pub icmp_type_list: *mut Ip4IcmpType,
 }
 
 /// Defined in [UEFI Specification, Section 28.3.5](https://uefi.org/specs/UEFI/2.11/28_Network_Protocols_TCP_IP_and_Configuration.html#efi-ip4-protocol-getmodedata)
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[repr(C)]
 pub struct Ip4IcmpType {
     /// ICMP message type.
@@ -51,7 +51,7 @@ pub struct Ip4IcmpType {
     pub code: u8,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[repr(C)]
 pub struct Ip4ConfigData {
     /// Default protocol to be used.
@@ -81,8 +81,10 @@ pub struct Ip4ConfigData {
     pub do_not_fragment: Boolean,
     /// Set to `TRUE` to enable raw data mode.
     pub raw_data: Boolean,
-    /// Receive timeout in milliseconds.
+    /// Receive timeout in microseconds for each assembled packet. Zero
+    /// means that assembled packets are never dropped.
     pub receive_timeout: u32,
-    /// Transmit timeout in milliseconds.
+    /// Transmit timeout in microseconds for each outgoing packet. Zero
+    /// means that outgoing packets are never dropped.
     pub transmit_timeout: u32,
 }

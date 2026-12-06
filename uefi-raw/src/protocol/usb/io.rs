@@ -86,7 +86,7 @@ pub struct UsbIoProtocol {
     ) -> Status,
     pub get_supported_languages: unsafe extern "efiapi" fn(
         this: *mut Self,
-        lang_id_table: *mut *mut u16,
+        lang_id_table: *mut *const u16,
         table_size: *mut u16,
     ) -> Status,
     pub port_reset: unsafe extern "efiapi" fn(this: *mut Self) -> Status,

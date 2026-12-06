@@ -10,6 +10,11 @@
 - `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.
 - `EdidOverrideProtocol`.
+- `LastAttemptStatus`.
+- Terminal GUIDs `PC_ANSI`, `VT_100`, `VT_100_PLUS`, and `VT_UTF8` on
+  `device_path::messaging::Vendor`.
+- `Clone`, `Copy`, `Default`, `PartialEq`, `Eq`, and `Hash` derives for
+  `Ip4ConfigData` and `Ip4IcmpType`.
 
 ## Changed
 - **Breaking**: MSRV increased to 1.95.
@@ -23,10 +28,48 @@
   the driver.
 - **Breaking**: The `buffer` parameter of `SimpleNetworkProtocol::transmit` is
   now `*mut c_void`, as the driver fills in the media header.
+- **Breaking**: The `this` parameter of `Dhcp4Protocol::build` and
+  `Dhcp4Protocol::parse` is now `*const`, as neither function changes the
+  driver state.
+- **Breaking**: Renamed `Tcp4FragmentData::fragment_buf` to `fragment_buffer`,
+  now a `*mut c_void`, and `Tcp4ReceiveData::urgent` to `urgent_flag`, to match
+  the spec.
+- **Breaking**: `Tcp4Protocol::get_mode_data` takes `this` as `*const Self`, as
+  it only reads state.
+- **Breaking**: `ExtScsiPassThruMode::attributes` is now of the new type
+  `ExtScsiPassThruAttributes` instead of `u32`.
+- **Breaking**: `HiiGlyphInfo` is now packed to match EDK2, which declares it
+  inside `#pragma pack(1)`. The font package embeds it at odd offsets.
+- **Breaking**: Renamed `PortFeature::OVER_CURRENT_CHARGE` to
+  `OVER_CURRENT_CHANGE` to match `EfiUsbPortOverCurrentChange`.
+- **Breaking**: The `lang_id_table` parameter of
+  `UsbIoProtocol::get_supported_languages` is now `*mut *const u16`, as the
+  table is owned by the firmware.
+- **Breaking**: `MemoryAttributeProtocol::{set_memory_attributes,
+  clear_memory_attributes}` take `this` as `*mut Self`, as they change the
+  memory attributes.
+- **Breaking**: Pointer fields to firmware-owned structures are `*mut` again,
+  following `api_guidelines.md`. The firmware may change these structures in
+  any call that changes the state of the protocol, so whether they are constant
+  depends on the context. Consumers that only read them can use `cast_const()`.
+  This affects the `mode` fields of
+  `AbsolutePointerProtocol`, `SimplePointerProtocol`,
+  `SimpleTextOutputProtocol`, `GraphicsOutputProtocol`, `SerialIoProtocol`,
+  `SimpleNetworkProtocol`, `PxeBaseCodeProtocol`, `AtaPassThruProtocol`, and
+  `NvmExpressPassThruProtocol`, as well as
+  `ExtScsiPassThruProtocol::passthru_mode`, `GraphicsOutputProtocolMode::info`,
+  `{BlockIoProtocol, BlockIo2Protocol}::media`,
+  `{EdidDiscoveredProtocol, EdidActiveProtocol}::edid`,
+  `Ip4ModeData::{group_table, route_table, icmp_type_list}`, and
+  `Dhcp4ModeData::reply_packet`.
+- **Breaking**: `FirmwareImageDescriptor::last_attempt_status` is now a
+  `LastAttemptStatus` instead of a `u32`.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.
   The spec defines `Localtime = UTC - TimeZone`, so `480` is UTC-8, not UTC+8.
+- The documentation of `Ip4ConfigData::{receive_timeout, transmit_timeout}`
+  stated milliseconds, but the unit is microseconds.
 
 ## Removed
 

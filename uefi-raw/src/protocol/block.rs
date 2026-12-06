@@ -32,7 +32,7 @@ pub struct BlockIoMedia {
 #[repr(C)]
 pub struct BlockIoProtocol {
     pub revision: u64,
-    pub media: *const BlockIoMedia,
+    pub media: *mut BlockIoMedia,
     pub reset: unsafe extern "efiapi" fn(this: *mut Self, extended_verification: Boolean) -> Status,
     pub read_blocks: unsafe extern "efiapi" fn(
         this: *const Self,
@@ -73,7 +73,7 @@ pub struct BlockIo2Token {
 #[derive(Debug)]
 #[repr(C)]
 pub struct BlockIo2Protocol {
-    pub media: *const BlockIoMedia,
+    pub media: *mut BlockIoMedia,
     pub reset: unsafe extern "efiapi" fn(this: *mut Self, extended_verification: Boolean) -> Status,
     pub read_blocks_ex: unsafe extern "efiapi" fn(
         this: *const Self,

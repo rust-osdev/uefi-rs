@@ -25,7 +25,7 @@ pub struct Tcp4Protocol {
     /// also be used to retrieve the operational setting of underlying
     /// drivers such as IPv4, MNP, or SNP.
     pub get_mode_data: unsafe extern "efiapi" fn(
-        this: *mut Self,
+        this: *const Self,
         connection_state: *mut Tcp4ConnectionState,
         config_data: *mut Tcp4ConfigData,
         ip4_mode_data: *mut Ip4ModeData,
@@ -379,7 +379,7 @@ pub struct Tcp4FragmentData {
     pub fragment_length: u32,
     /// Pointer to an array of contiguous bytes, at least
     /// `fragment_length` in length.
-    pub fragment_buf: *mut u8,
+    pub fragment_buffer: *mut c_void,
 }
 
 #[derive(Debug)]
@@ -389,7 +389,7 @@ pub struct Tcp4ReceiveData {
     /// implementations of this specification should follow RFC793 to
     /// process urgent data, and should NOT mix the data across the
     /// urgent point in one token.
-    pub urgent: Boolean,
+    pub urgent_flag: Boolean,
     /// When calling [`receive`][Tcp4Protocol::receive], the caller
     /// is responsible for setting it to the byte counts of all
     /// fragment buffers. When the token is signaled by the driver

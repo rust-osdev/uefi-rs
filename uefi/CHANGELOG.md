@@ -27,6 +27,14 @@
   `revision()` and `partition_type()` methods instead of public fields).
 - Improve the debug format of `CStr8`, `CStr16`, and `CString16`.
 - Preserve the leading separator in `fs::Path::parent`.
+- **Breaking**: The `attributes` field of the `ExtScsiPassThruMode` returned by
+  `ExtScsiPassThru::mode` is now of type `ExtScsiPassThruAttributes` instead
+  of `u32`.
+- **Breaking**: `MemoryProtection::{set_memory_attributes,
+  clear_memory_attributes}` are now `unsafe` and take `&mut self`. Setting
+  attributes can make memory of the running image inaccessible, read-only, or
+  non-executable, and clearing them removes protection that other code may rely
+  on.
 
 ## Fixed
 

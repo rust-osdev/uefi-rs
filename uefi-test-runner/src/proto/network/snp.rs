@@ -94,6 +94,40 @@ fn receive(simple_network: &mut SimpleNetwork, buffer: &mut [u8]) -> uefi::Resul
     })
 }
 
+/// Broadcasts `frame` and waits until the transmission is complete.
+///
+/// Passing the media header size makes the firmware fill in the Ethernet
+/// header: its station address as source, the broadcast address as
+/// destination, and `ethernet_protocol` as ethertype.
+fn transmit_broadcast(
+    simple_network: &mut SimpleNetwork,
+    frame: &mut [u8],
+    ethernet_protocol: u16,
+) {
+    assert!(
+        !simple_network
+            .get_interrupt_status()
+            .unwrap()
+            .contains(InterruptStatus::TRANSMIT)
+    );
+
+    simple_network
+        .transmit(
+            simple_network.mode().media_header_size as usize,
+            frame,
+            None,
+            Some(simple_network.mode().broadcast_address),
+            Some(ethernet_protocol),
+        )
+        .expect("Failed to transmit frame");
+
+    while !simple_network
+        .get_interrupt_status()
+        .unwrap()
+        .contains(InterruptStatus::TRANSMIT)
+    {}
+}
+
 /// This test sends a simple UDP/IP packet to the `EchoService` (created by
 /// `cargo xtask run`) and receives its response.
 pub fn test() {
@@ -195,32 +229,8 @@ pub fn test() {
         buffer
     };
 
-    assert!(
-        !simple_network
-            .get_interrupt_status()
-            .unwrap()
-            .contains(InterruptStatus::TRANSMIT)
-    );
-
-    // Send the frame. Passing the media header size makes the firmware fill
-    // in the Ethernet header: its station address as source, the broadcast
-    // address as destination, and the IPv4 ethertype.
-    simple_network
-        .transmit(
-            simple_network.mode().media_header_size as usize,
-            &mut frame,
-            None,
-            Some(simple_network.mode().broadcast_address),
-            Some(ETHERNET_PROTOCOL_IPV4),
-        )
-        .expect("Failed to transmit frame");
-
-    info!("Waiting for the transmit");
-    while !simple_network
-        .get_interrupt_status()
-        .unwrap()
-        .contains(InterruptStatus::TRANSMIT)
-    {}
+    info!("Sending the frame");
+    transmit_broadcast(&mut simple_network, &mut frame, ETHERNET_PROTOCOL_IPV4);
 
     // Attempt to receive a frame
     let mut buffer = [0u8; 1500];

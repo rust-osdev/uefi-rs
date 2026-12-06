@@ -66,6 +66,9 @@
   `Dhcp4ModeData::reply_packet`.
 - **Breaking**: `FirmwareImageDescriptor::last_attempt_status` is now a
   `LastAttemptStatus` instead of a `u32`.
+- **Breaking**: `RuntimeServices::reset_system` now returns `()` instead of
+  `!`. After `ExitBootServices()`, firmware that does not support it returns,
+  which was undefined behavior.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

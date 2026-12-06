@@ -69,7 +69,8 @@ fn panic_handler(info: &PanicInfo) -> ! {
                 }
             }
 
-            // If we don't have any shutdown mechanism handy, the best we can do is loop
+            // If no shutdown mechanism is available or the firmware does not
+            // support it, the best we can do is loop
             log::error!("Could not shut down, please power off the system manually...");
 
             cfg_select! {

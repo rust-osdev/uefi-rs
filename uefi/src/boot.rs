@@ -51,7 +51,7 @@ use core::ops::{Deref, DerefMut};
 use core::ptr::{self, NonNull};
 use core::sync::atomic::{AtomicPtr, Ordering};
 use core::time::Duration;
-use core::{mem, slice};
+use core::{hint, mem, slice};
 use uefi_raw::protocol::device_path::DevicePathProtocol;
 use uefi_raw::table::boot::{
     AllocateType as RawAllocateType, BootServices, EventNotifyFn as RawEventNotifyFn,
@@ -1846,6 +1846,12 @@ pub unsafe fn exit_boot_services(custom_memory_type: Option<MemoryType>) -> Memo
     // Failed to exit boot services.
     log::warn!("Resetting the machine");
     runtime::reset(ResetType::COLD, status, None);
+
+    // ExitBootServices() did not succeed, so the firmware should have reset
+    // the system. Halt in case it returned anyway.
+    loop {
+        hint::spin_loop();
+    }
 }
 
 /// Adds, updates, or removes a configuration table entry

@@ -21,6 +21,10 @@
 ## Changed
 
 - **Breaking**: MSRV increased to 1.95.
+- **Breaking**: `runtime::reset` now returns `()` instead of `!`. After
+  `ExitBootServices()`, firmware that does not support resets returns, which
+  was undefined behavior. Callers can then fall back to a platform-specific
+  reset mechanism.
 - **Breaking**: `proto::media::partition::GptPartitionEntry::partition_name` now
   uses `uefi_raw::Char16` (`u16`) instead of `uefi::Char16`, and `PartitionInfo`
   now wraps `uefi_raw::protocol::disk::PartitionInfoProtocol` (exposing

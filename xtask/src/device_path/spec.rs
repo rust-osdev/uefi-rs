@@ -989,14 +989,17 @@ mod messaging {
                 let (guid_out, data_out) = out.split_at_mut(size_of::<Guid>());
 
                 let guid_out_ptr: *mut Guid = maybe_uninit_slice_as_mut_ptr(guid_out).cast();
-                // SAFETY: The memory is valid.
+                // SAFETY: `guid_out` is exactly `size_of::<Guid>()` bytes
+                // long, and the write is unaligned.
                 #[expect(clippy::undocumented_unsafe_blocks)] // quote!() is removing comments
                 unsafe {
                     guid_out_ptr.write_unaligned(src.vendor_guid);
                 }
 
                 let data_out_ptr = maybe_uninit_slice_as_mut_ptr(data_out);
-                // SAFETY: The memory is valid.
+                // SAFETY: `data_out` is the rest of the node, which
+                // `size_in_bytes` sized to exactly
+                // `vendor_defined_data.len()` bytes. They cannot overlap.
                 #[expect(clippy::undocumented_unsafe_blocks)] // quote!() is removing comments
                 unsafe {
                     src.vendor_defined_data

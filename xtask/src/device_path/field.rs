@@ -268,7 +268,9 @@ impl NodeField {
                 ret_val = quote!(
                     let ptr: *const [#slice_elem] = &raw const self.#field_name;
                     let (ptr, len): (*const (), usize) = ptr_meta::to_raw_parts(ptr);
-                    // SAFETY: The memory is valid.
+                    // SAFETY: `ptr` and `len` come from the slice field of `&self`,
+                    // so `len` elements are readable while `self` is borrowed.
+                    // `UnalignedSlice` tolerates the packed field's misalignment.
                    #[expect(clippy::undocumented_unsafe_blocks)] // quote!() is removing comments
                     unsafe {
                         UnalignedSlice::new(ptr.cast::<#slice_elem>(), len)

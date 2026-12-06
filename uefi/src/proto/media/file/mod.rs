@@ -229,7 +229,9 @@ pub trait File: Sized {
 // Internal File helper methods to access the function pointer table.
 trait FileInternal: File {
     fn imp(&mut self) -> &mut FileProtocolV1 {
-        // SAFETY: The pointer is not null, aligned, and initialized.
+        // SAFETY: The handle holds a valid file protocol instance per the
+        // safety contract of `FileHandle::new`, and `&mut self` makes the
+        // borrow unique.
         unsafe { &mut *self.handle().0 }
     }
 }
@@ -307,7 +309,9 @@ impl File for FileHandle {
     }
 
     fn is_regular_file(&self) -> Result<bool> {
-        // SAFETY: The pointer was checked for null just above.
+        // SAFETY: The handle holds a valid file protocol instance per the safety
+        // contract of `FileHandle::new`. Other references to it only exist
+        // through `&mut self`, so this short-lived `&mut` is unique.
         let this = unsafe { self.0.as_mut().unwrap() };
 
         // - get_position fails with EFI_UNSUPPORTED on directories

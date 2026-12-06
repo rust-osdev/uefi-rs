@@ -233,7 +233,8 @@ impl ops::Deref for CString16 {
     type Target = CStr16;
 
     fn deref(&self) -> &CStr16 {
-        // SAFETY: The source layout matches the target view.
+        // SAFETY: `CStr16` is `repr(transparent)` over `[Char16]`, and `self.0` is a
+        // NUL-terminated UCS-2 string without interior NULs, as `CString16` requires.
         unsafe { &*(ptr::from_ref(self.0.as_slice()) as *const CStr16) }
     }
 }

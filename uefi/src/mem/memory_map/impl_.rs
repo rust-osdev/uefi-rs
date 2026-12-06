@@ -519,7 +519,9 @@ mod tests {
         let desc_size = size_of::<MemoryDescriptor>();
         let len = size_of_val(memory);
         let ptr = memory.as_mut_ptr().cast::<u8>();
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `ptr` and `len` cover exactly `memory`, whose bytes are all
+        // initialized (`MemoryDescriptor` has no padding). The unbounded `'a`
+        // is not tied to `memory`, so callers must not outlive it.
         let slice = unsafe { core::slice::from_raw_parts_mut(ptr, len) };
         let meta = MemoryMapMeta {
             map_size: len,
@@ -570,7 +572,8 @@ mod tests {
     fn memory_map_ref_mut_sorts_empty_map() {
         let mut memory: [MemoryDescriptor; 0] = [];
         let desc_size = size_of::<MemoryDescriptor>();
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: The pointer of an empty array is non-null and aligned, which
+        // is all a zero-length slice needs.
         let raw = unsafe { core::slice::from_raw_parts_mut(memory.as_mut_ptr().cast(), 0) };
         let meta = MemoryMapMeta {
             map_size: 0,
@@ -590,7 +593,8 @@ mod tests {
     fn memory_map_ref_rejects_invalid_meta() {
         let mut memory = [MemoryDescriptor::default(); 2];
         let raw_len = size_of_val(&memory);
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: The slice covers exactly `memory`, whose bytes are all
+        // initialized (`MemoryDescriptor` has no padding).
         let raw = unsafe { core::slice::from_raw_parts_mut(memory.as_mut_ptr().cast(), raw_len) };
         let desc_size = size_of::<MemoryDescriptor>();
         let base_meta = MemoryMapMeta {
@@ -656,7 +660,8 @@ mod tests {
         let desc_size = size_of::<MemoryDescriptor>();
         let map_size = BASE_MMAP_UNSORTED.len() * desc_size;
         let raw_len = size_of_val(&memory);
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: The slice covers exactly `memory`, whose bytes are all
+        // initialized (`MemoryDescriptor` has no padding).
         let raw = unsafe { core::slice::from_raw_parts_mut(memory.as_mut_ptr().cast(), raw_len) };
         let meta = MemoryMapMeta {
             map_size,

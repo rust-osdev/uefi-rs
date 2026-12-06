@@ -315,7 +315,8 @@ impl LanguageIter<'_> {
         }
 
         Ok(Self {
-            // SAFETY: The pointer is valid for the requested slice length.
+            // SAFETY: The loop read all `index` bytes before the NUL. The firmware keeps
+            // the list valid for the protocol's lifetime, to which the callers tie `'_`.
             languages: unsafe { slice::from_raw_parts(languages, index) },
             kind,
         })

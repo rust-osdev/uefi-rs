@@ -127,7 +127,9 @@ trait InfoInternal: Align + ptr_meta::Pointee<Metadata = usize> {
         // has room for them at `name_offset()`, which keeps `Char16` alignment.
         unsafe { ptr::copy(name.as_ptr(), info_name_ptr, name_length_ucs2) };
 
-        // SAFETY: The pointer is not null, aligned, and initialized.
+        // SAFETY: `info_ptr` is aligned and spans `info_size` bytes of `storage`.
+        // `init` wrote the header per this function's safety contract, and the
+        // name was copied above, so the struct is fully initialized.
         let info = unsafe { &mut *info_ptr };
         Ok(info)
     }
@@ -324,7 +326,8 @@ impl Align for FileInfo {
     }
 }
 
-// SAFETY: The type satisfies the contract required by this unsafe impl.
+// SAFETY: `RawFileInfo::ID` is the GUID of `EFI_FILE_INFO`,
+// whose layout this type matches.
 unsafe impl Identify for FileInfo {
     const GUID: Guid = RawFileInfo::ID;
 }
@@ -423,7 +426,8 @@ impl Align for FileSystemInfo {
     }
 }
 
-// SAFETY: The type satisfies the contract required by this unsafe impl.
+// SAFETY: `RawFileSystemInfo::ID` is the GUID of `EFI_FILE_SYSTEM_INFO`,
+// whose layout this type matches.
 unsafe impl Identify for FileSystemInfo {
     const GUID: Guid = RawFileSystemInfo::ID;
 }
@@ -478,7 +482,8 @@ impl Align for FileSystemVolumeLabel {
     }
 }
 
-// SAFETY: The type satisfies the contract required by this unsafe impl.
+// SAFETY: `RawFileSystemVolumeLabel::ID` is the GUID of `EFI_FILE_SYSTEM_VOLUME_LABEL`,
+// whose layout this type matches.
 unsafe impl Identify for FileSystemVolumeLabel {
     const GUID: Guid = RawFileSystemVolumeLabel::ID;
 }

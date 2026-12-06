@@ -149,7 +149,8 @@ impl UnicodeCollation {
                 .iter()
                 .position(|&b| b == 0)
                 .expect("conversion should leave the pre-zeroed NUL of the input intact");
-            // SAFETY: The pointer is valid for the requested slice length.
+            // SAFETY: `end` is an index into `buf`, so the first `end + 1` bytes are in
+            // bounds. `buf` is not used again, so it stays borrowed for `'a`.
             let buf = unsafe { slice::from_raw_parts(buf.as_ptr(), end + 1) };
             // SAFETY: The slice ends with the first NUL, so there are no interior NULs.
             Ok(unsafe { CStr8::from_bytes_with_nul_unchecked(buf) })

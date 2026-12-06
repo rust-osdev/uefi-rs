@@ -109,7 +109,9 @@ mod tests_mmap_artificial {
     fn buffer_to_map(buffer: &mut [MemoryDescriptor]) -> MemoryMapRefMut<'_> {
         let mmap_len = size_of_val(buffer);
         let mmap = {
-            // SAFETY: The pointer is valid for the requested slice length.
+            // SAFETY: `buffer` spans `mmap_len` bytes, `MemoryDescriptor` has no
+            // implicit padding, and any bytes are valid for its fields. The
+            // returned map takes over the borrow of `buffer`.
             unsafe { core::slice::from_raw_parts_mut(buffer.as_mut_ptr().cast::<u8>(), mmap_len) }
         };
 
@@ -262,7 +264,8 @@ mod tests_mmap_real {
     fn basic_functionality() {
         let mut buf = MMAP_RAW;
         let buf =
-            // SAFETY: The pointer is valid for the requested slice length.
+            // SAFETY: `buf` spans `MMAP_META.map_size` bytes, and any bytes are valid
+            // `u64`s. `buf` is shadowed, so this is the only reference to it.
             unsafe { slice::from_raw_parts_mut(buf.as_mut_ptr().cast::<u8>(), MMAP_META.map_size) };
         let mut mmap = MemoryMapRefMut::new(buf, MMAP_META).unwrap();
 

@@ -61,7 +61,8 @@ impl<'a, T: Copy> UnalignedSlice<'a, T> {
     #[must_use]
     pub const fn get(&self, index: usize) -> Option<T> {
         if index < self.len {
-            // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+            // SAFETY: `index < self.len`, and `new`'s contract makes `data` valid for
+            // reads of `len` elements, possibly unaligned.
             Some(unsafe { self.data.add(index).read_unaligned() })
         } else {
             None
@@ -96,7 +97,8 @@ impl<'a, T: Copy> UnalignedSlice<'a, T> {
         }
 
         for (i, elem) in dest.iter_mut().enumerate() {
-            // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+            // SAFETY: `i < dest.len() == self.len`, and `new`'s contract makes `data`
+            // valid for reads of `len` elements, possibly unaligned.
             *elem = unsafe { self.data.add(i).read_unaligned() };
         }
     }
@@ -120,7 +122,8 @@ impl<'a, T: Copy> UnalignedSlice<'a, T> {
         }
 
         for (i, elem) in dest.iter_mut().enumerate() {
-            // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+            // SAFETY: `i < dest.len() == self.len`, and `new`'s contract makes `data`
+            // valid for reads of `len` elements, possibly unaligned.
             unsafe { elem.write(self.data.add(i).read_unaligned()) };
         }
     }

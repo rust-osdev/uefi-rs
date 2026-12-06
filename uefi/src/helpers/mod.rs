@@ -46,7 +46,8 @@ mod println;
 pub fn init() -> Result<()> {
     // Set up logging.
     #[cfg(feature = "logger")]
-    // SAFETY: Called exactly once here during crate init, before any logging.
+    // SAFETY: `boot::exit_boot_services` disables the logger (via `exit`)
+    // before stdout becomes invalid, as `logger::init` requires.
     unsafe {
         logger::init();
     }

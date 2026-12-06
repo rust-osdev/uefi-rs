@@ -205,7 +205,9 @@ mod tests {
         buf[2] = 3;
         buf[3] = 4;
 
-        // SAFETY: The buffer is not null, aligned, and initialized.
+        // SAFETY: `buf` is initialized, holds at least `size_of::<Data>()` bytes, and is
+        // aligned as asserted. `Data` is only `SomeData` or a wrapper of it, which are
+        // valid for any bytes.
         let data = unsafe { &mut *buf.as_mut_ptr().cast::<Data>() };
 
         Ok(data)

@@ -16,7 +16,8 @@ use {alloc::vec::Vec, core::mem::ManuallyDrop};
 ///
 /// All elements of `s` must be initialized.
 pub const unsafe fn maybe_uninit_slice_assume_init_ref<T>(s: &[MaybeUninit<T>]) -> &[T] {
-    // SAFETY: The source layout matches the target view.
+    // SAFETY: `MaybeUninit<T>` has the same layout as `T`, and all elements
+    // are initialized per this function's safety contract.
     unsafe { &*(ptr::from_ref(s) as *const [T]) }
 }
 

@@ -46,7 +46,8 @@ impl<'a, T: ShellVarProvider + 'a> Iterator for Vars<'a, T> {
             // SAFETY: Skipping `s` and its NUL lands on the next entry or on the
             // final NUL, which are both within the list.
             self.names = unsafe { self.names.add(s.num_chars() + 1) };
-            // SAFETY: The handle is known to point to live storage here.
+            // SAFETY: `protocol` comes from a reference that lives for `'a`, so it
+            // is non-null and valid.
             Some((s, unsafe { self.protocol.as_ref().unwrap().var(s) }))
         }
     }

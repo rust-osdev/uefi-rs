@@ -115,7 +115,9 @@ impl PcrEvent {
         }
         // Get the `event_size` field.
         let ptr_u32: *const u32 = ptr.cast();
-        // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+        // SAFETY: The `event_data_size` field at byte offset 28 is within the
+        // `HEADER_SIZE` bytes, which are readable per this function's safety
+        // contract (checked by `fits` unless this is the last event).
         let event_size = unsafe { ptr_u32.add(7).read_unaligned() };
         let event_size = usize_from_u32(event_size);
         if !fits(Self::HEADER_SIZE.checked_add(event_size)?) {
@@ -564,7 +566,9 @@ mod tests {
         assert_eq!(event.event_data(), data);
 
         let event_ptr: *const PcrEvent = event;
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `event_ptr` comes from the `event` reference, which is valid
+        // for `size_of_val(event)` bytes. `PcrEvent` is packed, so all of them
+        // are initialized.
         let bytes = unsafe { slice::from_raw_parts(event_ptr.cast::<u8>(), size_of_val(event)) };
         #[rustfmt::skip]
         assert_eq!(bytes, [

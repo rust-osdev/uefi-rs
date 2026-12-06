@@ -163,7 +163,9 @@ impl CStr8 {
             len += 1
         }
         let ptr = ptr.cast::<u8>();
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: The loop found the first NUL at `len`, so `ptr` is valid for reads of
+        // `len + 1` bytes for `'ptr` per this function's contract. `Char8` is
+        // `repr(transparent)` over `u8`, and the slice has no interior NUL.
         unsafe { Self::from_bytes_with_nul_unchecked(slice::from_raw_parts(ptr, len + 1)) }
     }
 
@@ -189,7 +191,8 @@ impl CStr8 {
     /// null-terminated string, with no interior null bytes.
     #[must_use]
     pub const unsafe fn from_bytes_with_nul_unchecked(chars: &[u8]) -> &Self {
-        // SAFETY: The source layout matches the target view.
+        // SAFETY: `CStr8` is `repr(transparent)` over `[Char8]`, and `Char8` over `u8`,
+        // so `[u8]` and `CStr8` share layout and slice metadata.
         unsafe { &*(ptr::from_ref(chars) as *const Self) }
     }
 
@@ -239,7 +242,8 @@ impl CStr8 {
     /// character.
     #[must_use]
     pub const fn as_bytes(&self) -> &[u8] {
-        // SAFETY: The source layout matches the target view.
+        // SAFETY: `Char8` is `repr(transparent)` over `u8`, so `[Char8]` and `[u8]`
+        // share layout and slice metadata.
         unsafe { &*(ptr::from_ref(&self.0) as *const [u8]) }
     }
 }
@@ -423,7 +427,9 @@ impl CStr16 {
             len += 1
         }
         let ptr = ptr.cast::<u16>();
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: The loop found the first NUL at `len`, so `ptr` is valid for reads of
+        // `len + 1` chars for `'ptr` per this function's contract. `Char16` is
+        // `repr(transparent)` over `u16`, and the slice has no interior NUL.
         unsafe { Self::from_u16_with_nul_unchecked(slice::from_raw_parts(ptr, len + 1)) }
     }
 
@@ -475,7 +481,8 @@ impl CStr16 {
     /// null-terminated string, with no interior null characters.
     #[must_use]
     pub const unsafe fn from_u16_with_nul_unchecked(codes: &[u16]) -> &Self {
-        // SAFETY: The source layout matches the target view.
+        // SAFETY: `CStr16` is `repr(transparent)` over `[Char16]`, and `Char16` over
+        // `u16`, so `[u16]` and `CStr16` share layout and slice metadata.
         unsafe { &*(ptr::from_ref(codes) as *const Self) }
     }
 
@@ -526,7 +533,8 @@ impl CStr16 {
     #[must_use]
     pub const unsafe fn from_char16_with_nul_unchecked(chars: &[Char16]) -> &Self {
         let ptr: *const [Char16] = chars;
-        // SAFETY: The source layout matches the target view.
+        // SAFETY: `CStr16` is `repr(transparent)` over `[Char16]`, so both share layout
+        // and slice metadata.
         unsafe { &*(ptr as *const Self) }
     }
 
@@ -648,7 +656,8 @@ impl CStr16 {
 
         // SAFETY: length is even and pointer is 2-byte aligned.
         let u16_slice =
-            // SAFETY: The pointer is valid for the requested slice length.
+            // SAFETY: `bytes` covers exactly `bytes.len() / 2` `u16`s, and any bit
+            // pattern is a valid `u16`.
             unsafe { slice::from_raw_parts(bytes.as_ptr().cast::<u16>(), bytes.len() / 2) };
 
         Self::from_u16_with_nul(u16_slice)
@@ -682,7 +691,8 @@ impl CStr16 {
     /// Converts this C string to a u16 slice containing the trailing null.
     #[must_use]
     pub const fn to_u16_slice_with_nul(&self) -> &[u16] {
-        // SAFETY: The source layout matches the target view.
+        // SAFETY: `Char16` is `repr(transparent)` over `u16`, so `[Char16]` and `[u16]`
+        // share layout and slice metadata.
         unsafe { &*(ptr::from_ref(&self.0) as *const [u16]) }
     }
 
@@ -746,7 +756,8 @@ impl CStr16 {
     /// character.
     #[must_use]
     pub const fn as_bytes(&self) -> &[u8] {
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `self.0` spans `num_bytes()` initialized bytes, as `u16` has no
+        // padding, and `u8` has no alignment requirement.
         unsafe { slice::from_raw_parts(self.0.as_ptr().cast(), self.num_bytes()) }
     }
 }
@@ -1335,14 +1346,14 @@ mod tests {
     fn test_cstr16_from_bytes_with_nul() {
         // Valid: "AB\0"
         let aligned: &[u16] = &[b'A' as u16, b'B' as u16, 0];
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `aligned` holds 6 initialized bytes, so reading 6 is in bounds.
         let bytes = unsafe { slice::from_raw_parts(aligned.as_ptr().cast::<u8>(), 6) };
         let s = CStr16::from_bytes_with_nul(bytes).unwrap();
         assert_eq!(s.to_u16_slice_with_nul(), &[65, 66, 0]);
 
         // Invalid: odd number of bytes.
         let aligned: &[u16] = &[b'A' as u16, 0];
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `aligned` holds 4 initialized bytes, so reading 3 is in bounds.
         let bytes = unsafe { slice::from_raw_parts(aligned.as_ptr().cast::<u8>(), 3) };
         assert_eq!(
             CStr16::from_bytes_with_nul(bytes),
@@ -1351,7 +1362,7 @@ mod tests {
 
         // Invalid: not null-terminated (last u16 is not NUL).
         let aligned: &[u16] = &[b'A' as u16, b'B' as u16];
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `aligned` holds 4 initialized bytes, so reading 4 is in bounds.
         let bytes = unsafe { slice::from_raw_parts(aligned.as_ptr().cast::<u8>(), 4) };
         assert_eq!(
             CStr16::from_bytes_with_nul(bytes),
@@ -1360,7 +1371,7 @@ mod tests {
 
         // Invalid: only the high byte of the terminator is zero (half-null).
         let aligned: &[u16] = &[b'A' as u16, 0x0100];
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `aligned` holds 4 initialized bytes, so reading 4 is in bounds.
         let bytes = unsafe { slice::from_raw_parts(aligned.as_ptr().cast::<u8>(), 4) };
         assert_eq!(
             CStr16::from_bytes_with_nul(bytes),
@@ -1369,7 +1380,7 @@ mod tests {
 
         // Invalid: interior null.
         let aligned: &[u16] = &[b'A' as u16, 0, b'B' as u16, 0];
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `aligned` holds 8 initialized bytes, so reading 8 is in bounds.
         let bytes = unsafe { slice::from_raw_parts(aligned.as_ptr().cast::<u8>(), 8) };
         assert_eq!(
             CStr16::from_bytes_with_nul(bytes),
@@ -1378,7 +1389,7 @@ mod tests {
 
         // Invalid: invalid UCS-2 character.
         let aligned: &[u16] = &[0xd800, 0];
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `aligned` holds 4 initialized bytes, so reading 4 is in bounds.
         let bytes = unsafe { slice::from_raw_parts(aligned.as_ptr().cast::<u8>(), 4) };
         assert_eq!(
             CStr16::from_bytes_with_nul(bytes),
@@ -1388,7 +1399,8 @@ mod tests {
         // Invalid: misaligned pointer. We simulate this by taking a byte slice
         // starting one byte into an aligned u16 buffer.
         let aligned: &[u16] = &[b'A' as u16, 0, 0];
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `aligned` holds 6 initialized bytes, so reading bytes 1..5 is in
+        // bounds, and `u8` has no alignment requirement.
         let bytes = unsafe { slice::from_raw_parts(aligned.as_ptr().cast::<u8>().add(1), 4) };
         assert_eq!(
             CStr16::from_bytes_with_nul(bytes),
@@ -1397,7 +1409,7 @@ mod tests {
 
         // Edge case: empty string (just a null terminator).
         let aligned: &[u16] = &[0];
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `aligned` holds 2 initialized bytes, so reading 2 is in bounds.
         let bytes = unsafe { slice::from_raw_parts(aligned.as_ptr().cast::<u8>(), 2) };
         let s = CStr16::from_bytes_with_nul(bytes).unwrap();
         assert!(s.is_empty());

@@ -698,7 +698,8 @@ impl FrameBuffer<'_> {
             self.base.wrapping_add(index).cast::<T>().is_aligned(),
             "Frame buffer accessed at unaligned index"
         );
-        // SAFETY: The source layout matches the target view.
+        // SAFETY: Per this function's safety contract, the `T` at `index` is
+        // aligned, within the `size` bytes of the frame buffer, and valid.
         unsafe { (self.base.add(index) as *const T).read_volatile() }
     }
 }

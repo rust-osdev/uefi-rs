@@ -484,11 +484,12 @@ impl<'a> PcrEvent<'a> {
             return None;
         }
         let ptr_u32: *const u32 = ptr.cast();
-        // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+        // SAFETY: `fits` checked that the first `DIGESTS_OFFSET` bytes lie within
+        // the memory that this function's safety contract makes readable.
         let pcr_index = PcrIndex(unsafe { ptr_u32.read_unaligned() });
-        // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+        // SAFETY: Bytes 4..8 are within the `DIGESTS_OFFSET` bytes checked above.
         let event_type = EventType(unsafe { ptr_u32.add(1).read_unaligned() });
-        // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+        // SAFETY: Bytes 8..12 are within the `DIGESTS_OFFSET` bytes checked above.
         let digests_count = unsafe { ptr_u32.add(2).read_unaligned() };
         // An event holds at most one digest per algorithm listed in the
         // header. A larger count is malformed and would walk past the
@@ -508,7 +509,8 @@ impl<'a> PcrEvent<'a> {
             if !fits(Self::DIGESTS_OFFSET + digests_byte_size + size_of::<AlgorithmId>()) {
                 return None;
             }
-            // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+            // SAFETY: `fits` checked that the algorithm ID at `elem_ptr` lies within
+            // the memory that this function's safety contract makes readable.
             let algorithm_id = AlgorithmId(unsafe { elem_ptr.cast::<u16>().read_unaligned() });
             let alg_and_digest_size = size_of::<AlgorithmId>()
                 + usize::from(header.algorithm_digest_sizes.get_size(algorithm_id)?);
@@ -525,12 +527,13 @@ impl<'a> PcrEvent<'a> {
         if !fits(event_size_offset + size_of::<u32>()) {
             return None;
         }
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: The loop's `fits` checks cover the `digests_byte_size` bytes at
+        // `digests_ptr`, which this function's safety contract makes readable.
         let digests = unsafe { slice::from_raw_parts(digests_ptr, digests_byte_size) };
         // SAFETY: `fits` checked that the event size field after the digests lies
         // within the memory that this function's safety contract makes readable.
         let event_size_ptr = unsafe { digests_ptr.add(digests_byte_size) };
-        // SAFETY: The source memory may be unaligned, so this uses unaligned access.
+        // SAFETY: `fits` checked this 4-byte field, see `event_size_ptr` above.
         let event_size = usize_from_u32(unsafe { event_size_ptr.cast::<u32>().read_unaligned() });
         let event_data_offset = event_size_offset + size_of::<u32>();
         if !fits(event_data_offset.checked_add(event_size)?) {
@@ -539,7 +542,8 @@ impl<'a> PcrEvent<'a> {
         // SAFETY: `fits` checked that the event data after the 4-byte size field
         // lies within the memory that this function's safety contract makes readable.
         let event_data_ptr = unsafe { event_size_ptr.add(4) };
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `fits` checked that the `event_size` bytes at `event_data_ptr`
+        // lie within the memory that this function's safety contract makes readable.
         let event_data = unsafe { slice::from_raw_parts(event_data_ptr, event_size) };
 
         Some(Self {
@@ -858,7 +862,9 @@ mod tests {
         // Cast to a byte slice to check the data is exactly as expected.
         let event_ptr: *const PcrEventInputs = event;
         let event_ptr: *const u8 = event_ptr.cast();
-        // SAFETY: The pointer is valid for the requested slice length.
+        // SAFETY: `event_ptr` comes from the `event` reference, which is valid
+        // for `size_of_val(event)` bytes. `PcrEventInputs` is packed, so all of
+        // them are initialized.
         let event_bytes = unsafe { slice::from_raw_parts(event_ptr, size_of_val(event)) };
 
         #[rustfmt::skip]

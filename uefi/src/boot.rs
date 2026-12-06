@@ -2097,7 +2097,6 @@ impl Deref for ProtocolsPerHandle {
         // * Protocol GUIDs should be constants or statics, so a 'static
         //   lifetime (of the individual pointers, not the overall slice) can be
         //   assumed.
-        // SAFETY: The pointer is valid for the requested slice length.
         unsafe { slice::from_raw_parts(ptr, self.count) }
     }
 }

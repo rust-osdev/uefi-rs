@@ -256,10 +256,12 @@ pub fn test() {
         }
     }
 
-    // Workaround for OVMF firmware. `stop()` works in CI on x86_64, but not
-    // x86 or aarch64.
-    if simple_network.mode().state == NetworkState::STARTED {
-        simple_network.stop().unwrap();
-    }
-    simple_network.shutdown().unwrap();
+    // Leave the device in the state we found it in.
+    simple_network
+        .shutdown()
+        .expect("should shut down the initialized device");
+    simple_network
+        .stop()
+        .expect("should stop the started device");
+    assert_eq!(simple_network.mode().state, NetworkState::STOPPED);
 }

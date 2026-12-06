@@ -552,9 +552,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "ovmf-prebuilt"
-version = "0.2.9"
+version = "0.2.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b2ed5d406bc56f93035547fe364feb90395682dd8cc9efea09e806f8f845a17"
+checksum = "29a044dfe87ab893df50f184fc777a700999ddf0a7379e9f5b5c151f32b45ab4"
 dependencies = [
  "base16ct",
  "log",

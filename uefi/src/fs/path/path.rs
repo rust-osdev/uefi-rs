@@ -13,14 +13,15 @@ use core::ptr;
 ///
 /// [`SEPARATOR`]: super::SEPARATOR
 #[derive(Debug, Eq, PartialOrd, Ord)]
+#[repr(transparent)]
 pub struct Path(CStr16);
 
 impl Path {
     /// Constructor.
     #[must_use]
     pub fn new<S: AsRef<CStr16> + ?Sized>(s: &S) -> &Self {
-        // SAFETY: `Path` only wraps a `CStr16`, so the layout matches in practice.
-        // `Path` is not `repr(transparent)`, though, so Rust does not guarantee this.
+        // SAFETY: `Path` is `repr(transparent)` over `CStr16`, so both share layout
+        // and slice metadata.
         unsafe { &*(ptr::from_ref(s.as_ref()) as *const Self) }
     }
 

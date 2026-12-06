@@ -57,6 +57,8 @@
   a reset.
 - `BuildNode::write_data` for `&DevicePathNode` read past the node if `out`
   was longer than the node. It now panics, like the generated implementations.
+- `fs::Path` is now `#[repr(transparent)]`. Before, `Path::new` relied on
+  `Path` and `CStr16` sharing a layout, which Rust did not guarantee.
 
 ## Removed
 

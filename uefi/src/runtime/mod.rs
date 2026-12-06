@@ -558,8 +558,42 @@ pub fn query_capsule_capabilities(capsule_header_array: &[&CapsuleHeader]) -> Re
 /// [`ResetType::PLATFORM_SPECIFIC`], the binary data must be a vendor-specific
 /// [`Guid`] that indicates the type of reset to perform.
 ///
-/// This function never returns.
-pub fn reset(reset_type: ResetType, status: Status, data: Option<&[u8]>) -> ! {
+/// During boot services, this function **never returns**.
+///
+/// After `ExitBootServices()`, the firmware doesn't have to support resets
+/// (UEFI and Arm [EBBR] allow this). In that case, this function simply
+/// returns, and you need to reset the system in a platform-specific way, for
+/// example with PSCI on AArch64. To know in advance whether resets are
+/// supported, check [`RtSupported::RESET_SYSTEM`] in the [`RtPropertiesTable`].
+///
+/// If you have no other way to reset the system, halt with
+/// `loop { core::hint::spin_loop() }`. During boot services, where a return
+/// is a firmware bug, `unreachable!()` also works.
+///
+/// # Example
+///
+/// ```
+/// use uefi::Status;
+/// use uefi::runtime::{self, ResetType};
+///
+/// fn shutdown() -> ! {
+///     runtime::reset(ResetType::SHUTDOWN, Status::SUCCESS, None);
+///
+///     // The firmware doesn't support resets after `ExitBootServices()`.
+///     platform_shutdown()
+/// }
+///
+/// /// Platform-specific shutdown, such as PSCI `SYSTEM_OFF` on AArch64.
+/// fn platform_shutdown() -> ! {
+///     // ...
+/// #   todo!()
+/// }
+/// ```
+///
+/// [EBBR]: https://github.com/ARM-software/ebbr
+/// [`RtPropertiesTable`]: uefi_raw::table::rt_properties::RtPropertiesTable
+/// [`RtSupported::RESET_SYSTEM`]: uefi_raw::table::rt_properties::RtSupported::RESET_SYSTEM
+pub fn reset(reset_type: ResetType, status: Status, data: Option<&[u8]>) {
     let rt = runtime_services_raw_panicking();
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let rt = unsafe { rt.as_ref() };

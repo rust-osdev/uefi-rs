@@ -7,6 +7,7 @@ mod revision;
 
 pub mod boot;
 pub mod configuration;
+pub mod rt_properties;
 pub mod runtime;
 pub mod system;
 

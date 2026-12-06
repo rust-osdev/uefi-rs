@@ -6,6 +6,8 @@
 - `SmbiosProtocol`, `SecurityArchProtocol`, `Security2ArchProtocol`, and `StatusCodeProtocol`.
 - Standard UEFI and PI event group GUID constants under `table::boot::event_group`.
 - Standard configuration table GUID constants on `table::configuration::ConfigurationTable`.
+- `RtPropertiesTable`, `RtSupported`, and
+  `ConfigurationTable::RT_PROPERTIES_GUID`.
 - `PartitionInfoProtocol` and MBR/GPT partition record types under `protocol::disk`.
 - `Tcp6Protocol` and supporting types under `protocol::network::tcp6`.
 - `EdidActiveProtocol`.
@@ -64,6 +66,9 @@
   `Dhcp4ModeData::reply_packet`.
 - **Breaking**: `FirmwareImageDescriptor::last_attempt_status` is now a
   `LastAttemptStatus` instead of a `u32`.
+- **Breaking**: `RuntimeServices::reset_system` now returns `()` instead of
+  `!`. After `ExitBootServices()`, firmware that does not support it returns,
+  which was undefined behavior.
 
 ## Fixed
 - `Time`'s `Display` implementation printed the time zone with the wrong sign.

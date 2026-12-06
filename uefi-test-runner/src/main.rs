@@ -239,5 +239,6 @@ fn shutdown() -> ! {
     {
         // Shut down the system
         uefi::runtime::reset(uefi::runtime::ResetType::SHUTDOWN, Status::SUCCESS, None);
+        unreachable!("OVMF should support resets after exiting boot services");
     }
 }

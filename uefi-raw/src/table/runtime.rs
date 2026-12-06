@@ -56,12 +56,15 @@ pub struct RuntimeServices {
         data: *const u8,
     ) -> Status,
     pub get_next_high_monotonic_count: unsafe extern "efiapi" fn(high_count: *mut u32) -> Status,
-    pub reset_system: unsafe extern "efiapi" fn(
-        rt: ResetType,
-        status: Status,
-        data_size: usize,
-        data: *const u8,
-    ) -> !,
+    /// Resets the system.
+    ///
+    /// This does not return during boot services. After
+    /// `ExitBootServices()`, firmware that does not support it simply
+    /// returns, see [`RtSupported::RESET_SYSTEM`].
+    ///
+    /// [`RtSupported::RESET_SYSTEM`]: crate::table::rt_properties::RtSupported::RESET_SYSTEM
+    pub reset_system:
+        unsafe extern "efiapi" fn(rt: ResetType, status: Status, data_size: usize, data: *const u8),
 
     // UEFI 2.0 Capsule Services.
     pub update_capsule: unsafe extern "efiapi" fn(

@@ -53,7 +53,8 @@ pub fn get_time() -> Result<Time> {
 
     let mut time = Time::invalid();
     let time_ptr: *mut Time = &mut time;
-    // SAFETY: The memory is valid.
+    // SAFETY: `Time` is `repr(transparent)` over the raw time, so `time_ptr` is
+    // valid for writes of it. The capabilities pointer is optional.
     unsafe { (rt.get_time)(time_ptr.cast(), ptr::null_mut()) }.to_result_with_val(|| time)
 }
 
@@ -66,7 +67,8 @@ pub fn get_time_and_caps() -> Result<(Time, TimeCapabilities)> {
     let mut time = Time::invalid();
     let time_ptr: *mut Time = &mut time;
     let mut caps = TimeCapabilities::default();
-    // SAFETY: The memory is valid.
+    // SAFETY: `Time` is `repr(transparent)` over the raw time, so `time_ptr` is
+    // valid for writes of it. `caps` is a local out-pointer.
     unsafe { (rt.get_time)(time_ptr.cast(), &mut caps) }.to_result_with_val(|| (time, caps))
 }
 
@@ -93,7 +95,7 @@ pub fn get_next_high_monotonic_count() -> Result<u32> {
     let rt = unsafe { rt.as_ref() };
 
     let mut high_count = 0;
-    // SAFETY: The memory is valid.
+    // SAFETY: `high_count` is a local out-pointer.
     unsafe { (rt.get_next_high_monotonic_count)(&mut high_count) }.to_result_with_val(|| high_count)
 }
 
@@ -112,7 +114,9 @@ pub unsafe fn set_time(time: &Time) -> Result {
     let rt = unsafe { rt.as_ref() };
 
     let time: *const Time = time;
-    // SAFETY: The memory is valid.
+    // SAFETY: `Time` is `repr(transparent)` over the raw time, so `time` is valid
+    // for reads of it. Per this function's safety contract, access is
+    // synchronized.
     unsafe { (rt.set_time)(time.cast()) }.to_result()
 }
 
@@ -137,7 +141,9 @@ pub fn variable_exists(name: &CStr16, vendor: &VariableVendor) -> Result<bool> {
     let data = ptr::null_mut();
     let mut data_size = 0;
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `name` is null-terminated, and `vendor` outlives the call. The
+    // attributes are optional, and a null data buffer of size 0 only
+    // queries the size.
     let status = unsafe {
         (rt.get_variable)(
             name.as_ptr().cast(),
@@ -186,7 +192,8 @@ pub fn get_variable<'buf>(
 
     let mut attributes = VariableAttributes::empty();
     let mut data_size = buf.len();
-    // SAFETY: The memory is valid.
+    // SAFETY: `name` is null-terminated, and `vendor` outlives the call. `buf` is
+    // valid for writes of `data_size` bytes.
     let status = unsafe {
         (rt.get_variable)(
             name.as_ptr().cast(),
@@ -268,7 +275,8 @@ pub fn get_next_variable_key(
 
     let mut name_size_in_bytes = size_of_val(name);
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `name` is valid for reads and writes of `name_size_in_bytes`
+    // bytes, and `vendor` is valid for reads and writes.
     let status = unsafe {
         (rt.get_next_variable_name)(&mut name_size_in_bytes, name.as_mut_ptr(), &mut vendor.0)
     };
@@ -403,7 +411,8 @@ pub fn set_variable(
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let rt = unsafe { rt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `name` is null-terminated, `vendor` outlives the call, and `data` is
+    // valid for reads of `data.len()` bytes.
     unsafe {
         (rt.set_variable)(
             name.as_ptr().cast(),
@@ -453,7 +462,7 @@ pub fn query_variable_info(attributes: VariableAttributes) -> Result<VariableSto
     }
 
     let mut info = VariableStorageInfo::default();
-    // SAFETY: The memory is valid.
+    // SAFETY: All out-pointers point to fields of the local `info`.
     unsafe {
         (rt.query_variable_info)(
             attributes,
@@ -490,7 +499,9 @@ pub fn update_capsule(
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let rt = unsafe { rt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `&CapsuleHeader` has pointer layout, so this passes `len()` valid
+    // header pointers. The firmware trusts the capsule sizes and descriptor
+    // addresses, which this safe function does not validate.
     unsafe {
         (rt.update_capsule)(
             capsule_header_array.as_ptr().cast(),
@@ -521,7 +532,9 @@ pub fn query_capsule_capabilities(capsule_header_array: &[&CapsuleHeader]) -> Re
     let rt = unsafe { rt.as_ref() };
 
     let mut info = CapsuleInfo::default();
-    // SAFETY: The memory is valid.
+    // SAFETY: `&CapsuleHeader` has pointer layout, so this passes `len()` valid
+    // header pointers, and the out-pointers point to fields of `info`. The
+    // firmware trusts the capsule sizes, which are not validated here.
     unsafe {
         (rt.query_capsule_capabilities)(
             capsule_header_array.as_ptr().cast(),
@@ -555,7 +568,7 @@ pub fn reset(reset_type: ResetType, status: Status, data: Option<&[u8]>) -> ! {
         .map(|data| (data.len(), data.as_ptr()))
         .unwrap_or((0, ptr::null()));
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `data` is null or valid for reads of `size` bytes.
     unsafe { (rt.reset_system)(reset_type, status, size, data) }
 }
 
@@ -598,12 +611,14 @@ pub unsafe fn set_virtual_address_map(
     let entry_size = size_of::<MemoryDescriptor>();
     let entry_version = MemoryDescriptor::VERSION;
     let map_ptr = map.as_ptr();
-    // SAFETY: The memory is valid.
+    // SAFETY: `map_ptr` points to `map_size` bytes of `MemoryDescriptor`s. Per
+    // this function's safety contract, the memory map is valid.
     unsafe { (rt.set_virtual_address_map)(map_size, entry_size, entry_version, map_ptr) }
         .to_result()?;
 
     // Update the global system table pointer.
-    // SAFETY: The memory is valid.
+    // SAFETY: `new_system_table_virtual_addr` is the caller's translation of the
+    // system table to its new virtual address, as documented above.
     unsafe { table::set_system_table(new_system_table_virtual_addr) };
 
     Ok(())

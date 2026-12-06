@@ -70,7 +70,6 @@ pub fn image_handle() -> Handle {
     let ptr = IMAGE_HANDLE.load(Ordering::Acquire);
     // Safety: the image handle must be valid. We know it is, because it was set
     // by `set_image_handle`, which has that same safety requirement.
-    // SAFETY: The memory is valid.
     unsafe { Handle::from_ptr(ptr) }.expect("set_image_handle has not been called")
 }
 
@@ -130,7 +129,8 @@ pub unsafe fn raise_tpl(tpl: Tpl) -> TplGuard {
     let bt = unsafe { bt.as_ref() };
 
     TplGuard {
-        // SAFETY: The memory is valid.
+        // SAFETY: Per this function's safety contract, the caller is
+        // responsible for the effects of raising the TPL.
         old_tpl: unsafe { (bt.raise_tpl)(tpl) },
     }
 }
@@ -175,7 +175,7 @@ pub fn allocate_pages(
     };
 
     let mut addr1 = initial_addr;
-    // SAFETY: The memory is valid.
+    // SAFETY: `addr1` is a local out-pointer for the allocated address.
     unsafe { (bt.allocate_pages)(ty, memory_type, count, &mut addr1) }.to_result()?;
 
     // The UEFI spec allows `allocate_pages` to return a valid allocation at
@@ -190,7 +190,7 @@ pub fn allocate_pages(
     // not yet been freed, so if this allocation succeeds it should be at a
     // non-zero address.
     let mut addr2 = initial_addr;
-    // SAFETY: The memory is valid.
+    // SAFETY: `addr2` is a local out-pointer for the allocated address.
     let r = unsafe { (bt.allocate_pages)(ty, memory_type, count, &mut addr2) }.to_result();
 
     // Free the original allocation (ignoring errors).
@@ -256,7 +256,7 @@ pub fn allocate_pool(memory_type: MemoryType, size: usize) -> Result<NonNull<u8>
     let bt = unsafe { bt.as_ref() };
 
     let mut buffer = ptr::null_mut();
-    // SAFETY: The memory is valid.
+    // SAFETY: `buffer` is a local out-pointer that is only read on success.
     let ptr = unsafe { (bt.allocate_pool)(memory_type, size, &mut buffer) }
         .to_result_with_val(|| buffer)?;
 
@@ -299,7 +299,8 @@ pub(crate) fn memory_map_size() -> MemoryMapMeta {
     let mut desc_size = 0;
     let mut desc_version = 0;
 
-    // SAFETY: The memory is valid.
+    // SAFETY: All out-pointers are locals. A null buffer with a size of 0 is
+    // allowed and makes the firmware only report the required size.
     let status = unsafe {
         (bt.get_memory_map)(
             &mut map_size,
@@ -399,7 +400,9 @@ pub(crate) fn get_memory_map(buf: &mut [u8]) -> Result<MemoryMapMeta> {
         "Memory map buffers must be aligned like a MemoryDescriptor"
     );
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `map_buffer` is valid for writes of `map_size` bytes and aligned
+    // for `MemoryDescriptor` (asserted above). The other out-pointers are
+    // locals.
     unsafe {
         (bt.get_memory_map)(
             &mut map_size,
@@ -458,20 +461,21 @@ pub unsafe fn create_event(
 
     let mut event = ptr::null_mut();
 
-    // Safety: the argument types of the function pointers are defined
-    // differently, but are compatible and can be safely transmuted.
     let notify_fn: Option<RawEventNotifyFn> =
-        // SAFETY: The memory is valid.
+        // Safety: the argument types of the function pointers are defined
+        // differently, but are compatible and can be safely transmuted.
         unsafe { mem::transmute(notify_fn) };
 
     let notify_ctx = opt_nonnull_to_ptr(notify_ctx);
 
     // Now we're ready to call UEFI
-    // SAFETY: The memory is valid.
+    // SAFETY: Per this function's safety contract, `notify_fn` handles exit from
+    // boot services correctly. The firmware only passes `notify_ctx` on to
+    // `notify_fn`, and `event` is a local out-pointer.
     unsafe { (bt.create_event)(event_ty, notify_tpl, notify_fn, notify_ctx, &mut event) }
         .to_result_with_val(
             // OK to unwrap: event is non-null for Status::SUCCESS.
-            // SAFETY: The memory is valid.
+            // SAFETY: On success, `event` holds the event created by the firmware.
             || unsafe { Event::from_ptr(event) }.unwrap(),
         )
 }
@@ -535,13 +539,14 @@ pub unsafe fn create_event_ex(
 
     let mut event = ptr::null_mut();
 
-    // Safety: the argument types of the function pointers are defined
-    // differently, but are compatible and can be safely transmuted.
     let notify_fn: Option<RawEventNotifyFn> =
-        // SAFETY: The memory is valid.
+        // Safety: the argument types of the function pointers are defined
+        // differently, but are compatible and can be safely transmuted.
         unsafe { mem::transmute(notify_fn) };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: Per this function's safety contract, `notify_fn` handles exit from
+    // boot services correctly. The firmware only passes `notify_ctx` on to
+    // `notify_fn`, and `event_group` outlives the call.
     unsafe {
         (bt.create_event_ex)(
             event_type,
@@ -554,7 +559,7 @@ pub unsafe fn create_event_ex(
     }
     .to_result_with_val(
         // OK to unwrap: event is non-null for Status::SUCCESS.
-        // SAFETY: The memory is valid.
+        // SAFETY: On success, `event` holds the event created by the firmware.
         || unsafe { Event::from_ptr(event) }.unwrap(),
     )
 }
@@ -577,7 +582,7 @@ pub fn check_event(event: &Event) -> Result<bool> {
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `event` is valid by construction of `Event`.
     let status = unsafe { (bt.check_event)(event.as_ptr()) };
     match status {
         Status::SUCCESS => Ok(true),
@@ -611,7 +616,7 @@ pub fn signal_event(event: &Event) -> Result {
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `event` is valid by construction of `Event`.
     unsafe { (bt.signal_event)(event.as_ptr()) }.to_result()
 }
 
@@ -630,7 +635,8 @@ pub fn close_event(event: Event) -> Result {
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `event` is valid by construction of `Event`. It is consumed here,
+    // so it can't be used after closing.
     unsafe { (bt.close_event)(event.as_ptr()) }.to_result()
 }
 
@@ -652,7 +658,7 @@ pub fn set_timer(event: &Event, trigger_time: TimerTrigger) -> Result {
         TimerTrigger::Periodic(_) => TimerDelay::PERIODIC,
         TimerTrigger::Relative(_) => TimerDelay::RELATIVE,
     };
-    // SAFETY: The memory is valid.
+    // SAFETY: `event` is valid by construction of `Event`.
     unsafe { (bt.set_timer)(event.as_ptr(), ty, time) }.to_result()
 }
 
@@ -698,7 +704,9 @@ pub fn wait_for_event(events: &[Event]) -> Result<usize, Option<usize>> {
     let events: *const uefi_raw::Event = events.as_ptr().cast();
 
     let mut index = 0;
-    // SAFETY: The memory is valid.
+    // SAFETY: `Event` is `repr(transparent)` over a non-null pointer, so `events`
+    // is a valid array of `number_of_events` raw events. `index` is a local
+    // out-pointer.
     unsafe { (bt.wait_for_event)(number_of_events, events, &mut index) }.to_result_with(
         || index,
         |s| {
@@ -748,7 +756,9 @@ pub fn connect_controller(
         ptr::null()
     };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `Option<Handle>` has the layout of a nullable raw handle, and
+    // `driver_image` is null or terminated with `None` (asserted above).
+    // The device path comes from a reference that outlives the call.
     unsafe {
         (bt.connect_controller)(
             controller.as_ptr(),
@@ -785,7 +795,7 @@ pub fn disconnect_controller(
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: Only handles are passed, which are valid by construction of `Handle`.
     unsafe {
         (bt.disconnect_controller)(
             controller.as_ptr(),
@@ -821,7 +831,9 @@ pub unsafe fn install_protocol_interface(
     let bt = unsafe { bt.as_ref() };
 
     let mut handle = Handle::opt_to_ptr(handle);
-    // SAFETY: The memory is valid.
+    // SAFETY: `handle` is a local in/out-pointer, and `protocol` outlives the
+    // call. Per this function's safety contract, `protocol` is a valid GUID
+    // for `interface`.
     unsafe {
         (bt.install_protocol_interface)(
             &mut handle,
@@ -830,7 +842,7 @@ pub unsafe fn install_protocol_interface(
             interface,
         )
     }
-    // SAFETY: The memory is valid.
+    // SAFETY: On success, `handle` is the handle the interface was installed on.
     .to_result_with_val(|| unsafe { Handle::from_ptr(handle) }.unwrap())
 }
 
@@ -862,7 +874,8 @@ pub unsafe fn reinstall_protocol_interface(
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `protocol` outlives the call. Per this function's safety contract,
+    // no references to `old_interface` remain after it is replaced.
     unsafe {
         (bt.reinstall_protocol_interface)(handle.as_ptr(), protocol, old_interface, new_interface)
     }
@@ -893,7 +906,8 @@ pub unsafe fn uninstall_protocol_interface(
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `protocol` outlives the call. Per this function's safety contract,
+    // no references to `interface` remain after it is removed.
     unsafe { (bt.uninstall_protocol_interface)(handle.as_ptr(), protocol, interface).to_result() }
 }
 
@@ -1145,7 +1159,8 @@ pub fn register_protocol_notify(
     let bt = unsafe { bt.as_ref() };
 
     let mut key = ptr::null_mut();
-    // SAFETY: The memory is valid.
+    // SAFETY: `protocol` is `'static`, so it outlives the registration, and `key`
+    // is a local out-pointer.
     unsafe { (bt.register_protocol_notify)(protocol, event.as_ptr(), &mut key) }.to_result_with_val(
         || {
             // OK to unwrap: key is non-null for Status::SUCCESS.
@@ -1169,7 +1184,8 @@ pub fn protocols_per_handle(handle: Handle) -> Result<ProtocolsPerHandle> {
     let mut protocols = ptr::null_mut();
     let mut count = 0;
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `protocols` and `count` are local out-pointers. On success, the
+    // firmware hands over the pool buffer, which `ProtocolsPerHandle` frees.
     unsafe { (bt.protocols_per_handle)(handle.as_ptr(), &mut protocols, &mut count) }
         .to_result()?;
     // Constructed first so that `Drop` frees the pool buffer if the check
@@ -1216,7 +1232,8 @@ pub fn locate_device_path<P: ProtocolPointer + ?Sized>(
 
     let mut handle = ptr::null_mut();
     let mut device_path_ptr: *const DevicePathProtocol = device_path.as_ffi_ptr().cast();
-    // SAFETY: The memory is valid.
+    // SAFETY: `device_path_ptr` comes from a reference that outlives the call, and
+    // `handle` is a local out-pointer.
     unsafe { (bt.locate_device_path)(&P::GUID, &mut device_path_ptr, &mut handle) }.to_result()?;
 
     // `from_ffi_ptr` reads the node header, so a null pointer must be
@@ -1277,7 +1294,8 @@ pub fn locate_handle<'buf>(
 
     let mut buffer_size = buffer.len() * size_of::<Handle>();
     let status =
-        // SAFETY: The memory is valid.
+        // SAFETY: `buffer` is valid for writes of `buffer_size` bytes. `guid` and
+        // `key` are null or come from `search_ty`, which outlives the call.
         unsafe { (bt.locate_handle)(ty, guid, key, &mut buffer_size, buffer.as_mut_ptr().cast()) };
 
     let num_handles = buffer_size / size_of::<Handle>();
@@ -1330,7 +1348,9 @@ pub fn locate_handle_buffer(search_ty: SearchType) -> Result<HandleBuffer> {
 
     let mut num_handles: usize = 0;
     let mut buffer: *mut uefi_raw::Handle = ptr::null_mut();
-    // SAFETY: The memory is valid.
+    // SAFETY: `guid` and `key` are null or come from `search_ty`, which outlives
+    // the call. On success, the firmware hands over the pool buffer, which
+    // `HandleBuffer` frees.
     unsafe { (bt.locate_handle_buffer)(ty, guid, key, &mut num_handles, &mut buffer) }
         .to_result()?;
     // Constructed first so that `Drop` frees the pool buffer if the check
@@ -1384,7 +1404,8 @@ pub fn find_handles<P: ProtocolPointer + ?Sized>() -> Result<Vec<Handle>> {
         .len();
 
     // Mark the returned number of elements as initialized.
-    // SAFETY: The memory is valid.
+    // SAFETY: `locate_handle` initialized the first `num_handles` elements of the
+    // spare capacity, which also means that `num_handles` fits the capacity.
     unsafe {
         handles.set_len(num_handles);
     }
@@ -1473,7 +1494,9 @@ pub unsafe fn open_protocol<P: ProtocolPointer + ?Sized>(
     let bt = unsafe { bt.as_ref() };
 
     let mut interface = ptr::null_mut();
-    // SAFETY: The memory is valid.
+    // SAFETY: `interface` is a local out-pointer. Per this function's safety
+    // contract, the handle and protocol stay valid until the
+    // `ScopedProtocol` is dropped.
     unsafe {
         (bt.open_protocol)(
             params.handle.as_ptr(),
@@ -1488,7 +1511,8 @@ pub unsafe fn open_protocol<P: ProtocolPointer + ?Sized>(
         let interface = if interface.is_null() {
             None
         } else {
-            // SAFETY: The memory is valid.
+            // SAFETY: `interface` is non-null and points to the firmware's
+            // instance of the protocol identified by `P::GUID`.
             NonNull::new(unsafe { P::mut_ptr_from_ffi(interface) })
         };
         ScopedProtocol {
@@ -1520,7 +1544,6 @@ pub fn open_protocol_exclusive<P: ProtocolPointer + ?Sized>(
     // Safety: opening in exclusive mode with the correct agent
     // handle set ensures that the protocol cannot be modified or
     // removed while it is open, so this usage is safe.
-    // SAFETY: The memory is valid.
     unsafe {
         open_protocol::<P>(
             OpenProtocolParams {
@@ -1548,7 +1571,8 @@ pub fn test_protocol<P: ProtocolPointer + ?Sized>(params: OpenProtocolParams) ->
     let bt = unsafe { bt.as_ref() };
 
     let mut interface = ptr::null_mut();
-    // SAFETY: The memory is valid.
+    // SAFETY: With `TEST_PROTOCOL`, `interface` is optional and ignored, and only
+    // the status is used.
     let status = unsafe {
         (bt.open_protocol)(
             params.handle.as_ptr(),
@@ -1601,7 +1625,9 @@ pub fn load_image(parent_image_handle: Handle, source: LoadImageSource) -> Resul
     let (boot_policy, device_path, source_buffer, source_size) = source.to_ffi_params();
 
     let mut image_handle = ptr::null_mut();
-    // SAFETY: The memory is valid.
+    // SAFETY: `device_path` and `source_buffer` borrow from `source`, which
+    // outlives the call, and `source_size` is the buffer's length. On
+    // success, the firmware returns the non-null handle of the new image.
     unsafe {
         (bt.load_image)(
             boot_policy.into(),
@@ -1629,7 +1655,8 @@ pub fn unload_image(image_handle: Handle) -> Result {
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `image_handle` is valid by construction of `Handle`, and the
+    // firmware rejects images that don't support unloading.
     unsafe { (bt.unload_image)(image_handle.as_ptr()) }.to_result()
 }
 
@@ -1650,7 +1677,8 @@ pub fn start_image(image_handle: Handle) -> Result {
     let mut exit_data_size: usize = 0;
     let mut exit_data: *mut u16 = ptr::null_mut();
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `exit_data_size` and `exit_data` are local out-pointers, and the
+    // returned exit data is freed below.
     let status =
         unsafe { (bt.start_image)(image_handle.as_ptr(), &mut exit_data_size, &mut exit_data) };
 
@@ -1690,7 +1718,9 @@ pub unsafe fn exit(
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: Per this function's safety contract, the application's resources
+    // are cleaned up, and `exit_data` is null or a buffer from
+    // `allocate_pool`.
     let result = unsafe {
         (bt.exit)(
             image_handle.as_ptr(),
@@ -1717,7 +1747,9 @@ unsafe fn get_memory_map_and_exit_boot_services(buf: &mut [u8]) -> Result<Memory
     // what boot services functions can be called. In UEFI 2.8 and earlier,
     // only `get_memory_map` and `exit_boot_services` are allowed. Starting
     // in UEFI 2.9 other memory allocation functions may also be called.
-    // SAFETY: The memory is valid.
+    // SAFETY: `map_key` is from the memory map retrieved above. The only caller,
+    // `exit_boot_services`, ensures that no references to boot-services
+    // data remain.
     unsafe { (bt.exit_boot_services)(image_handle().as_ptr(), memory_map.map_key.0) }
         .to_result_with_val(|| memory_map)
 }
@@ -1798,7 +1830,8 @@ pub unsafe fn exit_boot_services(custom_memory_type: Option<MemoryType>) -> Memo
     // https://github.com/torvalds/linux/blob/e544a0743/drivers/firmware/efi/libstub/efi-stub-helper.c#L375
     let mut status = Status::ABORTED;
     for _ in 0..2 {
-        // SAFETY: The memory is valid.
+        // SAFETY: Per this function's safety contract, no references to
+        // boot-services data remain.
         match unsafe { get_memory_map_and_exit_boot_services(buf.as_mut_slice()) } {
             Ok(memory_map) => {
                 return MemoryMapOwned::from_initialized_mem(buf, memory_map);
@@ -1839,7 +1872,8 @@ pub unsafe fn install_configuration_table(
     // SAFETY: The pointer is not null and we assume it to be initialized.
     let bt = unsafe { bt.as_ref() };
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `guid_entry` is `'static`. Per this function's safety contract,
+    // `table_ptr` is null or a `RUNTIME_SERVICES_DATA` pool allocation.
     unsafe { (bt.install_configuration_table)(guid_entry, table_ptr) }.to_result()
 }
 
@@ -1867,7 +1901,7 @@ pub fn get_next_monotonic_count() -> Result<u64> {
     let bt = unsafe { bt.as_ref() };
 
     let mut count = 0;
-    // SAFETY: The memory is valid.
+    // SAFETY: `count` is a local out-pointer.
     unsafe { (bt.get_next_monotonic_count)(&mut count) }.to_result_with_val(|| count)
 }
 
@@ -1916,7 +1950,8 @@ pub fn set_watchdog_timer(
         })
         .unwrap_or((0, ptr::null_mut()));
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `data` is null or valid for reads of `data_size` bytes, and it
+    // contains a null terminator (asserted above).
     unsafe { (bt.set_watchdog_timer)(timeout_in_seconds, watchdog_code, data_size, data) }
         .to_result()
 }
@@ -1929,7 +1964,7 @@ pub fn stall(duration: Duration) {
 
     let microseconds = duration.as_micros() as usize;
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `Stall()` takes no pointers and has no further preconditions.
     unsafe {
         // No error conditions are defined in the spec for this function, so
         // ignore the status.
@@ -1973,7 +2008,8 @@ pub fn calculate_crc32(data: &[u8]) -> Result<u32> {
     let bt = unsafe { bt.as_ref() };
     let mut crc = 0u32;
 
-    // SAFETY: The memory is valid.
+    // SAFETY: `data` is valid for reads of `data.len()` bytes, and `crc` is a
+    // local out-pointer.
     unsafe { (bt.calculate_crc32)(data.as_ptr().cast(), data.len(), &mut crc) }
         .to_result_with_val(|| crc)
 }
@@ -2106,7 +2142,8 @@ impl<P: Protocol + ?Sized> Drop for ScopedProtocol<P> {
         // SAFETY: The pointer is not null and we assume it to be initialized.
         let bt = unsafe { bt.as_ref() };
 
-        // SAFETY: The memory is valid.
+        // SAFETY: These are the parameters used to open the protocol, and the
+        // interface is not used after closing it.
         let status = unsafe {
             (bt.close_protocol)(
                 self.open_params.handle.as_ptr(),
@@ -2192,7 +2229,8 @@ impl Drop for TplGuard {
         // SAFETY: The pointer is not null and we assume it to be initialized.
         let bt = unsafe { bt.as_ref() };
 
-        // SAFETY: The memory is valid.
+        // SAFETY: `old_tpl` is the TPL that `raise_tpl` returned when creating this
+        // guard, as `RestoreTPL()` requires.
         unsafe {
             (bt.restore_tpl)(self.old_tpl);
         }

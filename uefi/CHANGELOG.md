@@ -32,6 +32,10 @@
   UEFI time zone of `480` is the offset UTC-08:00.
 - `runtime::TimeConversionError` is now also exported if only the `jiff02`
   feature is enabled. Before, it required the `time03` feature.
+- `boot::exit_boot_services` now reserves space for 32 instead of 8 additional
+  memory map entries, matching the Linux kernel. Before, a firmware whose
+  memory map grew by more than 8 entries between the two attempts could cause
+  a reset.
 
 ## Removed
 

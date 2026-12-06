@@ -344,9 +344,10 @@ impl MemoryMapBackingMemory {
     #[must_use]
     const fn safe_allocation_size_hint(mmm: MemoryMapMeta) -> usize {
         // Allocate space for extra entries beyond the current size of the
-        // memory map. The value of 8 matches the value in the Linux kernel:
-        // https://github.com/torvalds/linux/blob/e544a07438/drivers/firmware/efi/libstub/efistub.h#L173
-        const EXTRA_ENTRIES: usize = 8;
+        // memory map. The value of 32 matches the value in the Linux kernel,
+        // which raised it from 8 as some platforms failed to boot:
+        // https://github.com/torvalds/linux/commit/ec4696925da6
+        const EXTRA_ENTRIES: usize = 32;
 
         let extra_size = mmm.desc_size * EXTRA_ENTRIES;
         mmm.map_size + extra_size

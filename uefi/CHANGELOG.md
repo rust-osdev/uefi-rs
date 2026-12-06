@@ -47,6 +47,11 @@
   pass raw pointers from their arguments to the firmware, which keeps using
   them for asynchronous requests after the functions return. `HttpHelper` is
   unchanged.
+- **Breaking**: `runtime::{update_capsule, query_capsule_capabilities}` are
+  now `unsafe`. The firmware reads each capsule according to the sizes in its
+  header, which these functions cannot validate. `update_capsule` now passes
+  a null scatter-gather list instead of a dangling pointer if
+  `capsule_block_descriptors` is empty.
 - The panic handler of the `panic_handler` feature now reports the panic via
   `log::error!` if a logger is set up and only falls back to `stdout`
   otherwise. This way, panics are visible on serial or debugcon loggers,

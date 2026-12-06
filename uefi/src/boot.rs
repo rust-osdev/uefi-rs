@@ -897,6 +897,233 @@ pub unsafe fn uninstall_protocol_interface(
     unsafe { (bt.uninstall_protocol_interface)(handle.as_ptr(), protocol, interface).to_result() }
 }
 
+/// Maximum number of protocol interfaces that
+/// [`install_multiple_protocol_interfaces`] and
+/// [`uninstall_multiple_protocol_interfaces`] accept in one call.
+///
+/// Rust can only call the underlying C-variadic boot services with a number
+/// of arguments known at compile time, so each supported length needs its own
+/// call site. Eight covers edk2's `EfiLibInstallAllDriverProtocols2`, which
+/// installs up to seven protocols at once.
+const MAX_MULTIPLE_PROTOCOL_INTERFACES: usize = 8;
+
+/// Calls the C-variadic boot service `f` with `handle`, the `(guid,
+/// interface)` pairs, and the terminating null pointer.
+///
+/// `H` is `*mut Handle` for installing and `Handle` for uninstalling. Lengths
+/// other than 1 to [`MAX_MULTIPLE_PROTOCOL_INTERFACES`] are rejected with
+/// [`Status::INVALID_PARAMETER`].
+///
+/// # Safety
+///
+/// `f` must be valid to call with `handle` and the pairs.
+unsafe fn call_multiple_protocol_interfaces<H>(
+    f: unsafe extern "efiapi" fn(H, ...) -> Status,
+    handle: H,
+    pairs: &[(&Guid, *const c_void)],
+) -> Status {
+    let end = ptr::null::<Guid>();
+    // SAFETY: Each argument list is null-terminated and otherwise valid by
+    // the caller's guarantees.
+    unsafe {
+        match *pairs {
+            [(g0, i0)] => f(handle, g0, i0, end),
+            [(g0, i0), (g1, i1)] => f(handle, g0, i0, g1, i1, end),
+            [(g0, i0), (g1, i1), (g2, i2)] => f(handle, g0, i0, g1, i1, g2, i2, end),
+            [(g0, i0), (g1, i1), (g2, i2), (g3, i3)] => {
+                f(handle, g0, i0, g1, i1, g2, i2, g3, i3, end)
+            }
+            [(g0, i0), (g1, i1), (g2, i2), (g3, i3), (g4, i4)] => {
+                f(handle, g0, i0, g1, i1, g2, i2, g3, i3, g4, i4, end)
+            }
+            [(g0, i0), (g1, i1), (g2, i2), (g3, i3), (g4, i4), (g5, i5)] => {
+                f(handle, g0, i0, g1, i1, g2, i2, g3, i3, g4, i4, g5, i5, end)
+            }
+            [
+                (g0, i0),
+                (g1, i1),
+                (g2, i2),
+                (g3, i3),
+                (g4, i4),
+                (g5, i5),
+                (g6, i6),
+            ] => f(
+                handle, g0, i0, g1, i1, g2, i2, g3, i3, g4, i4, g5, i5, g6, i6, end,
+            ),
+            [
+                (g0, i0),
+                (g1, i1),
+                (g2, i2),
+                (g3, i3),
+                (g4, i4),
+                (g5, i5),
+                (g6, i6),
+                (g7, i7),
+            ] => f(
+                handle, g0, i0, g1, i1, g2, i2, g3, i3, g4, i4, g5, i5, g6, i6, g7, i7, end,
+            ),
+            _ => Status::INVALID_PARAMETER,
+        }
+    }
+}
+
+/// Installs one or more protocol interfaces on a handle in a single call.
+///
+/// Each entry of `pairs` is the [`Guid`] of a protocol and a pointer to its
+/// interface. If `handle` is `None`, a new handle is created and returned.
+/// Otherwise, the interfaces are added to `handle`, which is returned.
+///
+/// Unlike repeated calls to [`install_protocol_interface`], this is atomic:
+/// if installing any interface fails, the firmware removes the interfaces it
+/// already installed in this call, and the handle stays unchanged. The
+/// firmware also refuses to install a [`DevicePath`] that is already present
+/// in the handle database.
+///
+/// `pairs` must contain at least one and at most eight entries.
+///
+/// # Example
+///
+/// ```
+/// # use core::ptr;
+/// # use uefi::proto::unsafe_protocol;
+/// # use uefi::{boot, Identify, Result};
+/// # #[unsafe_protocol("a6e1e94c-4bbf-4d7c-b2ad-0f0d10a1d1a1")]
+/// # struct Foo;
+/// # #[unsafe_protocol("a6e1e94c-4bbf-4d7c-b2ad-0f0d10a1d1a2")]
+/// # struct Bar;
+/// # fn test() -> Result {
+/// // The interfaces must stay valid while they are installed.
+/// static FOO: Foo = Foo;
+/// static BAR: Bar = Bar;
+///
+/// let handle = unsafe {
+///     boot::install_multiple_protocol_interfaces(
+///         None,
+///         &[
+///             (&Foo::GUID, ptr::from_ref(&FOO).cast()),
+///             (&Bar::GUID, ptr::from_ref(&BAR).cast()),
+///         ],
+///     )
+/// }?;
+/// # Ok(())
+/// # }
+/// ```
+///
+/// # Safety
+///
+/// Each interface pointer must point to a valid instance of the protocol
+/// identified by its [`Guid`], and the interface must stay valid for as long
+/// as it is installed.
+///
+/// # Errors
+///
+/// * [`Status::INVALID_PARAMETER`]: `pairs` is empty or contains more than
+///   eight entries, or a protocol is already installed on the handle.
+/// * [`Status::ALREADY_STARTED`]: a [`DevicePath`] with the same contents is
+///   already installed on some handle.
+/// * [`Status::OUT_OF_RESOURCES`]: the firmware failed to allocate memory.
+pub unsafe fn install_multiple_protocol_interfaces(
+    handle: Option<Handle>,
+    pairs: &[(&Guid, *const c_void)],
+) -> Result<Handle> {
+    // Without any pair, the firmware returns success without creating a
+    // handle.
+    if pairs.is_empty() || pairs.len() > MAX_MULTIPLE_PROTOCOL_INTERFACES {
+        return Err(Status::INVALID_PARAMETER.into());
+    }
+
+    let bt = boot_services_raw_panicking();
+    // SAFETY: The pointer is not null and we assume it to be initialized.
+    let bt = unsafe { bt.as_ref() };
+
+    let mut handle = Handle::opt_to_ptr(handle);
+    // SAFETY: The validity of the interfaces is guaranteed by the caller.
+    unsafe {
+        call_multiple_protocol_interfaces(
+            bt.install_multiple_protocol_interfaces,
+            &mut handle,
+            pairs,
+        )
+    }
+    // SAFETY: On success, the firmware returns a valid, non-null handle.
+    .to_result_with_val(|| unsafe { Handle::from_ptr(handle) }.unwrap())
+}
+
+/// Removes one or more protocol interfaces from a handle in a single call.
+///
+/// Each entry of `pairs` is the [`Guid`] of a protocol and a pointer to its
+/// interface, as passed to [`install_protocol_interface`] or
+/// [`install_multiple_protocol_interfaces`].
+///
+/// Unlike repeated calls to [`uninstall_protocol_interface`], this is atomic:
+/// if removing any interface fails, the firmware reinstalls the interfaces it
+/// already removed in this call.
+///
+/// `pairs` must contain at least one and at most eight entries.
+///
+/// # Example
+///
+/// ```
+/// # use core::ptr;
+/// # use uefi::proto::unsafe_protocol;
+/// # use uefi::{boot, Handle, Identify, Result};
+/// # #[unsafe_protocol("a6e1e94c-4bbf-4d7c-b2ad-0f0d10a1d1a1")]
+/// # struct Foo;
+/// # #[unsafe_protocol("a6e1e94c-4bbf-4d7c-b2ad-0f0d10a1d1a2")]
+/// # struct Bar;
+/// # static FOO: Foo = Foo;
+/// # static BAR: Bar = Bar;
+/// # fn get_fake_val<T>() -> T { todo!() }
+/// # fn test() -> Result {
+/// # let handle: Handle = get_fake_val();
+/// // Pass the same pairs as for the installation.
+/// unsafe {
+///     boot::uninstall_multiple_protocol_interfaces(
+///         handle,
+///         &[
+///             (&Foo::GUID, ptr::from_ref(&FOO).cast()),
+///             (&Bar::GUID, ptr::from_ref(&BAR).cast()),
+///         ],
+///     )
+/// }?;
+/// # Ok(())
+/// # }
+/// ```
+///
+/// # Safety
+///
+/// The caller is responsible for ensuring that there are no references to a
+/// protocol interface that has been removed. See
+/// [`uninstall_protocol_interface`] for protocols that can't be removed.
+///
+/// # Errors
+///
+/// * [`Status::INVALID_PARAMETER`]: `pairs` is empty or contains more than
+///   eight entries, or an interface could not be removed, for example because
+///   it is not installed on the handle or is still in use.
+pub unsafe fn uninstall_multiple_protocol_interfaces(
+    handle: Handle,
+    pairs: &[(&Guid, *const c_void)],
+) -> Result<()> {
+    if pairs.is_empty() || pairs.len() > MAX_MULTIPLE_PROTOCOL_INTERFACES {
+        return Err(Status::INVALID_PARAMETER.into());
+    }
+
+    let bt = boot_services_raw_panicking();
+    // SAFETY: The pointer is not null and we assume it to be initialized.
+    let bt = unsafe { bt.as_ref() };
+
+    // SAFETY: The removal of the interfaces is allowed by the caller.
+    unsafe {
+        call_multiple_protocol_interfaces(
+            bt.uninstall_multiple_protocol_interfaces,
+            handle.as_ptr(),
+            pairs,
+        )
+    }
+    .to_result()
+}
+
 /// Registers `event` to be signaled whenever a protocol interface is registered for
 /// `protocol` by [`install_protocol_interface`] or [`reinstall_protocol_interface`].
 ///
@@ -2234,8 +2461,7 @@ pub struct ProtocolSearchKey(pub(crate) NonNull<c_void>);
 
 #[cfg(test)]
 mod tests {
-    use core::time::Duration;
-    use uefi::boot::TimerTrigger;
+    use super::*;
 
     #[test]
     fn test_timer_trigger_100ns_steps() {
@@ -2253,5 +2479,25 @@ mod tests {
         assert_eq!(trigger.to_100ns_steps(), 420000000);
         let trigger = TimerTrigger::Relative(Duration::from_secs(42));
         assert_eq!(trigger.to_100ns_steps(), 420000000);
+    }
+
+    /// Unsupported numbers of pairs must be rejected before the firmware is
+    /// called. On the host, calling the firmware would panic.
+    #[test]
+    fn test_multiple_protocol_interfaces_reject_invalid_len() {
+        let pair = (&Guid::ZERO, ptr::null());
+        let too_many = [pair; MAX_MULTIPLE_PROTOCOL_INTERFACES + 1];
+        // SAFETY: The pointer is never dereferenced.
+        let handle =
+            unsafe { Handle::from_ptr(NonNull::dangling().as_ptr()) }.expect("should be non-null");
+
+        for pairs in [&[][..], &too_many[..]] {
+            // SAFETY: Invalid lengths return before any interface is used.
+            let res = unsafe { install_multiple_protocol_interfaces(None, pairs) };
+            assert_eq!(res.status(), Status::INVALID_PARAMETER);
+            // SAFETY: Invalid lengths return before any interface is used.
+            let res = unsafe { uninstall_multiple_protocol_interfaces(handle, pairs) };
+            assert_eq!(res.status(), Status::INVALID_PARAMETER);
+        }
     }
 }

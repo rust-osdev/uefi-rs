@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Integration of the UEFI [`Time`] type with the [`jiff`] crate.
+//! Conversions between [`Time`] and `jiff` types, shared by all supported
+//! jiff versions.
+//!
+//! Each version module includes this file and provides `jiff` (the jiff
+//! crate) and `ZonedDateTime` (its timezone-aware type). The code only uses
+//! API that all supported jiff versions share.
 
-use super::Time;
-use super::integration_common::{ConversionErrorInner, TimeConversionError};
-use jiff::Zoned;
-use jiff::civil::DateTime;
-use jiff::tz::{Offset, TimeZone};
-use uefi::runtime::TimeParams;
+use super::ZonedDateTime;
+use super::jiff::civil::DateTime;
+use super::jiff::tz::{Offset, TimeZone};
+use crate::runtime::time::integration_common::{ConversionErrorInner, TimeConversionError};
+use crate::runtime::{Time, TimeParams};
 
 // Timezone unaware
 impl TryFrom<Time> for DateTime {
@@ -36,14 +40,14 @@ impl TryFrom<Time> for DateTime {
             // Cannot fail as the value is valid and in range (we checked that).
             i32::try_from(value.0.nanosecond).unwrap(),
         )
-        .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e)))?;
+        .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e.into())))?;
 
         Ok(datetime)
     }
 }
 
 // Timezone aware
-impl TryFrom<Time> for Zoned {
+impl TryFrom<Time> for ZonedDateTime {
     type Error = TimeConversionError;
 
     fn try_from(value: Time) -> Result<Self, Self::Error> {
@@ -63,12 +67,11 @@ impl TryFrom<Time> for Zoned {
         // Localtime = UTC - TimeZone, so the UTC offset has the inverted sign.
         let seconds = -(value.0.time_zone as i32) * 60 /* seconds per minute */;
         let offset = Offset::from_seconds(seconds)
-            .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e)))?;
-        let timezone = TimeZone::fixed(offset);
-        let zoned = datetime
-            .to_zoned(timezone)
-            .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e)))?;
-        Ok(zoned)
+            .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e.into())))?;
+        let timestamp = offset
+            .to_timestamp(datetime)
+            .map_err(|e| TimeConversionError(ConversionErrorInner::JiffCrateError(e.into())))?;
+        Ok(Self::new(timestamp, TimeZone::fixed(offset)))
     }
 }
 
@@ -98,9 +101,9 @@ impl TryFrom<DateTime> for Time {
     }
 }
 
-impl TryFrom<Zoned> for Time {
+impl TryFrom<ZonedDateTime> for Time {
     type Error = TimeConversionError;
-    fn try_from(value: Zoned) -> Result<Self, Self::Error> {
+    fn try_from(value: ZonedDateTime) -> Result<Self, Self::Error> {
         let params = TimeParams {
             year: u16::try_from(value.year())
                 .map_err(|_e| TimeConversionError(ConversionErrorInner::InvalidComponent))?,
@@ -129,8 +132,9 @@ impl TryFrom<Zoned> for Time {
 
 #[cfg(test)]
 mod tests {
-    use super::super::integration_common::test_helpers;
+    use super::super::jiff::Timestamp;
     use super::*;
+    use crate::runtime::time::integration_common::test_helpers;
 
     #[test]
     fn primitive_roundtrip_basic() {
@@ -139,22 +143,22 @@ mod tests {
 
     #[test]
     fn zoned_roundtrip_positive_offset() {
-        test_helpers::zoned_roundtrip::<Zoned>();
+        test_helpers::zoned_roundtrip::<ZonedDateTime>();
     }
 
     #[test]
     fn zoned_roundtrip_negative_offset() {
-        test_helpers::negative_offset_roundtrip::<Zoned>();
+        test_helpers::negative_offset_roundtrip::<ZonedDateTime>();
     }
 
     #[test]
     fn nanoseconds_preserved() {
-        test_helpers::preserves_nanoseconds::<Zoned>();
+        test_helpers::preserves_nanoseconds::<ZonedDateTime>();
     }
 
     #[test]
     fn unspecified_timezone_is_rejected() {
-        test_helpers::unspecified_timezone_fails::<Zoned>();
+        test_helpers::unspecified_timezone_fails::<ZonedDateTime>();
     }
 
     #[test]
@@ -167,7 +171,7 @@ mod tests {
     fn half_hour_timezone_roundtrip() {
         let t = test_helpers::sample_time(90); // UTC-01:30
 
-        let z: Zoned = t.try_into().unwrap();
+        let z: ZonedDateTime = t.try_into().unwrap();
         let back: Time = z.try_into().unwrap();
 
         assert_eq!(back.0.time_zone, 90);
@@ -177,7 +181,7 @@ mod tests {
     fn negative_half_hour_timezone_roundtrip() {
         let t = test_helpers::sample_time(-330); // UTC+05:30
 
-        let z: Zoned = t.try_into().unwrap();
+        let z: ZonedDateTime = t.try_into().unwrap();
         let back: Time = z.try_into().unwrap();
 
         assert_eq!(back.0.time_zone, -330);
@@ -187,14 +191,14 @@ mod tests {
     /// `Localtime = UTC - TimeZone`.
     #[test]
     fn timezone_sign_to_offset() {
-        let z: Zoned = test_helpers::sample_time(480).try_into().unwrap();
+        let z: ZonedDateTime = test_helpers::sample_time(480).try_into().unwrap();
         assert_eq!(z.offset().seconds(), -480 * 60);
     }
 
     #[test]
     fn timezone_sign_from_offset() {
         let tz = TimeZone::fixed(Offset::from_hours(-8).unwrap());
-        let z = jiff::Timestamp::UNIX_EPOCH.to_zoned(tz);
+        let z = ZonedDateTime::new(Timestamp::UNIX_EPOCH, tz);
         let t: Time = z.try_into().unwrap();
         assert_eq!(t.0.time_zone, 480);
     }

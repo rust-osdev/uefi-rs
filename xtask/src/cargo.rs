@@ -57,6 +57,7 @@ pub enum Feature {
     PanicHandler,
     Qemu,
     Jiff02,
+    Jiff10,
     Time03,
 
     // `uefi-test-runner` features.
@@ -79,6 +80,7 @@ impl Feature {
             Self::PanicHandler => "panic_handler",
             Self::Qemu => "qemu",
             Self::Jiff02 => "jiff02",
+            Self::Jiff10 => "jiff10",
             Self::Time03 => "time03",
 
             Self::DebugSupport => "uefi-test-runner/debug_support",
@@ -124,6 +126,7 @@ impl Feature {
         let mut base_features = vec![
             Self::Alloc,
             Self::Jiff02,
+            Self::Jiff10,
             Self::LogDebugcon,
             Self::Logger,
             Self::Time03,
@@ -395,21 +398,23 @@ mod tests {
 
     #[test]
     fn test_comma_separated_features() {
+        const BASE_FEATURES: &str = "alloc,jiff02,jiff10,log-debugcon,logger,time03";
+
         assert_eq!(
             Feature::comma_separated_string(&Feature::more_code(false, false)),
-            "alloc,jiff02,log-debugcon,logger,time03"
+            BASE_FEATURES
         );
         assert_eq!(
             Feature::comma_separated_string(&Feature::more_code(false, true)),
-            "alloc,jiff02,log-debugcon,logger,time03,global_allocator"
+            format!("{BASE_FEATURES},global_allocator")
         );
         assert_eq!(
             Feature::comma_separated_string(&Feature::more_code(true, false)),
-            "alloc,jiff02,log-debugcon,logger,time03,unstable"
+            format!("{BASE_FEATURES},unstable")
         );
         assert_eq!(
             Feature::comma_separated_string(&Feature::more_code(true, true)),
-            "alloc,jiff02,log-debugcon,logger,time03,unstable,global_allocator"
+            format!("{BASE_FEATURES},unstable,global_allocator")
         );
     }
 

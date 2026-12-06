@@ -19,6 +19,8 @@
 - `proto::console::text::ScanCode::PAUSE`.
 - `proto::network::snp::SimpleNetwork::transmit_blocking`, which transmits a
   packet and waits until the network interface no longer uses the buffer.
+- `proto::network::snp::SimpleNetwork::receive_blocking`, which waits until a
+  packet is received, with an optional timeout.
 
 ## Changed
 

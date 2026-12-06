@@ -9,12 +9,14 @@
 //! No interface function must be called until `SimpleNetwork.start` is successfully
 //! called first.
 
+use crate::boot::{self, EventType, TimerTrigger, Tpl};
 use crate::data_types::Event;
 use crate::proto::unsafe_protocol;
 use crate::{Result, StatusExt};
 use core::ffi::c_void;
 use core::net::IpAddr;
 use core::ptr::NonNull;
+use core::time::Duration;
 use core::{hint, ptr};
 use uefi::Error;
 use uefi_raw::protocol::network::snp::SimpleNetworkProtocol;
@@ -429,10 +431,87 @@ impl SimpleNetwork {
         )
     }
 
+    /// Receive a packet from a network interface, waiting until one is
+    /// available.
+    ///
+    /// This is the blocking variant of [`receive`] and takes the same
+    /// arguments. It polls [`receive`] until it returns anything other than
+    /// [`Status::NOT_READY`], or until `timeout` expires. If `timeout` is
+    /// `None`, it waits without time limit.
+    ///
+    /// Like [`receive`], only use this function with exclusive access to the
+    /// protocol.
+    ///
+    /// # Errors
+    ///
+    /// - Errors of [`receive`], except [`Status::NOT_READY`].
+    /// - [`Status::TIMEOUT`]: No packet was received within `timeout`.
+    /// - Errors of [`boot::create_event`] and [`boot::set_timer`] for the
+    ///   timeout.
+    ///
+    /// [`receive`]: Self::receive
+    pub fn receive_blocking(
+        &self,
+        buffer: &mut [u8],
+        mut header_size: Option<&mut usize>,
+        mut src_addr: Option<&mut EfiMacAddr>,
+        mut dest_addr: Option<&mut EfiMacAddr>,
+        mut protocol: Option<&mut u16>,
+        timeout: Option<Duration>,
+    ) -> Result<usize, Option<usize>> {
+        let without_size = |err: Error| Error::new(err.status(), None);
+
+        let timer = match timeout {
+            Some(timeout) => {
+                // SAFETY: The event has no notification function.
+                let timer =
+                    unsafe { boot::create_event(EventType::TIMER, Tpl::APPLICATION, None, None) }
+                        .map_err(without_size)?;
+                if let Err(err) = boot::set_timer(&timer, TimerTrigger::Relative(timeout)) {
+                    // The UEFI specification defines no errors for CloseEvent().
+                    let _ = boot::close_event(timer);
+                    return Err(without_size(err));
+                }
+                Some(timer)
+            }
+            None => None,
+        };
+
+        let result = loop {
+            match self.receive(
+                buffer,
+                header_size.as_deref_mut(),
+                src_addr.as_deref_mut(),
+                dest_addr.as_deref_mut(),
+                protocol.as_deref_mut(),
+            ) {
+                Err(err) if err.status() == Status::NOT_READY => {}
+                result => break result,
+            }
+
+            if let Some(timer) = &timer {
+                match boot::check_event(timer) {
+                    Ok(true) => break Err(Error::new(Status::TIMEOUT, None)),
+                    Ok(false) => {}
+                    Err(err) => break Err(without_size(err)),
+                }
+            }
+            hint::spin_loop();
+        };
+
+        if let Some(timer) = timer {
+            // The UEFI specification defines no errors for CloseEvent().
+            let _ = boot::close_event(timer);
+        }
+        result
+    }
+
     /// Event that fires once a packet is available to be received.
     ///
-    /// On QEMU, this event seems to never fire; it is suggested to verify that your implementation
-    /// of UEFI properly implements this event before using it.
+    /// Not all firmware signals this event reliably, even when a packet is
+    /// available. To wait for a packet, prefer [`receive_blocking`].
+    ///
+    /// [`receive_blocking`]: Self::receive_blocking
     pub fn wait_for_packet_event(&self) -> Result<Event> {
         // SAFETY: The firmware keeps `wait_for_packet` valid for the protocol's
         // lifetime.

@@ -65,8 +65,8 @@ fn fill_color(gop: &mut GraphicsOutput) {
 
 // Draw directly to the frame buffer.
 fn draw_fb(gop: &mut GraphicsOutput) {
-    // The `virtio-gpu-pci` graphics device we use on aarch64 doesn't
-    // support `PixelFormat::BltOnly`.
+    // The `virtio-gpu-pci` graphics device we use on aarch64 only supports
+    // `PixelFormat::BltOnly`, so there is no framebuffer to draw to.
     if cfg!(target_arch = "aarch64") {
         return;
     }

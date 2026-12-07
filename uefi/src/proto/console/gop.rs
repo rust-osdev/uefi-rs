@@ -73,7 +73,15 @@ pub use uefi_raw::protocol::console::{EdidOverrideAttributes, PixelBitmask};
 /// The GOP can be used to set the properties of the framebuffer, and also
 /// allows the app to access the in-memory buffer.
 ///
+/// # Use After Exiting Boot Services
+///
+/// Like all protocols, this protocol can't be used after exiting boot
+/// services. However, the [framebuffer] of the current mode can still be used
+/// under certain conditions. Modes with [`PixelFormat::BltOnly`] have no
+/// framebuffer, so nothing remains usable after exiting boot services.
+///
 /// [`Protocol`]: uefi::proto::Protocol
+/// [framebuffer]: FrameBuffer#use-after-exiting-boot-services
 #[derive(Debug)]
 #[repr(transparent)]
 #[unsafe_protocol(GraphicsOutputProtocol::GUID)]
@@ -576,7 +584,33 @@ pub enum BltOp<'buf> {
     },
 }
 
-/// Direct access to a memory-mapped frame buffer
+/// Direct access to a memory-mapped frame buffer.
+///
+/// # Use After Exiting Boot Services
+///
+/// The pointer returned by [`as_mut_ptr`] refers to device memory, not to
+/// memory owned by this struct or by the protocol. The UEFI Specification
+/// (section 12.9) provides it so that the OS can draw to the display before
+/// its own graphics driver is loaded. The specification does not explicitly
+/// guarantee that the framebuffer keeps working after exiting boot services.
+/// However, firmware generally keeps it working, and operating systems such as
+/// Linux and Windows make use of this.
+///
+/// To use the framebuffer after exiting boot services:
+/// - Save the pointer, the [size], and the [mode info] after the last mode
+///   change and before exiting boot services. Do not use the protocol
+///   afterwards.
+/// - If the memory map describes the range, map it with the memory
+///   attributes given there. Never use the range as general-purpose
+///   memory, even if the memory map reports it as usable.
+/// - The pointer stays valid only while the device stays configured as the
+///   firmware left it. For example, the OS must not move the PCI BAR,
+///   disable memory decoding, or power down the device, and no other
+///   driver may take over the display.
+///
+/// [`as_mut_ptr`]: Self::as_mut_ptr
+/// [size]: Self::size
+/// [mode info]: GraphicsOutput::current_mode_info
 #[derive(Debug)]
 pub struct FrameBuffer<'gop> {
     base: *mut u8,
@@ -591,10 +625,14 @@ impl FrameBuffer<'_> {
     /// - Honor the pixel format and stride specified by the mode info
     /// - Keep memory accesses in bound
     /// - Use volatile reads and writes
-    /// - Make sure that the pointer does not outlive the FrameBuffer
+    /// - Not use the pointer after a mode change while boot services are
+    ///   active
     ///
-    /// On some implementations this framebuffer pointer can be used after
-    /// exiting boot services, but that is not guaranteed by the UEFI Specification.
+    /// # Use After Exiting Boot Services
+    ///
+    /// See the [type documentation].
+    ///
+    /// [type documentation]: FrameBuffer#use-after-exiting-boot-services
     pub const fn as_mut_ptr(&mut self) -> *mut u8 {
         self.base
     }

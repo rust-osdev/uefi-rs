@@ -53,6 +53,8 @@
 - **Breaking**: `proto::network::snp::SimpleNetwork::receive` now returns
   `Result<usize, Option<usize>>`. On `BUFFER_TOO_SMALL`, the error data contains
   the required buffer size.
+- The documentation of `proto::console::gop::FrameBuffer` now describes how to
+  use the framebuffer after exiting boot services.
 
 ## Fixed
 

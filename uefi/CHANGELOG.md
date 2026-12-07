@@ -2,6 +2,22 @@
 
 ## Added
 
+## Changed
+
+## Removed
+
+
+# uefi - v0.42.0 (2026-12-06)
+
+This release adds support for `jiff` v1.x via the new `jiff10` feature and new
+safe wrappers, for example for the monotonic counter and for installing and
+uninstalling multiple protocol interfaces at once. It also fixes the inverted
+time zone in the `jiff` and `time` conversions of `runtime::Time` and two
+soundness bugs. Breaking changes are listed under `## Changed`, most notably
+the MSRV bump to 1.95.
+
+## Added
+
 - `boot::get_next_monotonic_count` and `runtime::get_next_high_monotonic_count`,
   safe wrappers around the UEFI monotonic counter services.
 - `CStr8::as_slice`, `CStr8::as_slice_with_nul`, `CStr8::num_chars`, `CStr8::is_empty`,

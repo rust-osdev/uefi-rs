@@ -2,6 +2,22 @@
 
 ## Added
 
+## Changed
+
+## Removed
+
+
+# uefi-raw - v0.18.0 (2026-12-06)
+
+This release adds bindings for several protocols, such as PCI I/O, SMBIOS,
+TCP6, and EDID override, and GUID constants for standard event groups and
+configuration tables. Many protocol pointer declarations now express who
+writes through a pointer and who owns the pointee, as described in
+`api_guidelines.md`. Breaking changes are listed under `## Changed`, most
+notably the MSRV bump to 1.95.
+
+## Added
+
 - `PciIoProtocol` and supporting types under `protocol::pci::io`.
 - `SmbiosProtocol`, `SecurityArchProtocol`, `Security2ArchProtocol`, and `StatusCodeProtocol`.
 - Standard UEFI and PI event group GUID constants under `table::boot::event_group`.

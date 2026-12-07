@@ -2,9 +2,16 @@
 
 use crate::opt::TpmVersion;
 use crate::util::command_to_string;
-use anyhow::Result;
+use anyhow::{Result, bail};
+use std::path::PathBuf;
 use std::process::{Child, Command};
+use std::thread;
+use std::time::{Duration, Instant};
 use tempfile::TempDir;
+
+/// How long to wait for `swtpm` to create its control socket. It usually
+/// takes a few milliseconds, so this only matters on very slow machines.
+const SOCKET_TIMEOUT: Duration = Duration::from_secs(10);
 
 // Adapted from https://qemu.readthedocs.io/en/latest/specs/tpm.html
 
@@ -46,12 +53,36 @@ impl Swtpm {
         println!("{}", command_to_string(&cmd));
         let child = cmd.spawn()?;
 
-        Ok(Self { tmp_dir, child })
+        // Construct `Self` first so that `swtpm` is killed on error.
+        let mut swtpm = Self { tmp_dir, child };
+        swtpm.wait_for_socket()?;
+        Ok(swtpm)
+    }
+
+    /// Wait until `swtpm` has created its control socket.
+    ///
+    /// QEMU fails to start if the socket does not exist yet.
+    fn wait_for_socket(&mut self) -> Result<()> {
+        let deadline = Instant::now() + SOCKET_TIMEOUT;
+        while !self.socket_path().exists() {
+            if let Some(status) = self.child.try_wait()? {
+                bail!("swtpm exited before creating its socket: {status}");
+            }
+            if Instant::now() > deadline {
+                bail!("swtpm did not create its socket within {SOCKET_TIMEOUT:?}");
+            }
+            thread::sleep(Duration::from_millis(1));
+        }
+        Ok(())
+    }
+
+    fn socket_path(&self) -> PathBuf {
+        self.tmp_dir.path().join("swtpm-sock")
     }
 
     /// Get the QEMU args needed to connect to the TPM emulator.
     pub fn qemu_args(&self) -> Vec<String> {
-        let socket_path = self.tmp_dir.path().join("swtpm-sock");
+        let socket_path = self.socket_path();
         vec![
             "-chardev".into(),
             format!("socket,id=chrtpm0,path={}", socket_path.to_str().unwrap()),

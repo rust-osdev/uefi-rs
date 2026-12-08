@@ -202,6 +202,61 @@ where
     f(stderr)
 }
 
+/// Call `f` with the [`Input`] protocol attached to stdin and the [`Output`]
+/// protocol attached to stdout.
+///
+/// This is a convenience wrapper for the common case where both protocols are
+/// needed at once, which otherwise requires nesting [`with_stdin`] and
+/// [`with_stdout`] calls.
+///
+/// `f` must not call `with_std`, `with_stdin`, or `with_stdout` again, directly
+/// or through the `print!` and `println!` macros, which use stdout. The same
+/// applies to the `log` macros while the logger from [`helpers`] writes to
+/// stdout. Each call creates exclusive references to the same protocols, and
+/// creating a second one while the first is still in use is undefined behavior.
+///
+/// # Example
+///
+/// ```rust,no_run
+/// use core::fmt::Write;
+/// use uefi::system::with_std;
+///
+/// with_std(|stdin, stdout| {
+///     if let Ok(Some(key)) = stdin.read_key() {
+///         let _ = writeln!(stdout, "{key:?}");
+///     }
+/// });
+/// ```
+///
+/// # Panics
+///
+/// This function will panic if called after exiting boot services, or if stdin
+/// or stdout is not available.
+///
+/// [`helpers`]: crate::helpers
+pub fn with_std<F, R>(mut f: F) -> R
+where
+    F: FnMut(&mut Input, &mut Output) -> R,
+{
+    let st = table::system_table_raw_panicking();
+    // SAFETY: The system table pointer is live here.
+    let st = unsafe { st.as_ref() };
+    // The I/O protocols cannot be used after exiting boot services.
+    assert!(!st.boot_services.is_null(), "boot services are not active");
+    assert!(!st.stdin.is_null(), "stdin is not available");
+    assert!(!st.stdout.is_null(), "stdout is not available");
+
+    let stdin: *mut Input = st.stdin.cast();
+    let stdout: *mut Output = st.stdout.cast();
+
+    // SAFETY: The pointers are not null, aligned, and initialized. stdin and
+    // stdout are distinct protocol instances, so the two mutable references
+    // do not alias.
+    let (stdin, stdout) = unsafe { (&mut *stdin, &mut *stdout) };
+
+    f(stdin, stdout)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -220,6 +275,18 @@ mod tests {
                     break;
                 }
             }
+        });
+    }
+
+    #[expect(dead_code)]
+    #[expect(clippy::assertions_on_constants)]
+    fn with_std_compile_test() {
+        assert!(false, "compile test only");
+
+        with_std(|stdin, stdout| {
+            // Both references are usable mutably at the same time.
+            let _ = stdin.read_key();
+            let _ = stdout.clear();
         });
     }
 }

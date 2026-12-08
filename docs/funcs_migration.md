@@ -33,6 +33,23 @@ You can retrieve a global `SystemTable` with `uefi::table::system_table_boot` or
 If you run into any issues with this migration, please feel free to chat with us
 on [Zulip] or file an [issue].
 
+### Console input and output
+
+In the old API, stdin, stdout, and stderr were accessed through methods on the
+`SystemTable`. Their replacements live in `uefi::system` and take a callback,
+because the firmware owns the underlying protocol instances and they must not
+be aliased:
+
+```rust
+// One protocol at a time:
+uefi::system::with_stdin(|stdin| { /* ... */ });
+uefi::system::with_stdout(|stdout| { /* ... */ });
+uefi::system::with_stderr(|stderr| { /* ... */ });
+
+// stdin and stdout at the same time:
+uefi::system::with_std(|stdin, stdout| { /* ... */ });
+```
+
 ## Timeline
 
 In uefi-0.31, the new API was introduced alongside the old struct-based API.

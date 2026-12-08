@@ -2,6 +2,8 @@
 
 ## Added
 
+- `system::with_std`, which passes stdin and stdout to a single callback.
+
 ## Changed
 
 ## Removed

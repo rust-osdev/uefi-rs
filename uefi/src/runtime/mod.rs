@@ -500,7 +500,16 @@ pub fn query_variable_info(attributes: VariableAttributes) -> Result<VariableSto
 ///   before exiting boot services.
 /// * [`Status::UNSUPPORTED`]: this platform does not support capsule updates
 ///   after exiting boot services.
-pub fn update_capsule(
+///
+/// # Safety
+///
+/// * Each header must start a capsule that is valid for reads of its
+///   `capsule_image_size` bytes, and its `header_size` must not be larger.
+/// * If a capsule has [`CapsuleFlags::PERSIST_ACROSS_RESET`] set,
+///   `capsule_block_descriptors` must describe all capsules and end with an
+///   entry whose `length` and `address` are zero. The memory that it
+///   references must stay valid until the reset.
+pub unsafe fn update_capsule(
     capsule_header_array: &[&CapsuleHeader],
     capsule_block_descriptors: &[CapsuleBlockDescriptor],
 ) -> Result {
@@ -509,14 +518,22 @@ pub fn update_capsule(
     // requirements of `set_system_table`.
     let rt = unsafe { rt.as_ref() };
 
+    // The descriptors are only used for capsules that persist across a reset.
+    // Pass null instead of a dangling pointer if there are none.
+    let scatter_gather_list = if capsule_block_descriptors.is_empty() {
+        0
+    } else {
+        capsule_block_descriptors.as_ptr() as PhysicalAddress
+    };
+
     // SAFETY: `&CapsuleHeader` has pointer layout, so this passes `len()` valid
-    // header pointers. The firmware trusts the capsule sizes and descriptor
-    // addresses, which this safe function does not validate.
+    // header pointers. Per this function's safety contract, the capsule sizes
+    // and the descriptors are valid.
     unsafe {
         (rt.update_capsule)(
             capsule_header_array.as_ptr().cast(),
             capsule_header_array.len(),
-            capsule_block_descriptors.as_ptr() as PhysicalAddress,
+            scatter_gather_list,
         )
         .to_result()
     }
@@ -536,7 +553,14 @@ pub fn update_capsule(
 /// * [`Status::UNSUPPORTED`]: either the capsule type is not supported by this
 ///   platform, or the platform does not support capsule updates after exiting
 ///   boot services.
-pub fn query_capsule_capabilities(capsule_header_array: &[&CapsuleHeader]) -> Result<CapsuleInfo> {
+///
+/// # Safety
+///
+/// Each header must start a capsule that is valid for reads of its
+/// `capsule_image_size` bytes, and its `header_size` must not be larger.
+pub unsafe fn query_capsule_capabilities(
+    capsule_header_array: &[&CapsuleHeader],
+) -> Result<CapsuleInfo> {
     let rt = runtime_services_raw_panicking();
     // SAFETY: `rt` comes from the system table, which is valid per the
     // requirements of `set_system_table`.
@@ -544,8 +568,8 @@ pub fn query_capsule_capabilities(capsule_header_array: &[&CapsuleHeader]) -> Re
 
     let mut info = CapsuleInfo::default();
     // SAFETY: `&CapsuleHeader` has pointer layout, so this passes `len()` valid
-    // header pointers, and the out-pointers point to fields of `info`. The
-    // firmware trusts the capsule sizes, which are not validated here.
+    // header pointers, and the out-pointers point to fields of `info`. Per this
+    // function's safety contract, the capsule sizes are valid.
     unsafe {
         (rt.query_capsule_capabilities)(
             capsule_header_array.as_ptr().cast(),

@@ -329,6 +329,34 @@ impl SpiNorFlashProtocol {
     pub const GUID: Guid = guid!("b57ec3fe-f833-4ba6-8578-2a7d6a87444b");
 }
 
+/// [`SpiNorFlashProtocol`] with the security features of a legacy SPI flash
+/// controller (`EFI_LEGACY_SPI_FLASH_PROTOCOL`).
+///
+/// The `blocks_to_protect` parameters count 4 KiB blocks.
+#[derive(Debug)]
+#[repr(C)]
+pub struct LegacySpiFlashProtocol {
+    pub flash_protocol: SpiNorFlashProtocol,
+    pub bios_base_address:
+        unsafe extern "efiapi" fn(this: *mut Self, bios_base_address: u32) -> Status,
+    pub clear_spi_protect: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+    pub is_range_protected: unsafe extern "efiapi" fn(
+        this: *const Self,
+        bios_address: u32,
+        blocks_to_protect: u32,
+    ) -> Boolean,
+    pub protect_next_range: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        bios_address: u32,
+        blocks_to_protect: u32,
+    ) -> Status,
+    pub lock_controller: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+}
+
+impl LegacySpiFlashProtocol {
+    pub const GUID: Guid = guid!("f01bed57-04bc-4f3f-9660-d6f2ea228259");
+}
+
 // Compile-time ABI checks, derived from the C definitions.
 const _: () = {
     use core::mem::offset_of;
@@ -353,6 +381,8 @@ const _: () = {
         assert!(offset_of!(SpiNorFlashProtocol, device_id) == 12);
         assert!(offset_of!(SpiNorFlashProtocol, erase_block_bytes) == 16);
         assert!(offset_of!(SpiNorFlashProtocol, get_flash_id) == 24);
+        assert!(size_of::<LegacySpiFlashProtocol>() == 120);
+        assert!(offset_of!(LegacySpiFlashProtocol, bios_base_address) == 80);
     }
     #[cfg(target_pointer_width = "32")]
     {
@@ -374,5 +404,7 @@ const _: () = {
         assert!(offset_of!(SpiNorFlashProtocol, device_id) == 8);
         assert!(offset_of!(SpiNorFlashProtocol, erase_block_bytes) == 12);
         assert!(offset_of!(SpiNorFlashProtocol, get_flash_id) == 16);
+        assert!(size_of::<LegacySpiFlashProtocol>() == 64);
+        assert!(offset_of!(LegacySpiFlashProtocol, bios_base_address) == 44);
     }
 };

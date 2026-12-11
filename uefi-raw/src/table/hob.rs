@@ -435,3 +435,60 @@ const _: () = {
     assert!(offset_of!(HobFirmwareVolume3, fv_name) == 32);
     assert!(size_of::<HobFirmwareVolume3>() == 64);
 };
+
+/// GUID extension HOB (`EFI_HOB_GUID_TYPE`).
+///
+/// Data defined by [`Self::name`] follows, up to
+/// [`HobGenericHeader::hob_length`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobGuidType {
+    /// Header with type [`HobType::GUID_EXTENSION`].
+    pub header: HobGenericHeader,
+    /// Format of the data that follows.
+    pub name: Guid,
+}
+
+/// CPU HOB (`EFI_HOB_CPU`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobCpu {
+    /// Header with type [`HobType::CPU`].
+    pub header: HobGenericHeader,
+    /// Width of the physical memory address space in bits.
+    pub size_of_memory_space: u8,
+    /// Width of the I/O address space in bits.
+    pub size_of_io_space: u8,
+    /// Reserved, must be zero.
+    pub reserved: [u8; 6],
+}
+
+/// Memory pool HOB (`EFI_HOB_MEMORY_POOL`).
+///
+/// The pool memory follows the header, up to
+/// [`HobGenericHeader::hob_length`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobMemoryPool {
+    /// Header with type [`HobType::MEMORY_POOL`].
+    pub header: HobGenericHeader,
+}
+
+/// UEFI capsule HOB (`EFI_HOB_UEFI_CAPSULE`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobUefiCapsule {
+    /// Header with type [`HobType::UEFI_CAPSULE`].
+    pub header: HobGenericHeader,
+    /// Physical address of the contiguous capsule in memory.
+    pub base_address: PhysicalAddress,
+    /// Size of the capsule in bytes.
+    pub length: u64,
+}
+
+const _: () = {
+    assert!(size_of::<HobGuidType>() == 24);
+    assert!(size_of::<HobCpu>() == 16);
+    assert!(size_of::<HobMemoryPool>() == 8);
+    assert!(size_of::<HobUefiCapsule>() == 24);
+};

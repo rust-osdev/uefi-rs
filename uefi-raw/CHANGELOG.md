@@ -152,6 +152,7 @@
 - `ResourceType`, `ResourceAttributeType`, `HobResourceDescriptor`, and
   `HobResourceDescriptor2`.
 - `HobFirmwareVolume`, `HobFirmwareVolume2`, and `HobFirmwareVolume3`.
+- `HobGuidType`, `HobCpu`, `HobMemoryPool`, and `HobUefiCapsule`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

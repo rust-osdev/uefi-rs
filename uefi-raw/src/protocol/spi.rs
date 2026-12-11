@@ -3,7 +3,7 @@
 //! SPI protocol stack. See PI 1.8 volume 5 section 18.2.
 
 use crate::protocol::device_path::DevicePathProtocol;
-use crate::{Boolean, Char16, Guid, Status, guid};
+use crate::{Boolean, Char16, Guid, Status, guid, newtype_enum};
 use bitflags::bitflags;
 use core::ffi::c_void;
 
@@ -51,7 +51,7 @@ pub struct SpiPeripheral {
     /// Next peripheral on the same bus, or null for the last one.
     pub next_spi_peripheral: *const Self,
     pub friendly_name: *const Char16,
-    /// GUID under which the SPI bus layer installs the `SpiIoProtocol` for
+    /// GUID under which the SPI bus layer installs the [`SpiIoProtocol`] for
     /// this peripheral.
     pub spi_peripheral_driver_guid: *const Guid,
     pub spi_part: *const SpiPart,
@@ -139,6 +139,89 @@ impl LegacySpiControllerProtocol {
     pub const GUID: Guid = guid!("39136fc7-1a11-49de-bf35-0e78ddb524fc");
 }
 
+newtype_enum! {
+    /// Direction of the data flow of a SPI transaction
+    /// (`EFI_SPI_TRANSACTION_TYPE`).
+    pub enum SpiTransactionType: i32 => {
+        /// Write and read the same number of bytes at the same time.
+        FULL_DUPLEX = 0,
+        WRITE_ONLY = 1,
+        READ_ONLY = 2,
+        /// Write control data such as an opcode, then read.
+        WRITE_THEN_READ = 3,
+    }
+}
+
+/// A SPI transaction for the host controller (`EFI_SPI_BUS_TRANSACTION`).
+///
+/// Each frame in the buffers takes 1, 2, or 4 bytes for frame sizes of up to
+/// 8, 16, or 32 bits, with the frame in the least significant bits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(C)]
+pub struct SpiBusTransaction {
+    pub spi_peripheral: *const SpiPeripheral,
+    pub transaction_type: SpiTransactionType,
+    /// Enables debug output for this transaction only.
+    pub debug_transaction: Boolean,
+    /// Bus width in bits: 1, 2, or 4.
+    pub bus_width: u32,
+    /// Frame size in bits: 1 to 32.
+    pub frame_size: u32,
+    /// Size of `write_buffer` in bytes.
+    pub write_bytes: u32,
+    pub write_buffer: *const u8,
+    /// Size of `read_buffer` in bytes.
+    pub read_bytes: u32,
+    pub read_buffer: *mut u8,
+}
+
+bitflags! {
+    /// Capabilities of a SPI I/O instance ([`SpiIoProtocol::attributes`]).
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct SpiIoAttributes: u32 {
+        const SUPPORTS_2_BIT_DATA_BUS_WIDTH = 0x0000_0001;
+        const SUPPORTS_4_BIT_DATA_BUS_WIDTH = 0x0000_0002;
+        const SUPPORTS_8_BIT_DATA_BUS_WIDTH = 0x0000_0004;
+        /// `maximum_transfer_bytes` includes the opcode byte.
+        const TRANSFER_SIZE_INCLUDES_OPCODE = 0x0000_0008;
+        /// `maximum_transfer_bytes` includes the 3 address bytes.
+        const TRANSFER_SIZE_INCLUDES_ADDRESS = 0x0000_0010;
+    }
+}
+
+/// Performs transactions with one SPI peripheral (`EFI_SPI_IO_PROTOCOL`).
+///
+/// The protocol has no fixed GUID. The SPI bus layer installs it under the
+/// [`SpiPeripheral::spi_peripheral_driver_guid`] of the peripheral.
+#[derive(Debug)]
+#[repr(C)]
+pub struct SpiIoProtocol {
+    pub spi_peripheral: *const SpiPeripheral,
+    pub original_spi_peripheral: *const SpiPeripheral,
+    /// Bit `n - 1` is set if frames of `n` bits are supported.
+    pub frame_size_support_mask: u32,
+    pub maximum_transfer_bytes: u32,
+    pub attributes: SpiIoAttributes,
+    pub legacy_spi_protocol: *const LegacySpiControllerProtocol,
+    /// See [`SpiBusTransaction`] for the parameters. A `clock_hz` of 0
+    /// selects the highest frequency that the controller and part support.
+    pub transaction: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        transaction_type: SpiTransactionType,
+        debug_transaction: Boolean,
+        clock_hz: u32,
+        bus_width: u32,
+        frame_size: u32,
+        write_bytes: u32,
+        write_buffer: *const u8,
+        read_bytes: u32,
+        read_buffer: *mut u8,
+    ) -> Status,
+    pub update_spi_peripheral:
+        unsafe extern "efiapi" fn(this: *mut Self, spi_peripheral: *const SpiPeripheral) -> Status,
+}
+
 // Compile-time ABI checks, derived from the C definitions.
 const _: () = {
     use core::mem::offset_of;
@@ -151,6 +234,12 @@ const _: () = {
         assert!(offset_of!(SpiPeripheral, clock_phase) == 37);
         assert!(offset_of!(SpiPeripheral, attributes) == 40);
         assert!(offset_of!(SpiPeripheral, chip_select) == 64);
+        assert!(size_of::<SpiBusTransaction>() == 56);
+        assert!(offset_of!(SpiBusTransaction, debug_transaction) == 12);
+        assert!(offset_of!(SpiBusTransaction, write_buffer) == 32);
+        assert!(offset_of!(SpiBusTransaction, read_buffer) == 48);
+        assert!(size_of::<SpiIoProtocol>() == 56);
+        assert!(offset_of!(SpiIoProtocol, legacy_spi_protocol) == 32);
     }
     #[cfg(target_pointer_width = "32")]
     {
@@ -160,5 +249,11 @@ const _: () = {
         assert!(offset_of!(SpiPeripheral, clock_phase) == 21);
         assert!(offset_of!(SpiPeripheral, attributes) == 24);
         assert!(offset_of!(SpiPeripheral, chip_select) == 36);
+        assert!(size_of::<SpiBusTransaction>() == 36);
+        assert!(offset_of!(SpiBusTransaction, debug_transaction) == 8);
+        assert!(offset_of!(SpiBusTransaction, write_buffer) == 24);
+        assert!(offset_of!(SpiBusTransaction, read_buffer) == 32);
+        assert!(size_of::<SpiIoProtocol>() == 32);
+        assert!(offset_of!(SpiIoProtocol, legacy_spi_protocol) == 20);
     }
 };

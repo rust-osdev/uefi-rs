@@ -177,6 +177,7 @@
 - `PciPlatformProtocol` and `PciPlatformProtocol::OVERRIDE_GUID`.
 - `IncompatiblePciDeviceSupportProtocol`.
 - `PciHotPlugInitProtocol`.
+- `PciHotPlugRequestProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

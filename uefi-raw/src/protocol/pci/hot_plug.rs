@@ -3,7 +3,7 @@
 //! PCI Hot Plug protocols. See PI 1.8 volume 5 sections 12.6 and 12.7.
 
 use crate::protocol::device_path::DevicePathProtocol;
-use crate::{Event, Guid, Status, guid, newtype_enum};
+use crate::{Event, Guid, Handle, Status, guid, newtype_enum};
 use bitflags::bitflags;
 use core::ffi::c_void;
 
@@ -69,4 +69,36 @@ pub struct PciHotPlugInitProtocol {
 
 impl PciHotPlugInitProtocol {
     pub const GUID: Guid = guid!("aa0e8bc1-dabc-46b0-a844-37b8169b2bea");
+}
+
+newtype_enum! {
+    /// Operation requested from the PCI bus driver
+    /// (`EFI_PCI_HOTPLUG_OPERATION`).
+    pub enum PciHotPlugOperation: u32 => {
+        ADD = 0,
+        REMOVE = 1,
+    }
+}
+
+/// PCI Hot Plug Request protocol (`EFI_PCI_HOTPLUG_REQUEST_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct PciHotPlugRequestProtocol {
+    /// `remaining_device_path` may be null. `child_handle_buffer` is owned by
+    /// the caller and may be null if `number_of_children` is 0.
+    ///
+    /// The spec passes `number_of_children` by value, but it is an output
+    /// for [`PciHotPlugOperation::ADD`], so it is a pointer as in EDK2.
+    pub notify: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        operation: PciHotPlugOperation,
+        controller: Handle,
+        remaining_device_path: *const DevicePathProtocol,
+        number_of_children: *mut u8,
+        child_handle_buffer: *mut Handle,
+    ) -> Status,
+}
+
+impl PciHotPlugRequestProtocol {
+    pub const GUID: Guid = guid!("19cb87ab-2cb9-4665-8360-ddcf6054f79d");
 }

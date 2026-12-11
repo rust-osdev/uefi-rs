@@ -161,6 +161,7 @@
 - `I2cIoProtocol`.
 - `I2cBusConfigurationManagementProtocol`.
 - `I2cEnumerateProtocol`.
+- `SpiConfigurationProtocol` and related types.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

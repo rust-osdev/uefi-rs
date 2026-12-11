@@ -12,6 +12,9 @@
 ## Changed
 - `proto::console::text::ScanCode` is a re-export of
   `uefi_raw::protocol::console::ScanCode`, so both crates share one type.
+- `proto::pi::mp::{CpuPhysicalLocation, CpuPhysicalLocation2}` are
+  re-exports of the `uefi_raw::protocol::mp` types, which also implement
+  `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, and `Hash`.
 - **Breaking**: `proto::console::pointer::AbsolutePointerState::active_buttons`
   is now an `AbsolutePointerStateActiveButtons` instead of a `u32`.
 

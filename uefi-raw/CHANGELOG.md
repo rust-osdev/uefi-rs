@@ -170,6 +170,7 @@
 - `SioProtocol`, `SioRegisterModify`, `AcpiResourceHeaderPtr`,
   `AcpiSmallResourceHeader`, and `AcpiLargeResourceHeader`.
 - `SioControlProtocol`.
+- `IsaHcProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

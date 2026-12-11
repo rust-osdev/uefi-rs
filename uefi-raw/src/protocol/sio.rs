@@ -109,3 +109,24 @@ pub struct SioControlProtocol {
 impl SioControlProtocol {
     pub const GUID: Guid = guid!("b91978df-9fc1-427d-bb05-4c828455ca27");
 }
+
+/// ISA host controller protocol (`EFI_ISA_HC_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct IsaHcProtocol {
+    /// Protocol version, 0 in PI 1.8.
+    pub version: u32,
+    pub open_io_aperture: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        io_address: u16,
+        io_length: u16,
+        io_aperture_handle: *mut u64,
+    ) -> Status,
+    pub close_io_aperture:
+        unsafe extern "efiapi" fn(this: *mut Self, io_aperture_handle: u64) -> Status,
+}
+
+impl IsaHcProtocol {
+    pub const GUID: Guid = guid!("bcdaf080-1bde-4e22-ae6a-43541e128ec4");
+    pub const SERVICE_BINDING_GUID: Guid = guid!("fad7933a-6c21-4234-a434-0a8a0d2b0781");
+}

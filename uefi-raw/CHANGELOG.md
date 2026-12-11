@@ -172,6 +172,7 @@
 - `SioControlProtocol`.
 - `IsaHcProtocol`.
 - `PciRootBridgeIoProtocolPciAddress`.
+- `PciHostBridgeResourceAllocationProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

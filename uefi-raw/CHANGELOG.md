@@ -153,6 +153,7 @@
   `HobResourceDescriptor2`.
 - `HobFirmwareVolume`, `HobFirmwareVolume2`, and `HobFirmwareVolume3`.
 - `HobGuidType`, `HobCpu`, `HobMemoryPool`, and `HobUefiCapsule`.
+- `MpServicesProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

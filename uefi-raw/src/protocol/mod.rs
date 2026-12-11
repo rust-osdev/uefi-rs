@@ -48,6 +48,7 @@ pub mod loaded_image;
 pub mod media;
 pub mod memory_protection;
 pub mod misc;
+pub mod mp;
 pub mod network;
 pub mod nvdimm;
 pub mod nvme;

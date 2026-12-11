@@ -1,8 +1,205 @@
 # uefi-raw - [Unreleased]
 
 ## Added
+- `Revision::EFI_2_110`.
+- `BootServices::SIGNATURE` and `RuntimeServices::SIGNATURE`.
+- `LocateSearchType`.
+- `OpenProtocolAttributes`.
+- `RuntimeServices::OPTIONAL_PTR`.
+- `VariableVendor::HARDWARE_ERROR_VARIABLE`.
+- `OsIndications`.
+- `boot_manager` module with `LoadOption`, `LoadOptionAttributes`, and
+  `BootOptionSupport`.
+- `boot_manager::{KeyOption, BootKeyData}`.
+- `ImageEntryPointFn`.
+- `Status::{NETWORK_UNREACHABLE, HOST_UNREACHABLE, PROTOCOL_UNREACHABLE,
+  PORT_UNREACHABLE, CONNECTION_FIN, CONNECTION_RESET, CONNECTION_REFUSED}`.
+- `MemoryAttributesTable` and `MemoryAttributesFlags`.
+- `ConformanceProfilesTable` and
+  `ConfigurationTable::CONFORMANCE_PROFILES_GUID`.
+- Debug support table types in `table::debug_image_info`.
+- `SystemResourceTable` (ESRT), `SystemResourceEntry`, and `EsrtFwType`.
+- `ConfigurationTable::DTB_GUID`.
+- `MemoryRangeCapsule`, `MemoryRange`, `MemoryRangeCapsuleResult`, and
+  `ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID`.
+- `CapsuleResultVariableHeader`, `CapsuleResultVariableFmp`,
+  `CapsuleResultVariableJson`, and `VariableVendor::CAPSULE_REPORT`.
+- `JsonCapsuleHeader`, `JsonConfigDataItem`, `JsonCapsuleConfigData`, and
+  `ConfigurationTable::{JSON_CONFIG_DATA_GUID, JSON_CAPSULE_DATA_GUID,
+  JSON_CAPSULE_RESULT_GUID}`.
+- `FirmwareManagementCapsuleHeader::GUID`.
+- `HashProtocol`.
+- `Hash2Protocol`.
+- `WinCertificate`, `WinCertificateEfiPkcs115`, `WinCertificateUefiGuid`, and
+  `CertBlockRsa2048Sha256` in the new `secure_boot` module.
+- `VariableAuthentication2`, `VariableAuthentication3`,
+  `VariableAuthentication3CertId`, and `VariableAuthentication3Nonce`.
+- `SignatureList`, `SignatureData`, `SignatureType`, `CertX509Sha256`,
+  `CertX509Sha384`, `CertX509Sha512`, and `CertX509Sm3`.
+- `VariableVendor::DEVICE_SECURITY_DATABASE`.
+- `ImageExecutionInfoTable`, `ImageExecutionInfo`, and
+  `ImageExecutionAction`.
+- `Pkcs7VerifyProtocol`.
+- `FirmwareImageAuthentication`.
+- `LoadedImageProtocol::{REVISION, DEVICE_PATH_GUID}`.
+- `DeferredImageLoadProtocol`.
+- `PlatformDriverOverrideProtocol`.
+- `BusSpecificDriverOverrideProtocol`.
+- `DriverDiagnostics2Protocol`.
+- `PlatformToDriverConfigurationProtocol`.
+- `DriverSupportedEfiVersionProtocol`.
+- `DriverFamilyOverrideProtocol`.
+- `DriverHealthProtocol`.
+- `AdapterInformationProtocol`.
+- `AdapterInformationProtocol` information blocks: `AdapterInfoMediaState`,
+  `AdapterInfoNetworkBoot`, `AdapterInfoSanMacAddress`,
+  `AdapterInfoUndiIpv6Support`, `AdapterInfoMediaType`, and
+  `AdapterInfoCdatType`.
+- `DebugSupportProtocol`.
+- `DebugPortProtocol`.
+- `DecompressProtocol`.
+- `RegularExpressionProtocol`.
+- `BootManagerPolicyProtocol`.
+- `ScanCode`.
+- `SimpleTextOutputForegroundColor` and `SimpleTextOutputBackgroundColor`.
+- `SimpleTextOutputDrawingChar`.
+- `AbsolutePointerStateActiveButtons`.
+- `SerialIoProtocol_1_1::TERMINAL_DEVICE_TYPE_GUID`.
+- `HiiPackageType`.
+- `HiiDevicePathPackageHdr`, `HiiGuidPackageHdr`, and `HiiKeyboardPackageHdr`.
+- `HiiSimpleFontPackageHdr`, `NarrowGlyph`, and `WideGlyph`.
+- `HiiFontPackageHdr` and the glyph blocks of the font package.
+- `HiiStringPackageHdr` and the string blocks of the string package.
+- `HiiImagePackageHdr` and the image blocks and palette records of the image
+  package.
+- `protocol::hii::animation` with the animation package data types.
+- `KeyDescriptorAffectedAttribute`.
+- `table::boot::event_group::HII_SET_KEYBOARD_LAYOUT`.
+- `HiiPackageListProtocol`.
+- `HiiImageDecoderProtocol`.
+- `HiiFontGlyphGeneratorProtocol`.
+- `ConfigKeywordHandlerError`.
+- HII formset class GUIDs on `FormBrowser2Protocol` and
+  `IfrFormMapMethod::STANDARD_FORM_GUID`.
+- `IfrSpanFlags` and the `IfrDefaultStore::DEFAULT_CLASS_*` default store
+  identifiers.
+- `device_path::messaging::{UartFlowControl, UartFlowControlMap}` and
+  `device_path::messaging::Vendor::UART_FLOW_CONTROL`.
+- `device_path::messaging::Sas` and `device_path::messaging::Vendor::SAS`.
+- `SimpleFileSystemProtocol::REVISION`.
+- `ScsiIoTargetStatus::ACA_ACTIVE` and `ScsiIoTargetStatus::TASK_ABORTED`.
+- `NvmExpressFusedOperation`.
+- `EraseBlockProtocol`.
+- `BlockIoCryptoProtocol`.
+- `TapeIoProtocol` and `TapeHeader`.
+- `SdMmcPassThruProtocol`.
+- `RamDiskProtocol`.
+- `UfsDeviceConfigProtocol`.
+- `NvdimmLabelProtocol` and the Label Storage Area types.
+- BTT layout types `BttInfoBlock`, `BttMapEntry`, and `BttFlog`.
+- `GptHeader`.
+- `MasterBootRecord`.
+- `SimpleNetworkProtocol::REVISION`, `NetworkMode::MAX_MCAST_FILTER_COUNT`, and
+  `Ip4Config2InterfaceInfo::NAME_SIZE`.
+- `ManagedNetworkProtocol`.
+- `Ip4Protocol`.
+- `Ip6Protocol`.
+- `Ip6ConfigProtocol`.
+- `ArpProtocol`.
+- `VlanConfigProtocol`.
+- `NetworkInterfaceIdentifierProtocol`.
+- `Udp4Protocol`.
+- `Dhcp6Protocol`.
+- `Udp6Protocol`.
+- `Dns4Protocol`.
+- `Dns6Protocol`.
+- `Mtftp4Protocol`.
+- `Mtftp6Protocol`.
+- `HttpConnectRequestData`.
+- `TlsProtocol` and its session data types.
+- `HttpUtilitiesProtocol`.
+- `HttpBootCallbackProtocol`.
+- `PxeBaseCodeProtocol::{REVISION, BOOT_LAYER_MASK, BOOT_LAYER_INITIAL}`,
+  `PxeBaseCodeMode::{MAX_ARP_ENTRIES, MAX_ROUTE_ENTRIES, DEFAULT_TTL,
+  DEFAULT_TOS}`, and `PxeBaseCodeIpFilter::MAX_IPCNT`.
+- `PxeBaseCodeCallbackProtocol`.
+- `IScsiInitiatorNameProtocol`.
+- `RestProtocol`.
+- `RestExProtocol` and related types.
+- `RestJsonStructureProtocol` and related types.
+- `RngAlgorithmType::ALGORITHM_ARM_RNDR`.
+- `Usb2HostControllerProtocol::{MAX_BULK_BUFFER_NUM, MAX_ISO_BUFFER_NUM,
+  MAX_ISO_BUFFER_NUM1}`.
+- `FirmwareManagementUpdateImageProgressFn`.
+- `ShellStatus`.
+- `ShellProtocol::{MAJOR_VERSION, MINOR_VERSION}`.
+- `ShellDynamicCommandProtocol`.
+- `protocol::tcg::EventType::{EFI_SPDM_DEVICE_POLICY,
+  EFI_SPDM_DEVICE_AUTHORITY}`.
+- `Tcg2Event` and `Tcg2EventHeader::VERSION`.
+- `Tcg2FinalEventsTable` and `ConfigurationTable::TCG2_FINAL_EVENTS_GUID`.
+- `CcMeasurementProtocol`.
+- `CcFinalEventsTable` and `ConfigurationTable::CC_FINAL_EVENTS_GUID`.
+- `UsbFunctionIoProtocol`.
+- `dxe_services` module with the GCD types `GcdMemoryType`, `GcdIoType`,
+  `GcdAllocateType`, `GcdMemorySpaceDescriptor`, and `GcdIoSpaceDescriptor`.
+- `DxeServicesTable`.
+- `hob` module with `HobType` and `HobGenericHeader`.
+- `BootMode` and `HobHandoffInfoTable`.
+- `HobMemoryAllocationHeader`, `HobMemoryAllocation`,
+  `HobMemoryAllocationStack`, `HobMemoryAllocationBspStore`, and
+  `HobMemoryAllocationModule`.
+- `ResourceType`, `ResourceAttributeType`, `HobResourceDescriptor`, and
+  `HobResourceDescriptor2`.
+- `HobFirmwareVolume`, `HobFirmwareVolume2`, and `HobFirmwareVolume3`.
+- `HobGuidType`, `HobCpu`, `HobMemoryPool`, and `HobUefiCapsule`.
+- `MpServicesProtocol`.
+- `protocol::i2c` with `I2cOperation`, `I2cOperationFlags`,
+  `I2cRequestPacket`, `I2cDevice`, and `I2cControllerCapabilities`.
+- `I2cMasterProtocol`.
+- `I2cHostProtocol`.
+- `I2cIoProtocol`.
+- `I2cBusConfigurationManagementProtocol`.
+- `I2cEnumerateProtocol`.
+- `SpiConfigurationProtocol` and related types.
+- `LegacySpiControllerProtocol`.
+- `SpiIoProtocol` and related types.
+- `SpiHcProtocol` and `SpiHcAttributes`.
+- `SpiNorFlashProtocol`.
+- `LegacySpiFlashProtocol`.
+- `SioProtocol`, `SioRegisterModify`, `AcpiResourceHeaderPtr`,
+  `AcpiSmallResourceHeader`, and `AcpiLargeResourceHeader`.
+- `SioControlProtocol`.
+- `IsaHcProtocol`.
+- `PciRootBridgeIoProtocolPciAddress`.
+- `PciHostBridgeResourceAllocationProtocol`.
+- `PciHostBridgeResourceAllocationProtocol::ENUMERATION_COMPLETE_GUID`.
+- `PciPlatformProtocol` and `PciPlatformProtocol::OVERRIDE_GUID`.
+- `IncompatiblePciDeviceSupportProtocol`.
+- `PciHotPlugInitProtocol`.
+- `PciHotPlugRequestProtocol`.
 
 ## Changed
+- **Breaking**: The `search_ty` parameter of
+  `BootServices::{locate_handle, locate_handle_buffer}` is now a
+  `LocateSearchType` instead of an `i32`.
+- **Breaking**: The `attributes` parameter of `BootServices::open_protocol`
+  and `OpenProtocolInformationEntry::attributes` are now
+  `OpenProtocolAttributes` instead of `u32`.
+- **Breaking**: `InputKey::scan_code` is now a `ScanCode` instead of a `u16`.
+  `ScanCode` implements `Default`, which is `ScanCode::NULL`.
+- **Breaking**: `AbsolutePointerState::active_buttons` is now an
+  `AbsolutePointerStateActiveButtons` instead of a `u32`.
+- **Breaking**: `KeyDescriptor::affected_attribute` is now a
+  `KeyDescriptorAffectedAttribute` instead of a `u16`.
+- **Breaking**: The `progress_err` parameter of
+  `ConfigKeywordHandlerProtocol::{set_data, get_data}` is now a
+  `*mut ConfigKeywordHandlerError` instead of a `*mut u32`.
+- **Breaking**: `IfrSpan::flags` is now an `IfrSpanFlags` instead of a `u8`.
+- **Breaking**: Moved `SERVICE_BINDING_GUID` from `TlsConfigurationProtocol` to
+  `TlsProtocol`, where the spec defines it.
+- **Breaking**: The `event` parameter of `Tcg2Protocol::hash_log_extend_event`
+  is now a `*const Tcg2Event` instead of a `*const c_void`.
 
 ## Removed
 
@@ -53,7 +250,8 @@ notably the MSRV bump to 1.95.
   now a `*mut c_void`, and `Tcp4ReceiveData::urgent` to `urgent_flag`, to match
   the spec.
 - **Breaking**: `Tcp4Protocol::get_mode_data` takes `this` as `*const Self`, as
-  it only reads state.
+  it only reads state, and its `managed_network_config_data` parameter is now a
+  `*mut ManagedNetworkConfigData` instead of `*mut c_void`.
 - **Breaking**: `ExtScsiPassThruMode::attributes` is now of the new type
   `ExtScsiPassThruAttributes` instead of `u32`.
 - **Breaking**: `HiiGlyphInfo` is now packed to match EDK2, which declares it

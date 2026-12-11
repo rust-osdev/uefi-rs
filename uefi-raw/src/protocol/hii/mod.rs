@@ -2,6 +2,7 @@
 
 //! HII Protocols
 
+pub mod animation;
 pub mod config;
 pub mod database;
 pub mod font;
@@ -11,7 +12,9 @@ pub mod image;
 pub mod popup;
 pub mod string;
 
-use crate::{Char16, Guid, newtype_enum};
+use crate::protocol::device_path::DevicePathProtocol;
+use crate::{Char16, Guid, guid, newtype_enum};
+use bitflags::bitflags;
 use core::ffi;
 
 pub type HiiHandle = *mut ffi::c_void;
@@ -28,6 +31,8 @@ pub type DefaultId = u16;
 #[derive(Debug, Clone, Copy)]
 #[repr(C, packed)]
 pub struct HiiPackageHeader {
+    /// Bits 0..23 hold the package length in bytes, including this header.
+    /// Bits 24..31 hold the [`HiiPackageType`].
     pub length_and_type: u32,
     pub data: [u8; 0],
 }
@@ -37,6 +42,28 @@ const _: () = {
     assert!(size_of::<HiiPackageHeader>() == 4);
     assert!(align_of::<HiiPackageHeader>() == 1);
 };
+
+newtype_enum! {
+    /// HII package type (`EFI_HII_PACKAGE_*`), stored in the upper eight bits
+    /// of [`HiiPackageHeader::length_and_type`].
+    pub enum HiiPackageType: u8 => {
+        /// Matches all package types when searching. Not a valid package type.
+        TYPE_ALL = 0x00,
+        TYPE_GUID = 0x01,
+        FORMS = 0x02,
+        STRINGS = 0x04,
+        FONTS = 0x05,
+        IMAGES = 0x06,
+        SIMPLE_FONTS = 0x07,
+        DEVICE_PATH = 0x08,
+        KEYBOARD_LAYOUT = 0x09,
+        ANIMATIONS = 0x0A,
+        /// Marks the end of a package list.
+        END = 0xDF,
+        TYPE_SYSTEM_BEGIN = 0xE0,
+        TYPE_SYSTEM_END = 0xFF,
+    }
+}
 
 /// `EFI_HII_PACKAGE_LIST_HEADER`
 #[derive(Debug, Clone, Copy)]
@@ -51,6 +78,20 @@ const _: () = {
     assert!(size_of::<HiiPackageListHeader>() == 20);
     assert!(align_of::<HiiPackageListHeader>() == 1);
 };
+
+/// HII package list of a loaded image (`EFI_HII_PACKAGE_LIST_PROTOCOL`).
+///
+/// The protocol interface points directly to the package list, as C defines
+/// the protocol as a pointer to `EFI_HII_PACKAGE_LIST_HEADER`.
+#[derive(Debug)]
+#[repr(transparent)]
+pub struct HiiPackageListProtocol {
+    pub header: HiiPackageListHeader,
+}
+
+impl HiiPackageListProtocol {
+    pub const GUID: Guid = guid!("6a1ee763-d47a-43b4-aabe-ef1de2ab56fc");
+}
 
 newtype_enum! {
     /// EFI_KEY: A physical key on a keyboard.
@@ -231,8 +272,9 @@ pub struct KeyDescriptor {
     pub shifted_unicode: Char16,
     pub alt_gr_unicode: Char16,
     pub shifted_alt_gr_unicode: Char16,
+    /// See [`Modifier`].
     pub modifier: u16,
-    pub affected_attribute: u16,
+    pub affected_attribute: KeyDescriptorAffectedAttribute,
 }
 
 // Compile-time ABI check.
@@ -240,6 +282,17 @@ const _: () = {
     assert!(size_of::<KeyDescriptor>() == 16);
     assert!(align_of::<KeyDescriptor>() == 1);
 };
+
+bitflags! {
+    /// Bits of [`KeyDescriptor::affected_attribute`] (`EFI_AFFECTED_BY_*`).
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+    #[repr(transparent)]
+    pub struct KeyDescriptorAffectedAttribute: u16 {
+        const STANDARD_SHIFT = 0x0001;
+        const CAPS_LOCK = 0x0002;
+        const NUM_LOCK = 0x0004;
+    }
+}
 
 /// `EFI_HII_TIME`
 #[repr(C, packed)]
@@ -299,4 +352,35 @@ pub struct HiiFormPackageHdr {
 const _: () = {
     assert!(size_of::<HiiFormPackageHdr>() == 4);
     assert!(align_of::<HiiFormPackageHdr>() == 1);
+};
+
+/// `EFI_HII_DEVICE_PATH_PACKAGE_HDR` (`EFI_HII_DEVICE_PATH_PACKAGE` in the
+/// spec)
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiDevicePathPackageHdr {
+    pub header: HiiPackageHeader,
+    pub device_path: [DevicePathProtocol; 0],
+}
+
+// Compile-time ABI check.
+const _: () = {
+    assert!(size_of::<HiiDevicePathPackageHdr>() == 4);
+    assert!(align_of::<HiiDevicePathPackageHdr>() == 1);
+};
+
+/// `EFI_HII_GUID_PACKAGE_HDR`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiGuidPackageHdr {
+    pub header: HiiPackageHeader,
+    /// Describes the format of the data that follows.
+    pub guid: Guid,
+    pub data: [u8; 0],
+}
+
+// Compile-time ABI check.
+const _: () = {
+    assert!(size_of::<HiiGuidPackageHdr>() == 20);
+    assert!(align_of::<HiiGuidPackageHdr>() == 1);
 };

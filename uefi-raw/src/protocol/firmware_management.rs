@@ -2,8 +2,10 @@
 
 //! Firmware update and reporting
 
+use crate::secure_boot::WinCertificateUefiGuid;
 use crate::{Char16, Guid, Status, guid, newtype_enum};
 use core::ffi::c_void;
+use core::mem::offset_of;
 use core::ops::RangeInclusive;
 
 bitflags::bitflags! {
@@ -26,6 +28,9 @@ pub struct FirmwareManagementCapsuleHeader {
 }
 
 impl FirmwareManagementCapsuleHeader {
+    /// GUID of FMP capsules (`EFI_FIRMWARE_MANAGEMENT_CAPSULE_ID_GUID`).
+    pub const GUID: Guid = guid!("6dcbd5ed-e82d-4c44-bda1-7194199ad92a");
+
     pub const INIT_VERSION: u32 = 1;
 }
 
@@ -184,6 +189,14 @@ impl FirmwareImageDescriptor {
     pub const VERSION: u32 = 4;
 }
 
+/// Progress callback of [`FirmwareManagementProtocol::set_image`]
+/// (`EFI_FIRMWARE_MANAGEMENT_UPDATE_IMAGE_PROGRESS`).
+///
+/// `completion` is in percent (1 to 100), or 0 if the driver cannot report
+/// progress.
+pub type FirmwareManagementUpdateImageProgressFn =
+    unsafe extern "efiapi" fn(completion: usize) -> Status;
+
 /// EFI_FIRMWARE_MANAGEMENT_PROTOCOL
 #[derive(Debug)]
 #[repr(C)]
@@ -210,7 +223,7 @@ pub struct FirmwareManagementProtocol {
         image: *const c_void,
         image_size: usize,
         vendor_code: *const c_void,
-        progress: unsafe extern "efiapi" fn(completion: usize) -> Status,
+        progress: FirmwareManagementUpdateImageProgressFn,
         abort_reason: *mut *mut Char16,
     ) -> Status,
     pub check_image: unsafe extern "efiapi" fn(
@@ -241,3 +254,21 @@ pub struct FirmwareManagementProtocol {
 impl FirmwareManagementProtocol {
     pub const GUID: Guid = guid!("86c77a67-0b97-4633-a187-49104d0685c7");
 }
+
+/// Signature header of a firmware image (`EFI_FIRMWARE_IMAGE_AUTHENTICATION`).
+///
+/// Used with [`ImageAttributes::AUTHENTICATION_REQUIRED`]. The image follows
+/// `auth_info`, whose `hdr.length` includes the certificate data.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct FirmwareImageAuthentication {
+    /// Monotonic count, signed together with the image.
+    pub monotonic_count: u64,
+    /// Signature of the image and the monotonic count.
+    pub auth_info: WinCertificateUefiGuid,
+}
+
+const _: () = {
+    assert!(size_of::<FirmwareImageAuthentication>() == 32);
+    assert!(offset_of!(FirmwareImageAuthentication, auth_info) == 8);
+};

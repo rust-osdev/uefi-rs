@@ -101,6 +101,58 @@ pub struct PxeBaseCodeProtocol {
 
 impl PxeBaseCodeProtocol {
     pub const GUID: Guid = guid!("03c4e603-ac28-11d3-9a2d-0090273fc14d");
+    pub const REVISION: u64 = 0x00010000;
+
+    /// Mask for the layer number passed to [`Self::discover`].
+    pub const BOOT_LAYER_MASK: u16 = 0x7fff;
+    /// Initial layer number for [`Self::discover`].
+    pub const BOOT_LAYER_INITIAL: u16 = 0x0000;
+}
+
+/// PXE base code callback protocol (`EFI_PXE_BASE_CODE_CALLBACK_PROTOCOL`),
+/// see UEFI 2.11 section 24.4.
+#[derive(Debug)]
+#[repr(C)]
+pub struct PxeBaseCodeCallbackProtocol {
+    pub revision: u64,
+    /// The spec omits `EFIAPI` here, but firmware uses it.
+    pub callback: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        function: PxeBaseCodeFunction,
+        received: Boolean,
+        packet_len: u32,
+        packet: *const PxeBaseCodePacket,
+    ) -> PxeBaseCodeCallbackStatus,
+}
+
+impl PxeBaseCodeCallbackProtocol {
+    pub const GUID: Guid = guid!("245dca21-fb7b-11d3-8f01-00a0c969723b");
+    pub const REVISION: u64 = 0x00010000;
+}
+
+newtype_enum! {
+    /// Function that invoked the callback (`EFI_PXE_BASE_CODE_FUNCTION`).
+    pub enum PxeBaseCodeFunction: i32 => {
+        FIRST     = 0,
+        DHCP      = 1,
+        DISCOVER  = 2,
+        MTFTP     = 3,
+        UDP_WRITE = 4,
+        UDP_READ  = 5,
+        ARP       = 6,
+        IGMP      = 7,
+        LAST      = 8,
+    }
+}
+
+newtype_enum! {
+    /// Return value of [`PxeBaseCodeCallbackProtocol::callback`].
+    pub enum PxeBaseCodeCallbackStatus: i32 => {
+        FIRST    = 0,
+        CONTINUE = 1,
+        ABORT    = 2,
+        LAST     = 3,
+    }
 }
 
 newtype_enum! {
@@ -279,11 +331,23 @@ pub struct PxeBaseCodeMode {
     pub pxe_bis_reply: PxeBaseCodePacket,
     pub ip_filter: PxeBaseCodeIpFilter,
     pub arp_cache_entries: u32,
-    pub arp_cache: [PxeBaseCodeArpEntry; 8],
+    pub arp_cache: [PxeBaseCodeArpEntry; Self::MAX_ARP_ENTRIES],
     pub route_table_entries: u32,
-    pub route_table: [PxeBaseCodeRouteEntry; 8],
+    pub route_table: [PxeBaseCodeRouteEntry; Self::MAX_ROUTE_ENTRIES],
     pub icmp_error: PxeBaseCodeIcmpError,
     pub tftp_error: PxeBaseCodeTftpError,
+}
+
+impl PxeBaseCodeMode {
+    /// Maximum number of entries in [`Self::arp_cache`].
+    pub const MAX_ARP_ENTRIES: usize = 8;
+    /// Maximum number of entries in [`Self::route_table`].
+    pub const MAX_ROUTE_ENTRIES: usize = 8;
+
+    /// Initial value of [`Self::ttl`] set by [`PxeBaseCodeProtocol::start`].
+    pub const DEFAULT_TTL: u8 = 64;
+    /// Initial value of [`Self::tos`] set by [`PxeBaseCodeProtocol::start`].
+    pub const DEFAULT_TOS: u8 = 0;
 }
 
 /// A network packet.
@@ -438,16 +502,19 @@ pub struct PxeBaseCodeIpFilter {
     pub filters: PxeBaseCodeIpFilterFlags,
     pub ip_cnt: u8,
     pub reserved: u16,
-    pub ip_list: [IpAddress; 8],
+    pub ip_list: [IpAddress; Self::MAX_IPCNT],
 }
 
 impl PxeBaseCodeIpFilter {
+    /// Maximum number of entries in [`Self::ip_list`].
+    pub const MAX_IPCNT: usize = 8;
+
     #[must_use]
     pub fn new(filters: PxeBaseCodeIpFilterFlags, ip_list: &[net::IpAddr]) -> Self {
-        assert!(ip_list.len() <= 8);
+        assert!(ip_list.len() <= Self::MAX_IPCNT);
 
         let ip_cnt = ip_list.len() as u8;
-        let mut buffer = [IpAddress::default(); 8];
+        let mut buffer = [IpAddress::default(); Self::MAX_IPCNT];
         for (index, ip_address) in ip_list
             .iter()
             .cloned()

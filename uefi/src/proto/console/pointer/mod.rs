@@ -4,7 +4,8 @@
 
 pub use uefi_raw::protocol::console::{
     AbsolutePointerMode, AbsolutePointerModeAttributes, AbsolutePointerState,
-    SimplePointerMode as PointerMode, SimplePointerState as PointerState,
+    AbsolutePointerStateActiveButtons, SimplePointerMode as PointerMode,
+    SimplePointerState as PointerState,
 };
 
 use crate::proto::unsafe_protocol;

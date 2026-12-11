@@ -4,6 +4,7 @@
 
 use crate::protocol::device_path::DevicePathProtocol;
 use crate::table::Header;
+use crate::table::system::SystemTable;
 use crate::{
     Boolean, Char16, Event, Guid, Handle, PhysicalAddress, Status, VirtualAddress, newtype_enum,
 };
@@ -112,7 +113,7 @@ pub struct BootServices {
         registration: *mut *mut c_void,
     ) -> Status,
     pub locate_handle: unsafe extern "efiapi" fn(
-        search_ty: i32,
+        search_ty: LocateSearchType,
         proto: *const Guid,
         key: *const c_void,
         buf_sz: *mut usize,
@@ -180,7 +181,7 @@ pub struct BootServices {
         interface: *mut *mut c_void,
         agent_handle: Handle,
         controller_handle: Handle,
-        attributes: u32,
+        attributes: OpenProtocolAttributes,
     ) -> Status,
     pub close_protocol: unsafe extern "efiapi" fn(
         handle: Handle,
@@ -202,7 +203,7 @@ pub struct BootServices {
         protocol_buffer_count: *mut usize,
     ) -> Status,
     pub locate_handle_buffer: unsafe extern "efiapi" fn(
-        search_ty: i32,
+        search_ty: LocateSearchType,
         proto: *const Guid,
         key: *const c_void,
         no_handles: *mut usize,
@@ -235,6 +236,11 @@ pub struct BootServices {
         event_group: *const Guid,
         out_event: *mut Event,
     ) -> Status,
+}
+
+impl BootServices {
+    /// Signature of the boot services table's [`Header`] (`"BOOTSERV"`).
+    pub const SIGNATURE: u64 = 0x5652_4553_544f_4f42;
 }
 
 bitflags! {
@@ -279,6 +285,17 @@ pub enum InterfaceType: u32 => {
     NATIVE_INTERFACE = 0,
 }}
 
+newtype_enum! {
+/// Search type of `locate_handle()` and `locate_handle_buffer()`.
+pub enum LocateSearchType: i32 => {
+    /// All handles, ignoring the protocol and the search key.
+    ALL_HANDLES = 0,
+    /// Next new handle for the `register_protocol_notify()` search key.
+    BY_REGISTER_NOTIFY = 1,
+    /// All handles that support the protocol.
+    BY_PROTOCOL = 2,
+}}
+
 /// Raw event notification function.
 ///
 /// The firmware passes the context of `CreateEvent()`/`CreateEventEx()`
@@ -286,6 +303,10 @@ pub enum InterfaceType: u32 => {
 /// function may write through, hence `*mut`. Note that `CreateEventEx()`
 /// declares the very same pointer `IN CONST VOID *NotifyContext`.
 pub type EventNotifyFn = unsafe extern "efiapi" fn(event: Event, context: *mut c_void);
+
+/// Entry point of a UEFI image (`EFI_IMAGE_ENTRY_POINT`).
+pub type ImageEntryPointFn =
+    unsafe extern "efiapi" fn(image_handle: Handle, system_table: *const SystemTable) -> Status;
 
 bitflags! {
     /// Flags describing the capabilities of a memory range.
@@ -487,8 +508,28 @@ impl MemoryType {
 pub struct OpenProtocolInformationEntry {
     pub agent_handle: Handle,
     pub controller_handle: Handle,
-    pub attributes: u32,
+    pub attributes: OpenProtocolAttributes,
     pub open_count: u32,
+}
+
+bitflags! {
+    /// Attributes of `open_protocol()` and [`OpenProtocolInformationEntry`].
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub struct OpenProtocolAttributes: u32 {
+        /// Used by `handle_protocol()`.
+        const BY_HANDLE_PROTOCOL = 0x01;
+        /// Get the interface without being notified of its removal.
+        const GET_PROTOCOL = 0x02;
+        /// Only test whether the handle supports the protocol.
+        const TEST_PROTOCOL = 0x04;
+        /// A child controller of a bus driver uses the interface.
+        const BY_CHILD_CONTROLLER = 0x08;
+        /// Open the interface as the driver of the controller.
+        const BY_DRIVER = 0x10;
+        /// Exclusive access. Drivers combine it with [`Self::BY_DRIVER`].
+        const EXCLUSIVE = 0x20;
+    }
 }
 
 newtype_enum! {
@@ -569,4 +610,8 @@ pub mod event_group {
 
     /// Signaled prior to invoking any UEFI drivers, applications, or connecting consoles (PI specification).
     pub const END_OF_DXE: Guid = guid!("02ce967a-dd7e-4ffc-9ee7-810cf0470880");
+
+    /// Signaled when the keyboard layout changes
+    /// (`EFI_HII_SET_KEYBOARD_LAYOUT_EVENT_GUID`).
+    pub const HII_SET_KEYBOARD_LAYOUT: Guid = guid!("14982a4f-b0ed-45b8-a811-5a7a9bc232df");
 }

@@ -9,6 +9,7 @@
 //! The protocol is defined in the [UEFI Specification, Section 28.1](https://uefi.org/specs/UEFI/2.11/28_Network_Protocols_TCP_IP_and_Configuration.html#efi-tcpv4-protocol).
 
 use crate::protocol::network::ip4::Ip4ModeData;
+use crate::protocol::network::managed_network::ManagedNetworkConfigData;
 use crate::protocol::network::snp::NetworkMode;
 use crate::{Boolean, Event, Guid, Handle, Ipv4Address, Status, guid, newtype_enum};
 use core::ffi::c_void;
@@ -29,7 +30,7 @@ pub struct Tcp4Protocol {
         connection_state: *mut Tcp4ConnectionState,
         config_data: *mut Tcp4ConfigData,
         ip4_mode_data: *mut Ip4ModeData,
-        managed_network_config_data: *mut c_void,
+        managed_network_config_data: *mut ManagedNetworkConfigData,
         simple_network_mode: *mut NetworkMode,
     ) -> Status,
 

@@ -4,7 +4,7 @@ use super::node::{Node, is_node_attr};
 use heck::ToUpperCamelCase;
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
-use syn::{Attribute, Ident, ImplItem, Item, ItemMod, ItemStruct};
+use syn::{Ident, ImplItem, Item, ItemMod, ItemStruct};
 
 #[derive(Clone)]
 pub struct DeviceType(Ident);
@@ -40,6 +40,10 @@ pub struct NodeGroup {
     /// Non-node items in the group that are passed through unchanged to
     /// the build module.
     build_friends: Vec<Item>,
+
+    /// Non-node items in the group that are passed through unchanged to
+    /// the uefi-raw module only.
+    raw_friends: Vec<Item>,
 }
 
 impl NodeGroup {
@@ -53,6 +57,7 @@ impl NodeGroup {
             nodes: Vec::new(),
             friends: Vec::new(),
             build_friends: Vec::new(),
+            raw_friends: Vec::new(),
         };
 
         for item in items {
@@ -62,9 +67,12 @@ impl NodeGroup {
                     .push(Node::parse(struct_item, &group.device_type));
             } else {
                 let mut item = item.clone();
-                if has_build_attr(&item) {
-                    remove_build_attr(&mut item);
+                if has_attr(&item, "build") {
+                    remove_attr(&mut item, "build");
                     group.build_friends.push(item);
+                } else if has_attr(&item, "raw") {
+                    remove_attr(&mut item, "raw");
+                    group.raw_friends.push(item);
                 } else {
                     group.friends.push(item);
                 }
@@ -78,6 +86,7 @@ impl NodeGroup {
         let module_ident = &self.device_type.module_ident();
         let nodes = self.nodes.iter().map(Node::gen_raw_struct);
         let friends = &self.friends;
+        let raw_friends = &self.raw_friends;
         let doc = format!(
             " Device path nodes for [`DeviceType::{}`].",
             self.device_type.const_ident()
@@ -106,6 +115,7 @@ impl NodeGroup {
 
                 #(#nodes)*
                 #(#friends)*
+                #(#raw_friends)*
             }
         )
     }
@@ -208,28 +218,28 @@ impl NodeGroup {
     }
 }
 
-fn is_build_attr(attr: &Attribute) -> bool {
-    attr.path().is_ident("build")
-}
-
-fn has_build_attr(item: &Item) -> bool {
+fn has_attr(item: &Item, name: &str) -> bool {
     let attrs = match item {
+        Item::Const(item) => &item.attrs,
         Item::Impl(item) => &item.attrs,
+        Item::Macro(item) => &item.attrs,
         Item::Struct(item) => &item.attrs,
         _ => return false,
     };
 
-    attrs.iter().any(is_build_attr)
+    attrs.iter().any(|attr| attr.path().is_ident(name))
 }
 
-fn remove_build_attr(item: &mut Item) {
+fn remove_attr(item: &mut Item, name: &str) {
     let attrs = match item {
+        Item::Const(item) => &mut item.attrs,
         Item::Impl(item) => &mut item.attrs,
+        Item::Macro(item) => &mut item.attrs,
         Item::Struct(item) => &mut item.attrs,
         _ => return,
     };
 
-    attrs.retain(|attr| !is_build_attr(attr));
+    attrs.retain(|attr| !attr.path().is_ident(name));
 }
 
 /// Check if the item is a struct with the `#[node(...)]`

@@ -118,6 +118,24 @@ impl Default for HttpRequestData {
     }
 }
 
+/// Request data that [`HttpRequestOrResponse::request`] points to for
+/// [`HttpMethod::CONNECT`].
+#[derive(Debug)]
+#[repr(C)]
+pub struct HttpConnectRequestData {
+    pub base: HttpRequestData,
+    pub proxy_url: *const Char16,
+}
+
+impl Default for HttpConnectRequestData {
+    fn default() -> Self {
+        Self {
+            base: HttpRequestData::default(),
+            proxy_url: ptr::null(),
+        }
+    }
+}
+
 newtype_enum! {
     #[derive(Default)]
     pub enum HttpMethod: i32 => {
@@ -242,4 +260,73 @@ pub struct HttpProtocol {
 impl HttpProtocol {
     pub const GUID: Guid = guid!("7a59b29b-910b-4171-8242-a85a0df25b5b");
     pub const SERVICE_BINDING_GUID: Guid = guid!("bdc8e6af-d9bc-4379-a72a-e0c4e75dae1c");
+}
+
+/// HTTP utilities protocol (`EFI_HTTP_UTILITIES_PROTOCOL`), see UEFI 2.11
+/// section 29.6.10.
+#[derive(Debug)]
+#[repr(C)]
+pub struct HttpUtilitiesProtocol {
+    /// The caller must free `new_message`.
+    pub build: unsafe extern "efiapi" fn(
+        this: *const Self,
+        seed_message_size: usize,
+        seed_message: *const c_void,
+        delete_count: usize,
+        delete_list: *const *const Char8,
+        append_count: usize,
+        append_list: *const *const HttpHeader,
+        new_message_size: *mut usize,
+        new_message: *mut *mut c_void,
+    ) -> Status,
+
+    /// The caller must free the strings of each element of `header_fields`,
+    /// and then the array itself. The spec declares `this` as
+    /// `EFI_HTTP_PROTOCOL`, which is a typo.
+    pub parse: unsafe extern "efiapi" fn(
+        this: *const Self,
+        http_message: *const Char8,
+        http_message_size: usize,
+        header_fields: *mut *mut HttpHeader,
+        field_count: *mut usize,
+    ) -> Status,
+}
+
+impl HttpUtilitiesProtocol {
+    pub const GUID: Guid = guid!("3e35c163-4074-45dd-431e-23989dd86b32");
+}
+
+/// HTTP boot callback protocol (`EFI_HTTP_BOOT_CALLBACK_PROTOCOL`), see
+/// UEFI 2.11 section 24.7.12.
+#[derive(Debug)]
+#[repr(C)]
+pub struct HttpBootCallbackProtocol {
+    /// Returning an error status aborts the HTTP boot.
+    pub callback: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        data_type: HttpBootCallbackDataType,
+        received: Boolean,
+        data_length: u32,
+        data: *const c_void,
+    ) -> Status,
+}
+
+impl HttpBootCallbackProtocol {
+    pub const GUID: Guid = guid!("ba23b311-343d-11e6-9185-5820b1d65299");
+}
+
+newtype_enum! {
+    /// Event and data type of [`HttpBootCallbackProtocol::callback`].
+    pub enum HttpBootCallbackDataType: i32 => {
+        DHCP4            = 0,
+        DHCP6            = 1,
+        /// Data is an [`HttpMessage`] to be transmitted.
+        HTTP_REQUEST     = 2,
+        /// Data is a received [`HttpMessage`].
+        HTTP_RESPONSE    = 3,
+        /// Data is part of the received entity body.
+        HTTP_ENTITY_BODY = 4,
+        HTTP_AUTH_INFO   = 5,
+        TYPE_MAX         = 6,
+    }
 }

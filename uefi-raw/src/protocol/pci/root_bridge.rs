@@ -60,6 +60,29 @@ bitflags! {
     }
 }
 
+/// Address of a register in PCI configuration space
+/// (`EFI_PCI_ROOT_BRIDGE_IO_PROTOCOL_PCI_ADDRESS`).
+///
+/// Uses the same encoding as the `u64` address of the
+/// [`PciRootBridgeIoProtocol::pci`] accessors. Defined in PI 1.8 volume 5
+/// section 10.8.11, not in the UEFI spec.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(C)]
+pub struct PciRootBridgeIoProtocolPciAddress {
+    pub register: u8,
+    pub function: u8,
+    pub device: u8,
+    pub bus: u8,
+    pub extended_register: u32,
+}
+
+const _: () = {
+    use core::mem::offset_of;
+
+    assert!(size_of::<PciRootBridgeIoProtocolPciAddress>() == 8);
+    assert!(offset_of!(PciRootBridgeIoProtocolPciAddress, extended_register) == 4);
+};
+
 #[derive(Copy, Clone, Debug)]
 #[repr(C)]
 pub struct PciRootBridgeIoAccess {

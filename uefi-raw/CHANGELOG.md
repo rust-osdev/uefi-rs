@@ -171,6 +171,7 @@
   `AcpiSmallResourceHeader`, and `AcpiLargeResourceHeader`.
 - `SioControlProtocol`.
 - `IsaHcProtocol`.
+- `PciRootBridgeIoProtocolPciAddress`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

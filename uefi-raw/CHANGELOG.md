@@ -151,6 +151,7 @@
   `HobMemoryAllocationModule`.
 - `ResourceType`, `ResourceAttributeType`, `HobResourceDescriptor`, and
   `HobResourceDescriptor2`.
+- `HobFirmwareVolume`, `HobFirmwareVolume2`, and `HobFirmwareVolume3`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

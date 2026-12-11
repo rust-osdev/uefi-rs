@@ -7,7 +7,7 @@
 use crate::table::boot::{MemoryAttribute, MemoryType};
 #[cfg(doc)]
 use crate::table::configuration::ConfigurationTable;
-use crate::{Guid, PhysicalAddress, guid, newtype_enum};
+use crate::{Boolean, Guid, PhysicalAddress, guid, newtype_enum};
 use bitflags::bitflags;
 use core::mem::offset_of;
 
@@ -374,4 +374,64 @@ const _: () = {
     assert!(size_of::<HobResourceDescriptor>() == 48);
     assert!(offset_of!(HobResourceDescriptor2, resource_memory_attributes) == 48);
     assert!(size_of::<HobResourceDescriptor2>() == 56);
+};
+
+/// Firmware volume HOB (`EFI_HOB_FIRMWARE_VOLUME`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobFirmwareVolume {
+    /// Header with type [`HobType::FV`].
+    pub header: HobGenericHeader,
+    /// Physical address of the memory-mapped firmware volume.
+    pub base_address: PhysicalAddress,
+    /// Size of the firmware volume in bytes.
+    pub length: u64,
+}
+
+/// HOB of a firmware volume extracted from a file
+/// (`EFI_HOB_FIRMWARE_VOLUME2`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobFirmwareVolume2 {
+    /// Header with type [`HobType::FV2`].
+    pub header: HobGenericHeader,
+    /// Physical address of the memory-mapped firmware volume.
+    pub base_address: PhysicalAddress,
+    /// Size of the firmware volume in bytes.
+    pub length: u64,
+    /// Name of the firmware volume.
+    pub fv_name: Guid,
+    /// Name of the file that contained the firmware volume.
+    pub file_name: Guid,
+}
+
+/// Firmware volume HOB with authentication status
+/// (`EFI_HOB_FIRMWARE_VOLUME3`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobFirmwareVolume3 {
+    /// Header with type [`HobType::FV3`].
+    pub header: HobGenericHeader,
+    /// Physical address of the memory-mapped firmware volume.
+    pub base_address: PhysicalAddress,
+    /// Size of the firmware volume in bytes.
+    pub length: u64,
+    /// Authentication status of the firmware volume.
+    pub authentication_status: u32,
+    /// Whether the firmware volume was extracted from a file.
+    pub extracted_fv: Boolean,
+    /// Name of the firmware volume, only valid if `extracted_fv` is true.
+    pub fv_name: Guid,
+    /// Name of the file that contained the firmware volume, only valid if
+    /// `extracted_fv` is true.
+    pub file_name: Guid,
+}
+
+const _: () = {
+    assert!(size_of::<HobFirmwareVolume>() == 24);
+    assert!(offset_of!(HobFirmwareVolume2, fv_name) == 24);
+    assert!(size_of::<HobFirmwareVolume2>() == 56);
+    assert!(offset_of!(HobFirmwareVolume3, extracted_fv) == 28);
+    assert!(offset_of!(HobFirmwareVolume3, fv_name) == 32);
+    assert!(size_of::<HobFirmwareVolume3>() == 64);
 };

@@ -222,6 +222,60 @@ pub struct SpiIoProtocol {
         unsafe extern "efiapi" fn(this: *mut Self, spi_peripheral: *const SpiPeripheral) -> Status,
 }
 
+bitflags! {
+    /// Capabilities of a SPI host controller ([`SpiHcProtocol::attributes`]).
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct SpiHcAttributes: u32 {
+        const SUPPORTS_WRITE_ONLY_OPERATIONS = 0x0000_0001;
+        const SUPPORTS_READ_ONLY_OPERATIONS = 0x0000_0002;
+        const SUPPORTS_WRITE_THEN_READ_OPERATIONS = 0x0000_0004;
+        /// The controller expects transmit frames in the most significant
+        /// bits.
+        const TX_FRAME_IN_MOST_SIGNIFICANT_BITS = 0x0000_0008;
+        /// The controller returns receive frames in the most significant
+        /// bits.
+        const RX_FRAME_IN_MOST_SIGNIFICANT_BITS = 0x0000_0010;
+        const SUPPORTS_2_BIT_DATA_BUS_WIDTH = 0x0000_0020;
+        const SUPPORTS_4_BIT_DATA_BUS_WIDTH = 0x0000_0040;
+        const SUPPORTS_8_BIT_DATA_BUS_WIDTH = 0x0000_0080;
+        /// `maximum_transfer_bytes` includes the opcode byte.
+        const TRANSFER_SIZE_INCLUDES_OPCODE = 0x0000_0100;
+        /// `maximum_transfer_bytes` includes the 3 address bytes.
+        const TRANSFER_SIZE_INCLUDES_ADDRESS = 0x0000_0200;
+    }
+}
+
+/// Low-level access to a SPI host controller for the SPI bus layer
+/// (`EFI_SPI_HC_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct SpiHcProtocol {
+    pub attributes: SpiHcAttributes,
+    /// Bit `n - 1` is set if frames of `n` bits are supported.
+    pub frame_size_support_mask: u32,
+    pub maximum_transfer_bytes: u32,
+    pub chip_select: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        spi_peripheral: *const SpiPeripheral,
+        pin_value: Boolean,
+    ) -> Status,
+    /// Writes the selected frequency back to `clock_hz`.
+    pub clock: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        spi_peripheral: *const SpiPeripheral,
+        clock_hz: *mut u32,
+    ) -> Status,
+    pub transaction: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        bus_transaction: *const SpiBusTransaction,
+    ) -> Status,
+}
+
+impl SpiHcProtocol {
+    pub const GUID: Guid = guid!("c74e5db2-fa96-4ae2-b399-15977fe3002d");
+}
+
 // Compile-time ABI checks, derived from the C definitions.
 const _: () = {
     use core::mem::offset_of;
@@ -240,6 +294,8 @@ const _: () = {
         assert!(offset_of!(SpiBusTransaction, read_buffer) == 48);
         assert!(size_of::<SpiIoProtocol>() == 56);
         assert!(offset_of!(SpiIoProtocol, legacy_spi_protocol) == 32);
+        assert!(size_of::<SpiHcProtocol>() == 40);
+        assert!(offset_of!(SpiHcProtocol, chip_select) == 16);
     }
     #[cfg(target_pointer_width = "32")]
     {
@@ -255,5 +311,7 @@ const _: () = {
         assert!(offset_of!(SpiBusTransaction, read_buffer) == 32);
         assert!(size_of::<SpiIoProtocol>() == 32);
         assert!(offset_of!(SpiIoProtocol, legacy_spi_protocol) == 20);
+        assert!(size_of::<SpiHcProtocol>() == 24);
+        assert!(offset_of!(SpiHcProtocol, chip_select) == 12);
     }
 };

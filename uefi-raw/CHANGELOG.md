@@ -164,6 +164,7 @@
 - `SpiConfigurationProtocol` and related types.
 - `LegacySpiControllerProtocol`.
 - `SpiIoProtocol` and related types.
+- `SpiHcProtocol` and `SpiHcAttributes`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

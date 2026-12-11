@@ -149,6 +149,8 @@
 - `HobMemoryAllocationHeader`, `HobMemoryAllocation`,
   `HobMemoryAllocationStack`, `HobMemoryAllocationBspStore`, and
   `HobMemoryAllocationModule`.
+- `ResourceType`, `ResourceAttributeType`, `HobResourceDescriptor`, and
+  `HobResourceDescriptor2`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

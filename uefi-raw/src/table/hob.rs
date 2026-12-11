@@ -4,10 +4,11 @@
 //!
 //! See PI 1.8 volume 3 section 5.
 
-use crate::table::boot::MemoryType;
+use crate::table::boot::{MemoryAttribute, MemoryType};
 #[cfg(doc)]
 use crate::table::configuration::ConfigurationTable;
 use crate::{Guid, PhysicalAddress, guid, newtype_enum};
+use bitflags::bitflags;
 use core::mem::offset_of;
 
 newtype_enum! {
@@ -224,4 +225,153 @@ const _: () = {
     assert!(size_of::<HobMemoryAllocation>() == 48);
     assert!(offset_of!(HobMemoryAllocationModule, module_name) == 48);
     assert!(size_of::<HobMemoryAllocationModule>() == 72);
+};
+
+newtype_enum! {
+    /// Type of a resource (`EFI_RESOURCE_TYPE`).
+    pub enum ResourceType: u32 => {
+        /// System memory that is still used after the HOB producer phase.
+        SYSTEM_MEMORY = 0x0000_0000,
+        /// Memory-mapped I/O.
+        MEMORY_MAPPED_IO = 0x0000_0001,
+        /// Processor I/O space.
+        IO = 0x0000_0002,
+        /// Memory-mapped firmware device.
+        FIRMWARE_DEVICE = 0x0000_0003,
+        /// Memory that is decoded into I/O cycles.
+        MEMORY_MAPPED_IO_PORT = 0x0000_0004,
+        /// Reserved memory.
+        MEMORY_RESERVED = 0x0000_0005,
+        /// Reserved I/O space.
+        IO_RESERVED = 0x0000_0006,
+        /// Memory that must be accepted before it can be used.
+        MEMORY_UNACCEPTED = 0x0000_0007,
+        /// Number of defined types. This and higher values are invalid.
+        MAX_MEMORY_TYPE = 0x0000_0008,
+    }
+}
+
+bitflags! {
+    /// Settings and capabilities of a resource
+    /// (`EFI_RESOURCE_ATTRIBUTE_TYPE`).
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    #[repr(transparent)]
+    pub struct ResourceAttributeType: u32 {
+        /// The memory exists.
+        const PRESENT = 0x0000_0001;
+        /// The memory is initialized.
+        const INITIALIZED = 0x0000_0002;
+        /// The memory is tested.
+        const TESTED = 0x0000_0004;
+        /// Supports single-bit ECC.
+        const SINGLE_BIT_ECC = 0x0000_0008;
+        /// Supports multi-bit ECC.
+        const MULTIPLE_BIT_ECC = 0x0000_0010;
+        /// Supports reserved ECC type 1.
+        const ECC_RESERVED_1 = 0x0000_0020;
+        /// Supports reserved ECC type 2.
+        const ECC_RESERVED_2 = 0x0000_0040;
+        /// Protected from reads.
+        const READ_PROTECTED = 0x0000_0080;
+        /// Write-protected cacheability.
+        ///
+        /// Since PI 1.4, [`Self::READ_ONLY_PROTECTED`] marks memory as
+        /// protected from writes.
+        const WRITE_PROTECTED = 0x0000_0100;
+        /// Protected from execution.
+        const EXECUTION_PROTECTED = 0x0000_0200;
+        /// Supports being uncached.
+        const UNCACHEABLE = 0x0000_0400;
+        /// Supports write combining.
+        const WRITE_COMBINEABLE = 0x0000_0800;
+        /// Supports write-through caching.
+        const WRITE_THROUGH_CACHEABLE = 0x0000_1000;
+        /// Supports write-back caching.
+        const WRITE_BACK_CACHEABLE = 0x0000_2000;
+        /// Supports 16-bit I/O (`EFI_RESOURCE_ATTRIBUTE_16_BIT_IO`).
+        const IO_16_BIT = 0x0000_4000;
+        /// Supports 32-bit I/O (`EFI_RESOURCE_ATTRIBUTE_32_BIT_IO`).
+        const IO_32_BIT = 0x0000_8000;
+        /// Supports 64-bit I/O (`EFI_RESOURCE_ATTRIBUTE_64_BIT_IO`).
+        const IO_64_BIT = 0x0001_0000;
+        /// Supports being uncached and exported.
+        const UNCACHED_EXPORTED = 0x0002_0000;
+        /// Protected from writes.
+        const READ_ONLY_PROTECTED = 0x0004_0000;
+        /// Supports protection from writes.
+        const READ_ONLY_PROTECTABLE = 0x0008_0000;
+        /// Supports protection from reads.
+        const READ_PROTECTABLE = 0x0010_0000;
+        /// Supports write-protected cacheability.
+        ///
+        /// Since PI 1.4, [`Self::READ_ONLY_PROTECTABLE`] marks memory that
+        /// supports protection from writes.
+        const WRITE_PROTECTABLE = 0x0020_0000;
+        /// Supports protection from execution.
+        const EXECUTION_PROTECTABLE = 0x0040_0000;
+        /// Byte-addressable non-volatile memory.
+        const PERSISTENT = 0x0080_0000;
+        /// Supports being configured as persistent memory.
+        const PERSISTABLE = 0x0100_0000;
+        /// More reliable than other memory.
+        const MORE_RELIABLE = 0x0200_0000;
+        /// Encrypted memory.
+        const ENCRYPTED = 0x0400_0000;
+        /// Memory for specific uses, see [`MemoryAttribute::SPECIAL_PURPOSE`].
+        const SPECIAL_PURPOSE = 0x0800_0000;
+        /// Hot-pluggable memory.
+        ///
+        /// This bit is newer than PI 1.8A, its value follows EDK2.
+        const HOT_PLUGGABLE = 0x1000_0000;
+    }
+}
+
+/// Resource descriptor HOB (`EFI_HOB_RESOURCE_DESCRIPTOR`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobResourceDescriptor {
+    /// Header with type [`HobType::RESOURCE_DESCRIPTOR`].
+    pub header: HobGenericHeader,
+    /// Owner of the resource.
+    pub owner: Guid,
+    /// Type of the resource.
+    pub resource_type: ResourceType,
+    /// Settings and capabilities of the resource.
+    pub resource_attribute: ResourceAttributeType,
+    /// Physical start address of the resource.
+    pub physical_start: PhysicalAddress,
+    /// Size of the resource in bytes.
+    pub resource_length: u64,
+}
+
+/// Resource descriptor HOB with memory attributes
+/// (`EFI_HOB_RESOURCE_DESCRIPTOR2`).
+///
+/// It starts with the same fields as [`HobResourceDescriptor`]. This HOB is
+/// newer than PI 1.8A, its layout follows EDK2.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobResourceDescriptor2 {
+    /// Header with type [`HobType::RESOURCE_DESCRIPTOR2`].
+    pub header: HobGenericHeader,
+    /// Owner of the resource.
+    pub owner: Guid,
+    /// Type of the resource.
+    pub resource_type: ResourceType,
+    /// Settings and capabilities of the resource.
+    pub resource_capabilities: ResourceAttributeType,
+    /// Physical start address of the resource.
+    pub physical_start: PhysicalAddress,
+    /// Size of the resource in bytes.
+    pub resource_length: u64,
+    /// Paging and cache attributes of the resource.
+    pub resource_memory_attributes: MemoryAttribute,
+}
+
+const _: () = {
+    assert!(offset_of!(HobResourceDescriptor, resource_type) == 24);
+    assert!(offset_of!(HobResourceDescriptor, physical_start) == 32);
+    assert!(size_of::<HobResourceDescriptor>() == 48);
+    assert!(offset_of!(HobResourceDescriptor2, resource_memory_attributes) == 48);
+    assert!(size_of::<HobResourceDescriptor2>() == 56);
 };

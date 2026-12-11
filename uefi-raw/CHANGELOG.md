@@ -154,6 +154,8 @@
 - `HobFirmwareVolume`, `HobFirmwareVolume2`, and `HobFirmwareVolume3`.
 - `HobGuidType`, `HobCpu`, `HobMemoryPool`, and `HobUefiCapsule`.
 - `MpServicesProtocol`.
+- `protocol::i2c` with `I2cOperation`, `I2cOperationFlags`,
+  `I2cRequestPacket`, `I2cDevice`, and `I2cControllerCapabilities`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

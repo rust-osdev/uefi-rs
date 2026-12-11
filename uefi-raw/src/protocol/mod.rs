@@ -43,6 +43,7 @@ pub mod firmware_volume;
 pub mod hash;
 pub mod hash2;
 pub mod hii;
+pub mod i2c;
 pub mod iommu;
 pub mod loaded_image;
 pub mod media;

@@ -159,6 +159,25 @@ impl I2cIoProtocol {
     pub const GUID: Guid = guid!("b60a3e6b-18c4-46e5-a29a-c9a10665a28e");
 }
 
+/// I2C bus configuration management protocol
+/// (`EFI_I2C_BUS_CONFIGURATION_MANAGEMENT_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct I2cBusConfigurationManagementProtocol {
+    /// Sets up the switches, multiplexers, and clock of the bus for a bus
+    /// configuration, synchronously if `event` is null.
+    pub enable_i2c_bus_configuration: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        i2c_bus_configuration: usize,
+        event: Event,
+        i2c_status: *mut Status,
+    ) -> Status,
+}
+
+impl I2cBusConfigurationManagementProtocol {
+    pub const GUID: Guid = guid!("55b71fb5-17c6-410e-b5bd-5fa2e3d4466b");
+}
+
 // Compile-time ABI check.
 const _: () = {
     use core::mem::offset_of;

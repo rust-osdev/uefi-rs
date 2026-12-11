@@ -159,6 +159,7 @@
 - `I2cMasterProtocol`.
 - `I2cHostProtocol`.
 - `I2cIoProtocol`.
+- `I2cBusConfigurationManagementProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

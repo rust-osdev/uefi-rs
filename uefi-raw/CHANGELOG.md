@@ -144,6 +144,7 @@
 - `dxe_services` module with the GCD types `GcdMemoryType`, `GcdIoType`,
   `GcdAllocateType`, `GcdMemorySpaceDescriptor`, and `GcdIoSpaceDescriptor`.
 - `DxeServicesTable`.
+- `hob` module with `HobType` and `HobGenericHeader`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

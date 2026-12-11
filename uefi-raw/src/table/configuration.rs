@@ -34,7 +34,10 @@ impl ConfigurationTable {
     /// Entry pointing to the EFI System Resource Table (ESRT).
     pub const ESRT_GUID: Guid = guid!("b122a263-3661-4f68-9929-78f8b0d62180");
 
-    /// Hand-off Blocks list GUID.
+    /// Entry pointing to the first HOB of the hand-off block (HOB) list, see
+    /// [`HobGenericHeader`].
+    ///
+    /// [`HobGenericHeader`]: crate::table::hob::HobGenericHeader
     pub const HAND_OFF_BLOCK_LIST_GUID: Guid = guid!("7739f24c-93d7-11d4-9a3a-0090273fc14d");
 
     /// Memory type information table GUID.

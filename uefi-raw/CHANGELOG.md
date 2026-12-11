@@ -145,6 +145,7 @@
   `GcdAllocateType`, `GcdMemorySpaceDescriptor`, and `GcdIoSpaceDescriptor`.
 - `DxeServicesTable`.
 - `hob` module with `HobType` and `HobGenericHeader`.
+- `BootMode` and `HobHandoffInfoTable`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

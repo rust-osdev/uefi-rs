@@ -4,9 +4,10 @@
 //!
 //! See PI 1.8 volume 3 section 5.
 
-use crate::newtype_enum;
 #[cfg(doc)]
 use crate::table::configuration::ConfigurationTable;
+use crate::{PhysicalAddress, newtype_enum};
+use core::mem::offset_of;
 
 newtype_enum! {
     /// Type of a HOB, see [`HobGenericHeader::hob_type`].
@@ -59,3 +60,72 @@ pub struct HobGenericHeader {
 }
 
 const _: () = assert!(size_of::<HobGenericHeader>() == 8);
+
+newtype_enum! {
+    /// Boot path of the platform (`EFI_BOOT_MODE`).
+    ///
+    /// See PI 1.8 volume 1 section 8.3.
+    pub enum BootMode: u32 => {
+        /// Boot with full configuration.
+        WITH_FULL_CONFIGURATION = 0x00,
+        /// Boot with minimal configuration.
+        WITH_MINIMAL_CONFIGURATION = 0x01,
+        /// Boot assuming the configuration did not change since the last boot.
+        ASSUMING_NO_CONFIGURATION_CHANGES = 0x02,
+        /// Boot with full configuration and diagnostics.
+        WITH_FULL_CONFIGURATION_PLUS_DIAGNOSTICS = 0x03,
+        /// Boot with default settings.
+        WITH_DEFAULT_SETTINGS = 0x04,
+        /// Resume from S4.
+        ON_S4_RESUME = 0x05,
+        /// Resume from S5.
+        ON_S5_RESUME = 0x06,
+        /// Boot with manufacturing mode settings.
+        WITH_MFG_MODE_SETTINGS = 0x07,
+        /// Resume from S2.
+        ON_S2_RESUME = 0x10,
+        /// Resume from S3.
+        ON_S3_RESUME = 0x11,
+        /// Restart to update the flash.
+        ON_FLASH_UPDATE = 0x12,
+        /// Boot in recovery mode.
+        IN_RECOVERY_MODE = 0x20,
+    }
+}
+
+/// Phase handoff information table (PHIT) HOB (`EFI_HOB_HANDOFF_INFO_TABLE`).
+///
+/// This is always the first HOB of the list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobHandoffInfoTable {
+    /// Header with type [`HobType::HANDOFF`].
+    pub header: HobGenericHeader,
+    /// Version of this structure, see [`Self::VERSION`].
+    pub version: u32,
+    /// Boot mode of the platform.
+    pub boot_mode: BootMode,
+    /// End of the memory used by the HOB producer phase.
+    pub efi_memory_top: PhysicalAddress,
+    /// Start of the memory used by the HOB producer phase.
+    pub efi_memory_bottom: PhysicalAddress,
+    /// End of the free memory of the HOB producer phase.
+    pub efi_free_memory_top: PhysicalAddress,
+    /// Start of the free memory of the HOB producer phase.
+    pub efi_free_memory_bottom: PhysicalAddress,
+    /// End of the HOB list.
+    pub efi_end_of_hob_list: PhysicalAddress,
+}
+
+impl HobHandoffInfoTable {
+    /// Version of this structure in PI 1.8.
+    ///
+    /// EDK2 defines it as `0x0009` for the same layout, so firmware may
+    /// report that value instead.
+    pub const VERSION: u32 = 0x000a;
+}
+
+const _: () = {
+    assert!(offset_of!(HobHandoffInfoTable, efi_memory_top) == 16);
+    assert!(size_of::<HobHandoffInfoTable>() == 56);
+};

@@ -2,7 +2,7 @@
 
 //! I2C protocol stack. See PI 1.8 volume 5 section 17.2.
 
-use crate::Guid;
+use crate::{Event, Guid, Status, guid};
 
 bitflags::bitflags! {
     /// Flags of an [`I2cOperation`] (`I2C_FLAG_*`).
@@ -87,6 +87,29 @@ pub struct I2cControllerCapabilities {
     pub maximum_transmit_bytes: u32,
     /// Maximum number of bytes in one transaction.
     pub maximum_total_bytes: u32,
+}
+
+/// I2C master protocol (`EFI_I2C_MASTER_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct I2cMasterProtocol {
+    /// Sets the bus clock in Hertz and returns the frequency in use.
+    pub set_bus_frequency:
+        unsafe extern "efiapi" fn(this: *mut Self, bus_clock_hertz: *mut usize) -> Status,
+    pub reset: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+    /// Starts a transaction, synchronously if `event` is null.
+    pub start_request: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        slave_address: usize,
+        request_packet: *mut I2cRequestPacket,
+        event: Event,
+        i2c_status: *mut Status,
+    ) -> Status,
+    pub i2c_controller_capabilities: *const I2cControllerCapabilities,
+}
+
+impl I2cMasterProtocol {
+    pub const GUID: Guid = guid!("cd72881f-45b5-4feb-98c8-313da8117462");
 }
 
 // Compile-time ABI check.

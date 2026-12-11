@@ -276,6 +276,59 @@ impl SpiHcProtocol {
     pub const GUID: Guid = guid!("c74e5db2-fa96-4ae2-b399-15977fe3002d");
 }
 
+/// Reads, writes, and erases a SPI NOR flash chip
+/// (`EFI_SPI_NOR_FLASH_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct SpiNorFlashProtocol {
+    pub spi_peripheral: *const SpiPeripheral,
+    /// Flash size in bytes.
+    pub flash_size: u32,
+    /// Manufacturer ID and device ID.
+    pub device_id: [u8; 3],
+    /// Erase block size in bytes.
+    pub erase_block_bytes: u32,
+    /// Reads the manufacturer ID and device ID into a 3-byte buffer.
+    pub get_flash_id: unsafe extern "efiapi" fn(this: *const Self, buffer: *mut u8) -> Status,
+    pub read_data: unsafe extern "efiapi" fn(
+        this: *const Self,
+        flash_address: u32,
+        length_in_bytes: u32,
+        buffer: *mut u8,
+    ) -> Status,
+    /// Like `read_data`, but at a low clock frequency.
+    pub lf_read_data: unsafe extern "efiapi" fn(
+        this: *const Self,
+        flash_address: u32,
+        length_in_bytes: u32,
+        buffer: *mut u8,
+    ) -> Status,
+    pub read_status: unsafe extern "efiapi" fn(
+        this: *const Self,
+        length_in_bytes: u32,
+        flash_status: *mut u8,
+    ) -> Status,
+    pub write_status: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        length_in_bytes: u32,
+        flash_status: *const u8,
+    ) -> Status,
+    pub write_data: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        flash_address: u32,
+        length_in_bytes: u32,
+        buffer: *const u8,
+    ) -> Status,
+    /// Erases `block_count` 4 KiB blocks, starting with the block that
+    /// contains `flash_address`.
+    pub erase:
+        unsafe extern "efiapi" fn(this: *mut Self, flash_address: u32, block_count: u32) -> Status,
+}
+
+impl SpiNorFlashProtocol {
+    pub const GUID: Guid = guid!("b57ec3fe-f833-4ba6-8578-2a7d6a87444b");
+}
+
 // Compile-time ABI checks, derived from the C definitions.
 const _: () = {
     use core::mem::offset_of;
@@ -296,6 +349,10 @@ const _: () = {
         assert!(offset_of!(SpiIoProtocol, legacy_spi_protocol) == 32);
         assert!(size_of::<SpiHcProtocol>() == 40);
         assert!(offset_of!(SpiHcProtocol, chip_select) == 16);
+        assert!(size_of::<SpiNorFlashProtocol>() == 80);
+        assert!(offset_of!(SpiNorFlashProtocol, device_id) == 12);
+        assert!(offset_of!(SpiNorFlashProtocol, erase_block_bytes) == 16);
+        assert!(offset_of!(SpiNorFlashProtocol, get_flash_id) == 24);
     }
     #[cfg(target_pointer_width = "32")]
     {
@@ -313,5 +370,9 @@ const _: () = {
         assert!(offset_of!(SpiIoProtocol, legacy_spi_protocol) == 20);
         assert!(size_of::<SpiHcProtocol>() == 24);
         assert!(offset_of!(SpiHcProtocol, chip_select) == 12);
+        assert!(size_of::<SpiNorFlashProtocol>() == 44);
+        assert!(offset_of!(SpiNorFlashProtocol, device_id) == 8);
+        assert!(offset_of!(SpiNorFlashProtocol, erase_block_bytes) == 12);
+        assert!(offset_of!(SpiNorFlashProtocol, get_flash_id) == 16);
     }
 };

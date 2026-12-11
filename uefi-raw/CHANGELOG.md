@@ -165,6 +165,7 @@
 - `LegacySpiControllerProtocol`.
 - `SpiIoProtocol` and related types.
 - `SpiHcProtocol` and `SpiHcAttributes`.
+- `SpiNorFlashProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

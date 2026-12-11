@@ -175,6 +175,7 @@
 - `PciHostBridgeResourceAllocationProtocol`.
 - `PciHostBridgeResourceAllocationProtocol::ENUMERATION_COMPLETE_GUID`.
 - `PciPlatformProtocol` and `PciPlatformProtocol::OVERRIDE_GUID`.
+- `IncompatiblePciDeviceSupportProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

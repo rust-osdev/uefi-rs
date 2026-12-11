@@ -79,3 +79,26 @@ impl PciPlatformProtocol {
     /// has the same layout as this protocol.
     pub const OVERRIDE_GUID: Guid = guid!("b5b35764-460c-4a06-99fc-77a17c1b5ceb");
 }
+
+/// Incompatible PCI Device Support protocol
+/// (`EFI_INCOMPATIBLE_PCI_DEVICE_SUPPORT_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct IncompatiblePciDeviceSupportProtocol {
+    /// IDs set to `usize::MAX` are ignored. The callee allocates
+    /// `configuration`, the caller frees it. It is null for compatible
+    /// devices.
+    pub check_device: unsafe extern "efiapi" fn(
+        this: *const Self,
+        vendor_id: usize,
+        device_id: usize,
+        revision_id: usize,
+        subsystem_vendor_id: usize,
+        subsystem_device_id: usize,
+        configuration: *mut *mut c_void,
+    ) -> Status,
+}
+
+impl IncompatiblePciDeviceSupportProtocol {
+    pub const GUID: Guid = guid!("eb23f55a-7863-4ac2-8d3d-956535de0375");
+}

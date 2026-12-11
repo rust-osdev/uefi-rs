@@ -143,6 +143,7 @@
 - `UsbFunctionIoProtocol`.
 - `dxe_services` module with the GCD types `GcdMemoryType`, `GcdIoType`,
   `GcdAllocateType`, `GcdMemorySpaceDescriptor`, and `GcdIoSpaceDescriptor`.
+- `DxeServicesTable`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

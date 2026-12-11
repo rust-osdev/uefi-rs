@@ -49,7 +49,9 @@ impl ConfigurationTable {
     /// UEFI Image Security Database GUID.
     pub const IMAGE_SECURITY_DATABASE_GUID: Guid = guid!("d719b2cb-3d3a-4596-a3bc-dad00e67656f");
 
-    /// DXE Services Table GUID.
+    /// Entry pointing to the [`DxeServicesTable`].
+    ///
+    /// [`DxeServicesTable`]: crate::table::dxe_services::DxeServicesTable
     pub const DXE_SERVICES_GUID: Guid = guid!("05ad34ba-6f02-4214-952e-4da0398e2bb9");
 
     /// LZMA-compressed firmware volume GUID.

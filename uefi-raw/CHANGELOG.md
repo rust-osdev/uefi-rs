@@ -160,6 +160,7 @@
 - `I2cHostProtocol`.
 - `I2cIoProtocol`.
 - `I2cBusConfigurationManagementProtocol`.
+- `I2cEnumerateProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

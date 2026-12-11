@@ -178,6 +178,27 @@ impl I2cBusConfigurationManagementProtocol {
     pub const GUID: Guid = guid!("55b71fb5-17c6-410e-b5bd-5fa2e3d4466b");
 }
 
+/// I2C enumerate protocol (`EFI_I2C_ENUMERATE_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct I2cEnumerateProtocol {
+    /// Replaces `*device` with the next device on the bus. Start with null.
+    ///
+    /// The returned [`I2cDevice`] is owned by the firmware.
+    pub enumerate:
+        unsafe extern "efiapi" fn(this: *const Self, device: *mut *const I2cDevice) -> Status,
+    /// Gets the requested bus clock of a bus configuration in Hertz.
+    pub get_bus_frequency: unsafe extern "efiapi" fn(
+        this: *const Self,
+        i2c_bus_configuration: usize,
+        bus_clock_hertz: *mut usize,
+    ) -> Status,
+}
+
+impl I2cEnumerateProtocol {
+    pub const GUID: Guid = guid!("da8cd7c4-1c00-49e2-803e-5214e701894c");
+}
+
 // Compile-time ABI check.
 const _: () = {
     use core::mem::offset_of;

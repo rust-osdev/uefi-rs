@@ -103,6 +103,42 @@ impl SpiConfigurationProtocol {
     pub const GUID: Guid = guid!("85a6d3e6-b65b-4afc-b38f-c6d54af6ddc8");
 }
 
+/// Security features of a legacy SPI flash controller
+/// (`EFI_LEGACY_SPI_CONTROLLER_PROTOCOL`).
+///
+/// The `blocks_to_protect` parameters count 4 KiB blocks.
+#[derive(Debug)]
+#[repr(C)]
+pub struct LegacySpiControllerProtocol {
+    /// Highest offset above the BIOS base address that protection can cover.
+    pub maximum_offset: u32,
+    /// Maximum number of bytes that one range register can protect.
+    pub maximum_range_bytes: u32,
+    pub range_register_count: u32,
+    pub erase_block_opcode:
+        unsafe extern "efiapi" fn(this: *mut Self, erase_block_opcode: u8) -> Status,
+    pub write_status_prefix:
+        unsafe extern "efiapi" fn(this: *mut Self, write_status_prefix: u8) -> Status,
+    pub bios_base_address:
+        unsafe extern "efiapi" fn(this: *mut Self, bios_base_address: u32) -> Status,
+    pub clear_spi_protect: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+    pub is_range_protected: unsafe extern "efiapi" fn(
+        this: *const Self,
+        bios_address: u32,
+        blocks_to_protect: u32,
+    ) -> Boolean,
+    pub protect_next_range: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        bios_address: u32,
+        blocks_to_protect: u32,
+    ) -> Status,
+    pub lock_controller: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+}
+
+impl LegacySpiControllerProtocol {
+    pub const GUID: Guid = guid!("39136fc7-1a11-49de-bf35-0e78ddb524fc");
+}
+
 // Compile-time ABI checks, derived from the C definitions.
 const _: () = {
     use core::mem::offset_of;

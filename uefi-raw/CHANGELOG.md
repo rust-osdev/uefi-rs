@@ -162,6 +162,7 @@
 - `I2cBusConfigurationManagementProtocol`.
 - `I2cEnumerateProtocol`.
 - `SpiConfigurationProtocol` and related types.
+- `LegacySpiControllerProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

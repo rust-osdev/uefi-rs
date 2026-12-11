@@ -2,4 +2,5 @@
 
 pub mod host_bridge;
 pub mod io;
+pub mod platform;
 pub mod root_bridge;

@@ -4,9 +4,10 @@
 //!
 //! See PI 1.8 volume 3 section 5.
 
+use crate::table::boot::MemoryType;
 #[cfg(doc)]
 use crate::table::configuration::ConfigurationTable;
-use crate::{PhysicalAddress, newtype_enum};
+use crate::{Guid, PhysicalAddress, guid, newtype_enum};
 use core::mem::offset_of;
 
 newtype_enum! {
@@ -128,4 +129,99 @@ impl HobHandoffInfoTable {
 const _: () = {
     assert!(offset_of!(HobHandoffInfoTable, efi_memory_top) == 16);
     assert!(size_of::<HobHandoffInfoTable>() == 56);
+};
+
+/// Describes a memory allocation (`EFI_HOB_MEMORY_ALLOCATION_HEADER`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobMemoryAllocationHeader {
+    /// Purpose of the allocation, and format of any data that follows this
+    /// header in the HOB.
+    pub name: Guid,
+    /// Start of the allocation, 4 KiB aligned.
+    pub memory_base_address: PhysicalAddress,
+    /// Size of the allocation in bytes, a multiple of 4 KiB.
+    pub memory_length: u64,
+    /// Memory type of the allocation in the UEFI memory map.
+    pub memory_type: MemoryType,
+    /// Reserved, must be zero.
+    pub reserved: [u8; 4],
+}
+
+/// Memory allocation HOB (`EFI_HOB_MEMORY_ALLOCATION`).
+///
+/// Data defined by [`HobMemoryAllocationHeader::name`] may follow, up to
+/// [`HobGenericHeader::hob_length`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobMemoryAllocation {
+    /// Header with type [`HobType::MEMORY_ALLOCATION`].
+    pub header: HobGenericHeader,
+    /// Description of the allocation.
+    pub alloc_descriptor: HobMemoryAllocationHeader,
+}
+
+/// Memory allocation HOB of the boot processor's stack
+/// (`EFI_HOB_MEMORY_ALLOCATION_STACK`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobMemoryAllocationStack {
+    /// Header with type [`HobType::MEMORY_ALLOCATION`].
+    pub header: HobGenericHeader,
+    /// Description of the allocation, named [`Self::GUID`].
+    pub alloc_descriptor: HobMemoryAllocationHeader,
+}
+
+impl HobMemoryAllocationStack {
+    /// Value of [`HobMemoryAllocationHeader::name`] for this HOB.
+    pub const GUID: Guid = guid!("4ed4bf27-4092-42e9-807d-527b1d00c9bd");
+}
+
+/// Memory allocation HOB of the boot processor's register backing store
+/// (`EFI_HOB_MEMORY_ALLOCATION_BSP_STORE`).
+///
+/// Only Itanium uses this HOB.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobMemoryAllocationBspStore {
+    /// Header with type [`HobType::MEMORY_ALLOCATION`].
+    pub header: HobGenericHeader,
+    /// Description of the allocation, named [`Self::GUID`].
+    pub alloc_descriptor: HobMemoryAllocationHeader,
+}
+
+impl HobMemoryAllocationBspStore {
+    /// Value of [`HobMemoryAllocationHeader::name`] for this HOB.
+    pub const GUID: Guid = guid!("564b33cd-c92a-4593-90bf-2473e43c6322");
+}
+
+/// Memory allocation HOB of the DXE core module
+/// (`EFI_HOB_MEMORY_ALLOCATION_MODULE`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(C)]
+pub struct HobMemoryAllocationModule {
+    /// Header with type [`HobType::MEMORY_ALLOCATION`].
+    pub header: HobGenericHeader,
+    /// Description of the allocation, named [`Self::GUID`].
+    pub memory_allocation_header: HobMemoryAllocationHeader,
+    /// File name of the module in its firmware volume.
+    pub module_name: Guid,
+    /// Entry point of the module.
+    ///
+    /// The spec text describes this as the address of the firmware volume,
+    /// but firmware stores the entry point here, as the name says.
+    pub entry_point: PhysicalAddress,
+}
+
+impl HobMemoryAllocationModule {
+    /// Value of [`HobMemoryAllocationHeader::name`] for this HOB.
+    pub const GUID: Guid = guid!("f8e21975-0899-4f58-a4be-5525a9c6d77a");
+}
+
+const _: () = {
+    assert!(offset_of!(HobMemoryAllocationHeader, memory_type) == 32);
+    assert!(size_of::<HobMemoryAllocationHeader>() == 40);
+    assert!(size_of::<HobMemoryAllocation>() == 48);
+    assert!(offset_of!(HobMemoryAllocationModule, module_name) == 48);
+    assert!(size_of::<HobMemoryAllocationModule>() == 72);
 };

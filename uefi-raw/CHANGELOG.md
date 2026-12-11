@@ -146,6 +146,9 @@
 - `DxeServicesTable`.
 - `hob` module with `HobType` and `HobGenericHeader`.
 - `BootMode` and `HobHandoffInfoTable`.
+- `HobMemoryAllocationHeader`, `HobMemoryAllocation`,
+  `HobMemoryAllocationStack`, `HobMemoryAllocationBspStore`, and
+  `HobMemoryAllocationModule`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

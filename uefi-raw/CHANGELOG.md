@@ -157,6 +157,7 @@
 - `protocol::i2c` with `I2cOperation`, `I2cOperationFlags`,
   `I2cRequestPacket`, `I2cDevice`, and `I2cControllerCapabilities`.
 - `I2cMasterProtocol`.
+- `I2cHostProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

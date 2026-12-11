@@ -112,6 +112,26 @@ impl I2cMasterProtocol {
     pub const GUID: Guid = guid!("cd72881f-45b5-4feb-98c8-313da8117462");
 }
 
+/// I2C host protocol (`EFI_I2C_HOST_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct I2cHostProtocol {
+    /// Queues a transaction, synchronously if `event` is null.
+    pub queue_request: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        i2c_bus_configuration: usize,
+        slave_address: usize,
+        event: Event,
+        request_packet: *mut I2cRequestPacket,
+        i2c_status: *mut Status,
+    ) -> Status,
+    pub i2c_controller_capabilities: *const I2cControllerCapabilities,
+}
+
+impl I2cHostProtocol {
+    pub const GUID: Guid = guid!("a5aab9e3-c727-48cd-8bbf-427233854948");
+}
+
 // Compile-time ABI check.
 const _: () = {
     use core::mem::offset_of;

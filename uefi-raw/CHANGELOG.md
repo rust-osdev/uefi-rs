@@ -167,6 +167,8 @@
 - `SpiHcProtocol` and `SpiHcAttributes`.
 - `SpiNorFlashProtocol`.
 - `LegacySpiFlashProtocol`.
+- `SioProtocol`, `SioRegisterModify`, `AcpiResourceHeaderPtr`,
+  `AcpiSmallResourceHeader`, and `AcpiLargeResourceHeader`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -95,3 +95,17 @@ pub struct SioProtocol {
 impl SioProtocol {
     pub const GUID: Guid = guid!("215fdd18-bd50-4feb-890b-58ca0b4739e9");
 }
+
+/// Super I/O control protocol (`EFI_SIO_CONTROL_PROTOCOL`).
+#[derive(Debug)]
+#[repr(C)]
+pub struct SioControlProtocol {
+    /// Protocol version, 0 in PI 1.8.
+    pub version: u32,
+    pub enable_device: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+    pub disable_device: unsafe extern "efiapi" fn(this: *mut Self) -> Status,
+}
+
+impl SioControlProtocol {
+    pub const GUID: Guid = guid!("b91978df-9fc1-427d-bb05-4c828455ca27");
+}

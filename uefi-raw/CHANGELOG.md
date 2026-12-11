@@ -169,6 +169,7 @@
 - `LegacySpiFlashProtocol`.
 - `SioProtocol`, `SioRegisterModify`, `AcpiResourceHeaderPtr`,
   `AcpiSmallResourceHeader`, and `AcpiLargeResourceHeader`.
+- `SioControlProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

@@ -141,6 +141,8 @@
 - `CcMeasurementProtocol`.
 - `CcFinalEventsTable` and `ConfigurationTable::CC_FINAL_EVENTS_GUID`.
 - `UsbFunctionIoProtocol`.
+- `dxe_services` module with the GCD types `GcdMemoryType`, `GcdIoType`,
+  `GcdAllocateType`, `GcdMemorySpaceDescriptor`, and `GcdIoSpaceDescriptor`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

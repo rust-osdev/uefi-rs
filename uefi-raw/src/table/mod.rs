@@ -9,6 +9,7 @@ pub mod boot;
 pub mod configuration;
 pub mod conformance_profiles;
 pub mod debug_image_info;
+pub mod dxe_services;
 pub mod memory_attributes;
 pub mod rt_properties;
 pub mod runtime;

@@ -111,4 +111,10 @@ pub struct PciHostBridgeResourceAllocationProtocol {
 
 impl PciHostBridgeResourceAllocationProtocol {
     pub const GUID: Guid = guid!("cf8034be-6768-4d8b-b739-7cce683a9fbe");
+
+    /// Protocol with a null interface on the host bridge handle that signals
+    /// the end of PCI enumeration (`EFI_PCI_ENUMERATION_COMPLETE_GUID`).
+    ///
+    /// See PI 1.8 volume 5 section 10.9.
+    pub const ENUMERATION_COMPLETE_GUID: Guid = guid!("30cfe3e7-3de1-4586-be20-deaba1b3b793");
 }

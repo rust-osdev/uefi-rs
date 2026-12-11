@@ -173,6 +173,7 @@
 - `IsaHcProtocol`.
 - `PciRootBridgeIoProtocolPciAddress`.
 - `PciHostBridgeResourceAllocationProtocol`.
+- `PciHostBridgeResourceAllocationProtocol::ENUMERATION_COMPLETE_GUID`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

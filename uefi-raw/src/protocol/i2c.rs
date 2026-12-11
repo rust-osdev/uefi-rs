@@ -132,6 +132,33 @@ impl I2cHostProtocol {
     pub const GUID: Guid = guid!("a5aab9e3-c727-48cd-8bbf-427233854948");
 }
 
+/// I2C I/O protocol (`EFI_I2C_IO_PROTOCOL`), the interface to a single
+/// device on an I2C bus.
+#[derive(Debug)]
+#[repr(C)]
+pub struct I2cIoProtocol {
+    /// Queues a transaction, synchronously if `event` is null.
+    /// `slave_address_index` selects one of the slave addresses of the device.
+    pub queue_request: unsafe extern "efiapi" fn(
+        this: *mut Self,
+        slave_address_index: usize,
+        event: Event,
+        request_packet: *mut I2cRequestPacket,
+        i2c_status: *mut Status,
+    ) -> Status,
+    /// Vendor-assigned GUID that identifies the part.
+    pub device_guid: *const Guid,
+    /// Index that makes the part unique within the system.
+    pub device_index: u32,
+    /// Hardware revision, in the format of the ACPI `_HRV` object.
+    pub hardware_revision: u32,
+    pub i2c_controller_capabilities: *const I2cControllerCapabilities,
+}
+
+impl I2cIoProtocol {
+    pub const GUID: Guid = guid!("b60a3e6b-18c4-46e5-a29a-c9a10665a28e");
+}
+
 // Compile-time ABI check.
 const _: () = {
     use core::mem::offset_of;

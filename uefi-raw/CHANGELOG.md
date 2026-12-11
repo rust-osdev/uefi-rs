@@ -158,6 +158,7 @@
   `I2cRequestPacket`, `I2cDevice`, and `I2cControllerCapabilities`.
 - `I2cMasterProtocol`.
 - `I2cHostProtocol`.
+- `I2cIoProtocol`.
 
 ## Changed
 - **Breaking**: The `search_ty` parameter of

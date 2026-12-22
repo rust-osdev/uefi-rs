@@ -120,7 +120,7 @@ mod load;
 mod loaded_image;
 mod media;
 mod misc;
-mod network;
+pub mod network;
 mod nvme;
 mod pci;
 mod pi;

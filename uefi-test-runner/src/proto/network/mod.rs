@@ -11,6 +11,6 @@ pub fn test() {
     pxe::test();
 }
 
-mod http;
+pub mod http;
 mod pxe;
 mod snp;

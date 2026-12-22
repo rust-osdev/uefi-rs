@@ -6,6 +6,7 @@ use core::time::Duration;
 use uefi::proto::network::http::{HttpBinding, HttpHelper};
 use uefi::proto::network::ip4config2::Ip4Config2;
 use uefi::{Handle, boot};
+use uefi_raw::protocol::network::ip4_config2::Ip4Config2DataType;
 
 use uefi_raw::protocol::network::http::HttpStatusCode;
 
@@ -142,4 +143,84 @@ pub fn test() {
 
         info!("PASSED");
     }
+}
+
+/// Scratch: result of one diagnostic request.
+fn probe(handle: Handle, url: &str) -> &'static str {
+    let mut http = match HttpHelper::new(handle) {
+        Ok(h) => h,
+        Err(e) => {
+            error!("HTTPDBG probe {url}: new: {e}");
+            return "new-err";
+        }
+    };
+    if let Err(e) = http.configure() {
+        error!("HTTPDBG probe {url}: configure: {e}");
+        return "configure-err";
+    }
+    if let Err(e) = http.request_get(url) {
+        error!("HTTPDBG probe {url}: request: {e}");
+        return if e.status() == uefi::Status::TIMEOUT {
+            "request-timeout"
+        } else {
+            "request-err"
+        };
+    }
+    match http.response_first(true) {
+        Ok(rsp) => {
+            info!("HTTPDBG probe {url}: status {:?}", rsp.status);
+            "ok"
+        }
+        Err(e) => {
+            error!("HTTPDBG probe {url}: response: {e}");
+            "response-err"
+        }
+    }
+}
+
+fn log_addrs(ip4: &mut Ip4Config2, name: &str, ty: Ip4Config2DataType) {
+    match ip4.get_data(ty) {
+        Ok(data) => {
+            let addrs = data
+                .chunks_exact(4)
+                .map(|c| alloc::format!("{}.{}.{}.{}", c[0], c[1], c[2], c[3]))
+                .collect::<Vec<_>>();
+            info!("HTTPDBG {name}: {addrs:?}");
+        }
+        Err(e) => info!("HTTPDBG {name}: error {e}"),
+    }
+}
+
+/// Scratch: classify a failing HTTP request in CI.
+pub fn debug_test() {
+    let h = *boot::find_handles::<HttpBinding>()
+        .expect("get nic handles")
+        .first()
+        .expect("nic");
+    let mut ip4 = Ip4Config2::new(h).expect("open ip4 config2 protocol");
+    ip4.ifup().expect("acquire ipv4 address");
+    let info = ip4.get_interface_info().expect("interface info");
+    info!(
+        "HTTPDBG station={} subnet={}",
+        info.station_addr, info.subnet_mask
+    );
+    log_addrs(&mut ip4, "gateway", Ip4Config2DataType::GATEWAY);
+    log_addrs(&mut ip4, "dns", Ip4Config2DataType::DNS_SERVER);
+
+    let first = probe(h, "http://example.com/");
+    let (mut local, mut ip, mut again, mut later) = ("-", "-", "-", "-");
+    if first != "ok" {
+        // slirp maps its host address to the runner's loopback.
+        local = probe(h, "http://192.168.17.2:8000/");
+        ip = probe(h, "http://1.1.1.1/");
+        again = probe(h, "http://example.com/");
+        for _ in 0..5 {
+            boot::stall(Duration::from_secs(3));
+            later = probe(h, "http://example.com/");
+            if later == "ok" {
+                break;
+            }
+        }
+    }
+    info!("HTTPDBG RESULT first={first} local={local} ip={ip} again={again} later={later}");
 }

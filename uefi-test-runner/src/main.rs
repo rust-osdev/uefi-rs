@@ -46,10 +46,15 @@ fn efi_main() -> Status {
     uefi::boot::get_image_file_system(uefi::boot::image_handle())
         .expect("Failed to retrieve boot file system");
 
-    boot::test();
+    // Scratch: only run the HTTP debug test.
+    proto::network::http::debug_test();
+    shutdown();
 
-    // Test all the supported protocols.
-    proto::test();
+    #[allow(unreachable_code)]
+    {
+        boot::test();
+        proto::test();
+    }
 
     // TODO: runtime services work before boot services are exited, but we'd
     // probably want to test them after exit_boot_services. However,

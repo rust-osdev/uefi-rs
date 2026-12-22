@@ -7,7 +7,8 @@ pub fn test() {
     // firmware's network stack. This ensures that it does not depend on
     // the address configuration (DHCP) done by the other tests.
     snp::test();
-    http::test();
+    // Scratch: the full suite with the HTTP debug test.
+    http::debug_test();
     pxe::test();
 }
 

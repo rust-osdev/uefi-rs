@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use alloc::vec::Vec;
+use core::net::Ipv4Addr;
 use core::time::Duration;
 
 use uefi::proto::network::http::{HttpBinding, HttpHelper};
@@ -8,6 +9,7 @@ use uefi::proto::network::ip4config2::Ip4Config2;
 use uefi::{Handle, boot};
 
 use uefi_raw::protocol::network::http::HttpStatusCode;
+use uefi_raw::protocol::network::ip4_config2::Ip4Config2DataType;
 
 /// How often [`fetch_http_with_retry`] tries a request before giving up.
 const FETCH_ATTEMPTS: usize = 3;
@@ -94,6 +96,40 @@ fn fetch_http(handle: Handle, url: &str) -> Option<Vec<u8>> {
     Some(data)
 }
 
+/// URL with an IP literal, to check TCP and internet access without DNS.
+/// Cloudflare's public resolver also serves HTTP and answers with a redirect.
+const NO_DNS_URL: &str = "http://1.1.1.1/";
+
+/// Logs the DNS servers that the interface got, typically via DHCP.
+fn log_dns_servers(ip4: &mut Ip4Config2) {
+    match ip4.get_data(Ip4Config2DataType::DNS_SERVER) {
+        Ok(data) => {
+            let servers = data
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|&a| Ipv4Addr::from(a))
+                .collect::<Vec<_>>();
+            info!("DNS servers: {servers:?}");
+        }
+        Err(e) => warn!("DNS servers: {e}"),
+    }
+}
+
+/// Logs whether an HTTP server answers without DNS. Helps to tell DNS
+/// failures apart from TCP or routing failures when a request failed.
+fn log_no_dns_check(handle: Handle) {
+    let status = HttpHelper::new(handle).and_then(|mut http| {
+        http.configure()?;
+        http.request_get(NO_DNS_URL)?;
+        http.response_first(true).map(|rsp| rsp.status)
+    });
+    match status {
+        Ok(status) => info!("diagnostics: {NO_DNS_URL} answered with {status:?}"),
+        Err(e) => error!("diagnostics: {NO_DNS_URL} failed: {e}"),
+    }
+}
+
 pub fn test() {
     info!("Testing ip4 config2 + http protocols");
 
@@ -106,11 +142,14 @@ pub fn test() {
         info!("Bring up interface (ip4 config2 protocol)");
         let mut ip4 = Ip4Config2::new(*h).expect("open ip4 config2 protocol");
         ip4.ifup().expect("acquire ipv4 address");
+        log_dns_servers(&mut ip4);
 
         // hard to find web sites which still allow plain http these days ...
         info!("Testing HTTP");
-        fetch_http_with_retry(*h, "http://example.com/")
-            .expect("http request to http://example.com failed");
+        if fetch_http_with_retry(*h, "http://example.com/").is_none() {
+            log_no_dns_check(*h);
+            panic!("http request to http://example.com failed");
+        }
 
         // Every host must support TLS 1.2 with RSA key exchange and serve an
         // RSA-only certificate chain: the aarch64 OVMF build has no EC
@@ -135,6 +174,9 @@ pub fn test() {
             .iter()
             .filter(|url| fetch_http_with_retry(*h, url).is_none())
             .collect::<Vec<_>>();
+        if !failed_urls.is_empty() {
+            log_no_dns_check(*h);
+        }
         assert!(
             failed_urls.is_empty(),
             "HTTPS requests failed: {failed_urls:?}"

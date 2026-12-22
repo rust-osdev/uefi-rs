@@ -28,9 +28,28 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install qemu-system-arm -y
+      - name: Runner network info
+        run: .github/scripts/runner-network-info.sh
+      # Some runners list another local resolver first in /etc/resolv.conf.
+      # QEMU forwards the guest's DNS queries to it, and the firmware does not
+      # accept its answers. Use the systemd-resolved stub like other runners.
+      - name: Use the systemd-resolved stub resolver
+        run: sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
       - name: Run VM tests
         run: cargo xtask run --target aarch64 --headless --ci
         timeout-minutes: 4
+      - name: Runner network info after failure
+        if: failure()
+        run: .github/scripts/runner-network-info.sh
+      - name: Upload VM test logs after failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vm-test-logs-aarch64
+          path: |
+            integration-test-debugcon.log
+            ovmf-firmware-debugcon.log
+            integration-test-net.pcap
   test_x86_64:
     name: Integration Test (x86_64)
     runs-on: ubuntu-26.04
@@ -42,9 +61,28 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install qemu-system-x86 swtpm -y
+      - name: Runner network info
+        run: .github/scripts/runner-network-info.sh
+      # Some runners list another local resolver first in /etc/resolv.conf.
+      # QEMU forwards the guest's DNS queries to it, and the firmware does not
+      # accept its answers. Use the systemd-resolved stub like other runners.
+      - name: Use the systemd-resolved stub resolver
+        run: sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
       - name: Run VM tests
         run: cargo xtask run --target x86_64 --headless --ci --tpm=v1
         timeout-minutes: 4
+      - name: Runner network info after failure
+        if: failure()
+        run: .github/scripts/runner-network-info.sh
+      - name: Upload VM test logs after failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vm-test-logs-x86_64
+          path: |
+            integration-test-debugcon.log
+            ovmf-firmware-debugcon.log
+            integration-test-net.pcap
   test_ia32:
     name: Integration Test (IA-32)
     runs-on: ubuntu-26.04
@@ -56,9 +94,28 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install qemu-system-x86 swtpm -y
+      - name: Runner network info
+        run: .github/scripts/runner-network-info.sh
+      # Some runners list another local resolver first in /etc/resolv.conf.
+      # QEMU forwards the guest's DNS queries to it, and the firmware does not
+      # accept its answers. Use the systemd-resolved stub like other runners.
+      - name: Use the systemd-resolved stub resolver
+        run: sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
       - name: Run VM tests
         run: cargo xtask run --target ia32 --headless --ci --tpm=v2
         timeout-minutes: 4
+      - name: Runner network info after failure
+        if: failure()
+        run: .github/scripts/runner-network-info.sh
+      - name: Upload VM test logs after failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vm-test-logs-ia32
+          path: |
+            integration-test-debugcon.log
+            ovmf-firmware-debugcon.log
+            integration-test-net.pcap
   # Ensure that developers can build and use this crate on Windows.
   test_x86_64_windows:
     name: Integration Test (x86_64 Windows)
@@ -153,9 +210,28 @@ jobs:
       - name: Enable nightly toolchain
         run: cp .github/workflows/nightly_toolchain.toml rust-toolchain.toml
       - uses: Swatinem/rust-cache@v2
+      - name: Runner network info
+        run: .github/scripts/runner-network-info.sh
+      # Some runners list another local resolver first in /etc/resolv.conf.
+      # QEMU forwards the guest's DNS queries to it, and the firmware does not
+      # accept its answers. Use the systemd-resolved stub like other runners.
+      - name: Use the systemd-resolved stub resolver
+        run: sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
       - name: Run VM tests with the `unstable` feature
         run: cargo xtask run --target x86_64 --headless --ci --unstable
         timeout-minutes: 4
+      - name: Runner network info after failure
+        if: failure()
+        run: .github/scripts/runner-network-info.sh
+      - name: Upload VM test logs after failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vm-test-logs-x86_64-unstable
+          path: |
+            integration-test-debugcon.log
+            ovmf-firmware-debugcon.log
+            integration-test-net.pcap
       - name: Run cargo doc with the `unstable` feature
         run: cargo xtask doc --warnings-as-errors --document-private-items --unstable
       - name: Run test with the `unstable` feature

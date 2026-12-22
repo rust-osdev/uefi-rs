@@ -566,7 +566,17 @@ pub fn run_qemu(arch: UefiArch, opt: &QemuOpt) -> Result<()> {
             // Some integration tests depend on this specific MAC.
             "virtio-net-pci,netdev=net0,mac=52:54:00:00:00:01",
         ]);
-        Some(net::EchoService::start())
+        if std::env::var_os("HTTPDBG").is_some() {
+            // Scratch: capture all guest traffic. No echo service, as its
+            // fixed port clashes with parallel runs.
+            cmd.args([
+                "-object",
+                "filter-dump,id=netdump,netdev=net0,file=net.pcap",
+            ]);
+            None
+        } else {
+            Some(net::EchoService::start())
+        }
     } else {
         None
     };
@@ -662,7 +672,10 @@ pub fn run_qemu(arch: UefiArch, opt: &QemuOpt) -> Result<()> {
         );
     }
 
-    check_mbr_test_disk(&test_disk)?;
+    // Scratch: the HTTP debug build skips the disk tests.
+    if std::env::var_os("HTTPDBG").is_none() {
+        check_mbr_test_disk(&test_disk)?;
+    }
 
     Ok(())
 }

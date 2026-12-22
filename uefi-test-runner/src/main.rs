@@ -46,7 +46,9 @@ fn efi_main() -> Status {
     uefi::boot::get_image_file_system(uefi::boot::image_handle())
         .expect("Failed to retrieve boot file system");
 
-    // Scratch: only run the HTTP debug test.
+    // Scratch: run the SNP test like in CI, which uses the NIC right before
+    // the HTTP test, then the HTTP debug test.
+    proto::network::snp::test();
     proto::network::http::debug_test();
     shutdown();
 

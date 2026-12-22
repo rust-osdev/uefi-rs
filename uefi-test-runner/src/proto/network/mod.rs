@@ -13,4 +13,4 @@ pub fn test() {
 
 pub mod http;
 mod pxe;
-mod snp;
+pub mod snp;

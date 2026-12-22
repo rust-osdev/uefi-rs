@@ -30,6 +30,19 @@ jobs:
           mkdir -p /tmp/www && echo hello > /tmp/www/index.html
           nohup python3 -m http.server 8000 --bind 127.0.0.1 --directory /tmp/www > /tmp/www.log 2>&1 &
           sleep 1 && curl -sS http://127.0.0.1:8000/
+      - name: Start UDP echo service
+        run: |
+          cat > /tmp/echo.py <<'PY'
+          # Same as xtask's EchoService: reverse the payload after the
+          # length byte and send it back.
+          import socket
+          s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+          s.bind(("127.0.0.1", 21572))
+          while True:
+              data, addr = s.recvfrom(257)
+              s.sendto(data[:1] + data[1:][::-1], addr)
+          PY
+          nohup python3 /tmp/echo.py > /tmp/echo.log 2>&1 &
       - name: Build and warm up (one boot)
         run: cargo xtask run --target x86_64 --headless --ci
       - name: Run boots in parallel lanes

@@ -566,6 +566,13 @@ pub fn run_qemu(arch: UefiArch, opt: &QemuOpt) -> Result<()> {
             // Some integration tests depend on this specific MAC.
             "virtio-net-pci,netdev=net0,mac=52:54:00:00:00:01",
         ]);
+        // Keep the guest's traffic for debugging network test failures.
+        if opt.ci {
+            cmd.args([
+                "-object",
+                "filter-dump,id=netdump,netdev=net0,file=integration-test-net.pcap",
+            ]);
+        }
         Some(net::EchoService::start())
     } else {
         None

@@ -1,0 +1,275 @@
+<!DOCTYPE HTML>
+<html lang="en" class="sidebar-visible no-js light">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Debugging - Rust UEFI Book</title>
+        <!-- Custom HTML head -->
+        <meta content="text/html; charset=utf-8" http-equiv="Content-Type">
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff" />
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+        <link rel="stylesheet" href="../css/print.css" media="print">
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../highlight.css">
+        <link rel="stylesheet" href="../tomorrow-night.css">
+        <link rel="stylesheet" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+    </head>
+    <body>
+        <!-- Provide site root to javascript -->
+        <script type="text/javascript">
+            var path_to_root = "../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script type="text/javascript">
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script type="text/javascript">
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('no-js')
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add('js');
+        </script>
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script type="text/javascript">
+            var html = document.querySelector('html');
+            var sidebar = 'hidden';
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            }
+            html.classList.remove('sidebar-visible');
+            html.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded "><a href="../introduction.html"><strong aria-hidden="true">1.</strong> Introduction</a></li><li class="chapter-item expanded "><a href="../tutorial/introduction.html"><strong aria-hidden="true">2.</strong> Tutorial</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../tutorial/app.html"><strong aria-hidden="true">2.1.</strong> Creating a UEFI Application</a></li><li class="chapter-item expanded "><a href="../tutorial/building.html"><strong aria-hidden="true">2.2.</strong> Building</a></li><li class="chapter-item expanded "><a href="../tutorial/vm.html"><strong aria-hidden="true">2.3.</strong> Running in a VM</a></li><li class="chapter-item expanded "><a href="../tutorial/hardware.html"><strong aria-hidden="true">2.4.</strong> Running on Hardware</a></li></ol></li><li class="chapter-item expanded "><a href="../how_to/introduction.html"><strong aria-hidden="true">3.</strong> How-to</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../how_to/protocols.html"><strong aria-hidden="true">3.1.</strong> Using Protocols</a></li><li class="chapter-item expanded "><a href="../how_to/drawing.html"><strong aria-hidden="true">3.2.</strong> Drawing to the Screen</a></li><li class="chapter-item expanded "><a href="../how_to/building_drivers.html"><strong aria-hidden="true">3.3.</strong> Building drivers</a></li><li class="chapter-item expanded "><a href="../how_to/rust-std.html"><strong aria-hidden="true">3.4.</strong> Combining Rust std with uefi</a></li><li class="chapter-item expanded "><a href="../how_to/debugging.html" class="active"><strong aria-hidden="true">3.5.</strong> Debugging</a></li></ol></li><li class="chapter-item expanded "><a href="../concepts/introduction.html"><strong aria-hidden="true">4.</strong> Concepts</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="../concepts/boot_stages.html"><strong aria-hidden="true">4.1.</strong> Boot Stages</a></li><li class="chapter-item expanded "><a href="../concepts/tables.html"><strong aria-hidden="true">4.2.</strong> Tables</a></li><li class="chapter-item expanded "><a href="../concepts/guid.html"><strong aria-hidden="true">4.3.</strong> GUID</a></li><li class="chapter-item expanded "><a href="../concepts/handles_and_protocols.html"><strong aria-hidden="true">4.4.</strong> Handles and Protocols</a></li><li class="chapter-item expanded "><a href="../concepts/device_paths.html"><strong aria-hidden="true">4.5.</strong> Device Paths</a></li><li class="chapter-item expanded "><a href="../concepts/variables.html"><strong aria-hidden="true">4.6.</strong> Variables</a></li><li class="chapter-item expanded "><a href="../concepts/gpt.html"><strong aria-hidden="true">4.7.</strong> GPT</a></li></ol></li><li class="chapter-item expanded "><a href="../reference.html"><strong aria-hidden="true">5.</strong> Reference</a></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle"></div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky bordered">
+                    <div class="left-buttons">
+                        <button id="sidebar-toggle" class="icon-button" type="button" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </button>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light (default)</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Rust UEFI Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script type="text/javascript">
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="debugging"><a class="header" href="#debugging">Debugging</a></h1>
+<p>This page shows how to debug a UEFI application with logging and with GDB
+attached to QEMU. The steps use <code>x86_64-unknown-uefi</code>. Other UEFI targets
+should work the same way, but are untested.</p>
+<h2 id="logging"><a class="header" href="#logging">Logging</a></h2>
+<p>The simplest approach is logging. <a href="https://docs.rs/uefi/latest/uefi/helpers/fn.init.html"><code>uefi::helpers::init</code></a> sets up a logger
+that writes to the UEFI console. With the <code>log-debugcon</code> crate feature, the
+logger also writes to the <a href="https://phip1611.de/blog/how-to-use-qemus-debugcon-feature/">debugcon device</a> (x86 only). This device is
+available in VMMs such as QEMU and Cloud Hypervisor. For example, QEMU can
+redirect its output to a file:</p>
+<pre><code class="language-sh">qemu-system-x86_64 ... -debugcon file:debugcon.log
+</code></pre>
+<p>The debugcon output also works after exiting boot services, when the UEFI
+console is no longer available.</p>
+<h2 id="debug-info-formats"><a class="header" href="#debug-info-formats">Debug info formats</a></h2>
+<p>Rust's UEFI targets produce debug info in the <a href="https://llvm.org/docs/PDB/index.html">PDB</a> format, like Windows
+targets. Cargo places the <code>.pdb</code> file next to the <code>.efi</code> file in the
+<code>target</code> directory.</p>
+<p>GDB cannot read PDB files. LLDB can read them, but on Linux (tested with
+LLDB 21), only address-to-source lookups worked: breakpoints by function
+name could not be resolved. To use GDB, you need to build the application
+with <a href="https://dwarfstd.org/">DWARF</a> debug info instead, as described below.</p>
+<h2 id="debugging-with-gdb-and-qemu"><a class="header" href="#debugging-with-gdb-and-qemu">Debugging with GDB and QEMU</a></h2>
+<h3 id="build-with-dwarf-debug-info"><a class="header" href="#build-with-dwarf-debug-info">Build with DWARF debug info</a></h3>
+<p>The built-in UEFI targets cannot emit DWARF, so you need a custom target. This
+requires a nightly toolchain with the <code>rust-src</code> component.</p>
+<p>Create the custom target from the built-in one:</p>
+<pre><code class="language-sh">rustc +nightly -Z unstable-options --print target-spec-json \
+    --target x86_64-unknown-uefi \
+    | sed -e 's/&quot;debuginfo-kind&quot;: &quot;pdb&quot;/&quot;debuginfo-kind&quot;: &quot;dwarf&quot;/' \
+          -e 's/&quot;split-debuginfo&quot;: &quot;packed&quot;/&quot;split-debuginfo&quot;: &quot;off&quot;/' \
+    &gt; x86_64-unknown-uefi-debug.json
+</code></pre>
+<p>Enable debug info in the release profile in <code>Cargo.toml</code>:</p>
+<pre><code class="language-toml">[profile.release]
+debug = true
+</code></pre>
+<p>Alternatively, set the environment variable <code>CARGO_PROFILE_RELEASE_DEBUG=true</code>
+for the build command below.</p>
+<p>Build the standard library and your application for the custom target:</p>
+<pre><code class="language-sh">cargo +nightly build --release \
+    --target ./x86_64-unknown-uefi-debug.json \
+    -Z json-target-spec -Z build-std=core,alloc
+</code></pre>
+<p>The release profile is used because, at the time of writing, <code>-Z build-std</code>
+fails to link UEFI applications in the dev profile (undefined symbols <code>fmal</code>
+and <code>rintl</code>, see <a href="https://github.com/rust-lang/rust/issues/164018">rust-lang/rust#164018</a>).</p>
+<p>The output is in <code>target/x86_64-unknown-uefi-debug/release/</code>.</p>
+<h3 id="find-the-load-address"><a class="header" href="#find-the-load-address">Find the load address</a></h3>
+<p>UEFI loads applications at an address that is only known at runtime. GDB needs
+this address to map the debug info to the loaded code. A simple way is to log
+the image base and wait in a loop until the debugger releases the application:</p>
+<pre><pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use uefi::boot;
+use uefi::proto::loaded_image::LoadedImage;
+
+let loaded_image =
+    boot::open_protocol_exclusive::&lt;LoadedImage&gt;(boot::image_handle())
+        .unwrap();
+log::info!(&quot;Image base: {:p}&quot;, loaded_image.info().0);
+drop(loaded_image);
+
+// Wait until the debugger sets `wait` to false.
+let mut wait = true;
+while unsafe { core::ptr::read_volatile(&amp;wait) } {
+    core::hint::spin_loop();
+}
+<span class="boring">}
+</span></code></pre></pre>
+<p>Instead of patching the application, a GDB script can also find the image base
+by walking the <a href="https://uefi.org/specs/UEFI/2.10/18_Protocols_Debugger_Support.html#efi-debug-support-table"><code>EFI_DEBUG_IMAGE_INFO_TABLE</code></a> in memory.</p>
+<h3 id="run-qemu"><a class="header" href="#run-qemu">Run QEMU</a></h3>
+<p>Start QEMU as described in <a href="../tutorial/vm.html">Running in a VM</a>, copy the
+<code>.efi</code> file from the custom target's output directory, and add the <code>-s</code> flag.
+This opens a GDB server on TCP port 1234:</p>
+<pre><code class="language-sh">qemu-system-x86_64 \
+    -drive if=pflash,format=raw,readonly=on,file=OVMF_CODE.fd \
+    -drive if=pflash,format=raw,readonly=on,file=OVMF_VARS.fd \
+    -drive format=raw,file=fat:rw:esp \
+    -debugcon file:debugcon.log \
+    -s
+</code></pre>
+<p>Wait until the application logs its image base.</p>
+<h3 id="attach-gdb"><a class="header" href="#attach-gdb">Attach GDB</a></h3>
+<p>The debug info contains addresses relative to the preferred image base from
+the PE header, which is <code>0x140000000</code> by default (check with <code>objdump -p</code>).
+Load the symbols with the difference to the actual image base as the offset.
+For example, with an image base of <code>0xd0c5000</code>:</p>
+<pre><code class="language-text">$ gdb
+(gdb) add-symbol-file target/x86_64-unknown-uefi-debug/release/my-app.efi -o 0xd0c5000-0x140000000
+(gdb) target remote :1234
+(gdb) hbreak my_app::some_function
+(gdb) set var wait = false
+(gdb) continue
+</code></pre>
+<p>From here, you can step through the code, show backtraces, and print
+variables as usual. This setup was tested with hardware breakpoints
+(<code>hbreak</code>).</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../how_to/rust-std.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+                            <a rel="next" href="../concepts/introduction.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../how_to/rust-std.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+                    <a rel="next" href="../concepts/introduction.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+        <script type="text/javascript">
+            window.playground_copyable = true;
+        </script>
+        <script src="../elasticlunr.min.js" type="text/javascript" charset="utf-8"></script>
+        <script src="../mark.min.js" type="text/javascript" charset="utf-8"></script>
+        <script src="../searcher.js" type="text/javascript" charset="utf-8"></script>
+        <script src="../clipboard.min.js" type="text/javascript" charset="utf-8"></script>
+        <script src="../highlight.js" type="text/javascript" charset="utf-8"></script>
+        <script src="../book.js" type="text/javascript" charset="utf-8"></script>
+
+        <!-- Custom JS scripts -->
+    </body>
+</html>

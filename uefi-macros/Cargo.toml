@@ -15,9 +15,9 @@ rust-version.workspace = true
 proc-macro = true
 
 [dependencies]
-proc-macro2 = "1.0.28"
-quote = "1.0.9"
-syn = { version = "3.0.0", features = ["full"] }
+proc-macro2 = { workspace = true, features = ["proc-macro"] }
+quote = { workspace = true, features = ["proc-macro"] }
+syn = { workspace = true, features = ["clone-impls", "full", "parsing", "printing", "proc-macro"] }
 
 [dev-dependencies]
 trybuild = "1.0.120"

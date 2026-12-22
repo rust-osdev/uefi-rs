@@ -11,15 +11,15 @@ clap = { version = "4.4.0", default-features = false, features = ["derive", "hel
 fatfs = { version = "0.3.6", default-features = false, features = ["alloc", "std"] }
 fs-err = "3.0.0"
 heck = "0.5.0"
-itertools = "0.15.0"
+itertools = "0.16.0"
 log.workspace = true
 mbrman = "0.7.0"
 nix = { version = "0.32.0", default-features = false, features = ["fs"] }
 ovmf-prebuilt = "0.2.10"
-proc-macro2 = { version = "1.0.46", features = ["span-locations"] }
-quote = "1.0.21"
+proc-macro2 = { workspace = true, features = ["span-locations"] }
+quote.workspace = true
 regex = "1.10.2"
 serde_json = "1.0.73"
-syn = { version = "3.0.0", features = ["full"] }
+syn = { workspace = true, features = ["clone-impls", "full", "parsing", "printing"] }
 tempfile = "3.6.0"
-walkdir = "2.4.0"
+walkdir = "3.1.1"

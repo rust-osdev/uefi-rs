@@ -28,6 +28,9 @@ ptr_meta = { version = "0.3.0", default-features = false, features = ["derive"] 
 qemu-exit = { version = "4.0.0" }
 time = { version = "0.3", default-features = false }
 uguid = "2.2.1"
+proc-macro2 = { version = "1.0.46", default-features = false }
+quote = { version = "1.0.21", default-features = false }
+syn = { version = "3.0.10", default-features = false }
 
 [patch.crates-io]
 uefi = { path = "uefi" }

@@ -1,16 +1,6 @@
 name: Rust
-on:
-  merge_group:
-  push:
-    branches:
-      - main
-      - version-*
-  pull_request:
-    branches:
-      - main
-      - version-*
-  schedule:
-    - cron: '0 0 * * 0-6'
+# XXX: disabled on the HTTP debug branch.
+on: workflow_dispatch
 env:
   RUSTFLAGS: -D warnings
 concurrency:

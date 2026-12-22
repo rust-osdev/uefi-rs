@@ -1,5 +1,6 @@
 name: QA
-on: [merge_group, push, pull_request]
+# XXX: disabled on the HTTP debug branch.
+on: workflow_dispatch
 jobs:
   spellcheck:
     name: Spellcheck

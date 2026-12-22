@@ -1,0 +1,79 @@
+# XXX: scratch workflow to investigate the flaky HTTP integration test.
+name: HTTP debug
+on: pull_request
+jobs:
+  http_debug:
+    name: HTTP debug (x86_64)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    env:
+      HTTPDBG: "1"
+      LANES: "4"
+      BOOTS: "20"
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - name: Install qemu
+        run: |
+          sudo apt-get update
+          sudo apt-get install qemu-system-x86 -y
+      - name: Host network info
+        run: |
+          set -x
+          cat /etc/resolv.conf
+          resolvectl status || true
+          dig +time=2 +tries=1 example.com || true
+          curl -sS -m 10 -o /dev/null -w '%{http_code}\n' http://example.com/ || true
+      - name: Start local HTTP server
+        run: |
+          mkdir -p /tmp/www && echo hello > /tmp/www/index.html
+          nohup python3 -m http.server 8000 --bind 127.0.0.1 --directory /tmp/www > /tmp/www.log 2>&1 &
+          sleep 1 && curl -sS http://127.0.0.1:8000/
+      - name: Build and warm up (one boot)
+        run: cargo xtask run --target x86_64 --headless --ci
+      - name: Run boots in parallel lanes
+        shell: bash
+        run: |
+          set +e
+          mkdir -p artifacts
+          for lane in $(seq 1 "$LANES"); do
+            rsync -a --exclude artifacts ./ "../lane$lane/"
+          done
+          run_lane() {
+            lane=$1
+            cd "../lane$lane"
+            for boot in $(seq 1 "$BOOTS"); do
+              t=$(date -u +%H:%M:%S)
+              host=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' http://example.com/ 2>&1 || true)
+              rm -f net.pcap
+              rc=0
+              timeout 300 cargo xtask run --target x86_64 --headless --ci > boot.log 2>&1 || rc=$?
+              res=$(grep -ao 'HTTPDBG RESULT.*' boot.log | tail -1 || true)
+              echo "SAMPLE lane=$lane boot=$boot time=$t host_curl=$host rc=$rc ${res:-HTTPDBG RESULT missing}"
+              if ! grep -q 'first=ok' boot.log || { [ "$lane" = 1 ] && [ "$boot" = 1 ]; }; then
+                d="$GITHUB_WORKSPACE/artifacts/lane$lane-boot$boot"
+                mkdir -p "$d"
+                cp boot.log net.pcap ./*debugcon.log "$d/" 2>/dev/null || true
+                {
+                  date -u
+                  curl -sS -m 10 -o /dev/null -w 'curl %{http_code}\n' http://example.com/ || true
+                  dig +time=2 +tries=1 example.com || true
+                  resolvectl statistics || true
+                } > "$d/host-after.txt" 2>&1
+              fi
+            done
+          }
+          for lane in $(seq 1 "$LANES"); do run_lane "$lane" & done | tee samples.txt
+          wait
+          echo "== summary"
+          grep -c 'first=ok' samples.txt || true
+          grep -v 'first=ok' samples.txt || true
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: httpdbg-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/
+            samples.txt

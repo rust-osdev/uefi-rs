@@ -1,8 +1,6 @@
 name: Developer Productivity
-on:
-  merge_group:
-  push:
-  pull_request:
+# XXX: disabled on the HTTP debug branch.
+on: workflow_dispatch
 jobs:
   # Job to run change detection for Nix-related files
   changes:

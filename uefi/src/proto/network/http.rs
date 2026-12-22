@@ -45,10 +45,14 @@ impl Http {
     }
 
     /// Configure HTTP Protocol.  Must be called before sending HTTP requests.
-    pub fn configure(&mut self, config_data: &HttpConfigData) -> uefi::Result<()> {
+    ///
+    /// # Safety
+    ///
+    /// `config_data.access_point` must point to a valid IPv4 or IPv6 access
+    /// point, as selected by `config_data.local_addr_is_ipv6`.
+    pub unsafe fn configure(&mut self, config_data: &HttpConfigData) -> uefi::Result<()> {
         // SAFETY: `self.0` is a valid protocol instance, and `config_data` outlives the
-        // call. This safe function cannot ensure that its `access_point` pointer
-        // is valid.
+        // call. Per this function's safety contract, its `access_point` is valid.
         let status = unsafe { (self.0.configure)(&mut self.0, config_data) };
         debug!("http raw: configure({config_data:?}) -> {status}");
         match status {
@@ -58,17 +62,22 @@ impl Http {
     }
 
     /// Send HTTP request.
-    pub fn request(&mut self, token: &mut HttpToken) -> uefi::Result<()> {
-        // SAFETY: `self.0` is a valid protocol instance. This safe function does not
-        // ensure that `token.message` is valid or that `token` outlives the
-        // asynchronous request, as the firmware requires.
+    ///
+    /// # Safety
+    ///
+    /// `token.message` must point to a valid [`HttpMessage`] whose request
+    /// data, headers, and body are valid for reads. `token` and all memory it
+    /// references must stay valid until the request completes, which may be
+    /// after this function returns.
+    pub unsafe fn request(&mut self, token: &mut HttpToken) -> uefi::Result<()> {
+        // SAFETY: `self.0` is a valid protocol instance. Per this function's safety
+        // contract, `token` and its message stay valid until the request completes.
         let status = unsafe { (self.0.request)(&mut self.0, token) };
         debug!(
             "http raw: request(headers={}, body_len={}) -> {status}, token.status={}",
-            // SAFETY: Assumes that `token.message` points to a valid `HttpMessage`,
-            // which this safe function does not ensure.
+            // SAFETY: Per this function's safety contract, `token.message` is valid.
             unsafe { (*token.message).header_count },
-            // SAFETY: Same assumption about `token.message` as above.
+            // SAFETY: Same as above.
             unsafe { (*token.message).body_length },
             token.status,
         );
@@ -89,15 +98,20 @@ impl Http {
     }
 
     /// Receive HTTP response.
-    pub fn response(&mut self, token: &mut HttpToken) -> uefi::Result<()> {
-        // SAFETY: `self.0` is a valid protocol instance. This safe function does not
-        // ensure that `token.message` is valid or that `token` outlives the
-        // asynchronous request, as the firmware requires.
+    ///
+    /// # Safety
+    ///
+    /// `token.message` must point to a valid [`HttpMessage`] whose response
+    /// data and body are valid for writes. `token` and all memory it
+    /// references must stay valid until the response completes, which may be
+    /// after this function returns.
+    pub unsafe fn response(&mut self, token: &mut HttpToken) -> uefi::Result<()> {
+        // SAFETY: `self.0` is a valid protocol instance. Per this function's safety
+        // contract, `token` and its message stay valid until the response completes.
         let status = unsafe { (self.0.response)(&mut self.0, token) };
         debug!(
             "http raw: response(body_len={}) -> {status}, token.status={}",
-            // SAFETY: Assumes that `token.message` points to a valid `HttpMessage`,
-            // which this safe function does not ensure.
+            // SAFETY: Per this function's safety contract, `token.message` is valid.
             unsafe { (*token.message).body_length },
             token.status,
         );
@@ -127,14 +141,27 @@ struct PendingToken<'a> {
 
 impl<'a> PendingToken<'a> {
     /// Sends the request described by `token`.
-    fn request(http: &'a mut Http, token: &'a mut HttpToken) -> uefi::Result<Self> {
-        http.request(token)?;
+    ///
+    /// # Safety
+    ///
+    /// Same as [`Http::request`], except that the memory referenced by `token`
+    /// only needs to stay valid while the returned value exists.
+    unsafe fn request(http: &'a mut Http, token: &'a mut HttpToken) -> uefi::Result<Self> {
+        // SAFETY: The caller keeps the memory referenced by `token` valid while
+        // `Self` exists, and `Self` cancels an incomplete request on drop.
+        unsafe { http.request(token) }?;
         Ok(Self { http, token })
     }
 
     /// Starts receiving the response described by `token`.
-    fn response(http: &'a mut Http, token: &'a mut HttpToken) -> uefi::Result<Self> {
-        http.response(token)?;
+    ///
+    /// # Safety
+    ///
+    /// Same as [`Http::response`], except that the memory referenced by `token`
+    /// only needs to stay valid while the returned value exists.
+    unsafe fn response(http: &'a mut Http, token: &'a mut HttpToken) -> uefi::Result<Self> {
+        // SAFETY: Same as in `Self::request`.
+        unsafe { http.response(token) }?;
         Ok(Self { http, token })
     }
 
@@ -311,7 +338,9 @@ impl HttpHelper {
             },
         };
 
-        self.protocol.as_mut().unwrap().configure(&config)?;
+        // SAFETY: `access_point` points to `ip4`, which outlives the call, and
+        // `local_addr_is_ipv6` is false.
+        unsafe { self.protocol.as_mut().unwrap().configure(&config) }?;
         debug!("http: configure ok");
 
         Ok(())
@@ -364,7 +393,9 @@ impl HttpHelper {
         };
 
         let p = self.protocol.as_mut().unwrap();
-        let pending = PendingToken::request(p, &mut tx_token)?;
+        // SAFETY: `tx_msg` and the request data, headers, and body it points to
+        // outlive `pending`.
+        let pending = unsafe { PendingToken::request(p, &mut tx_token) }?;
         debug!("http: request sent ok");
 
         let status = pending.wait()?;
@@ -417,7 +448,9 @@ impl HttpHelper {
         };
 
         let p = self.protocol.as_mut().unwrap();
-        let status = PendingToken::response(p, &mut rx_token)?.wait()?;
+        // SAFETY: `rx_msg`, `rx_rsp`, and `body` outlive the pending token,
+        // which `wait` consumes here.
+        let status = unsafe { PendingToken::response(p, &mut rx_token) }?.wait()?;
 
         debug!("http: response: {status} / {:?}", rx_rsp.status_code);
 
@@ -476,7 +509,9 @@ impl HttpHelper {
         };
 
         let p = self.protocol.as_mut().unwrap();
-        let status = PendingToken::response(p, &mut rx_token)?.wait()?;
+        // SAFETY: `rx_msg` and `body_recv_buffer` outlive the pending token,
+        // which `wait` consumes here.
+        let status = unsafe { PendingToken::response(p, &mut rx_token) }?.wait()?;
 
         debug!("http: response: {status}");
 

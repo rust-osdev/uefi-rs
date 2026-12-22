@@ -59,6 +59,19 @@ the MSRV bump to 1.95.
   attributes can make memory of the running image inaccessible, read-only, or
   non-executable, and clearing them removes protection that other code may rely
   on.
+- **Breaking**: `BlockIO2::flush_blocks_ex` and `DiskIo2::flush_disk` are now
+  `unsafe`, like the other `*_ex` functions. With a token, the firmware
+  completes the flush asynchronously and writes to the token after the
+  function returns.
+- **Breaking**: `Http::{configure, request, response}` are now `unsafe`. They
+  pass raw pointers from their arguments to the firmware, which keeps using
+  them for asynchronous requests after the functions return. `HttpHelper` is
+  unchanged.
+- **Breaking**: `runtime::{update_capsule, query_capsule_capabilities}` are
+  now `unsafe`. The firmware reads each capsule according to the sizes in its
+  header, which these functions cannot validate. `update_capsule` now passes
+  a null scatter-gather list instead of a dangling pointer if
+  `capsule_block_descriptors` is empty.
 - The panic handler of the `panic_handler` feature now reports the panic via
   `log::error!` if a logger is set up and only falls back to `stdout`
   otherwise. This way, panics are visible on serial or debugcon loggers,
@@ -87,6 +100,13 @@ the MSRV bump to 1.95.
   was longer than the node. It now panics, like the generated implementations.
 - `fs::Path` is now `#[repr(transparent)]`. Before, `Path::new` relied on
   `Path` and `CStr16` sharing a layout, which Rust did not guarantee.
+- The default `MemoryMap::get` and `MemoryMapMut::get_mut` read outside of
+  `buffer()` if an implementation returned inconsistent values from `len()`,
+  `meta()`, and `buffer()`. They now return `None` instead.
+- On aarch64, the panic handler idled with `hlt`, which raises an exception
+  unless an external debugger is attached. It now uses `wfi`.
+- If `print!` or `println!` failed to write, they panicked while still
+  holding stdout, and the panic handler then accessed stdout again.
 
 ## Removed
 

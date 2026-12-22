@@ -359,16 +359,20 @@ impl BlockIO2 {
     /// # Arguments
     /// * `token` - Transaction token for asynchronous flush.
     ///
+    /// # Safety
+    /// `token` (if any) must stay valid until the request completes, which may
+    /// be after this function returns.
+    ///
     /// # Errors
     /// * [`Status::OUT_OF_RESOURCES`]  The request could not be completed due to a lack of resources.
     /// * [`Status::MEDIA_CHANGED`]     The media in the device has changed since the last access.
     /// * [`Status::NO_MEDIA`]          There is no media in the device.
     /// * [`Status::DEVICE_ERROR`]      The `media_id` is not for the current media.
     /// * [`Status::WRITE_PROTECTED`]   The device cannot be written to.
-    pub fn flush_blocks_ex(&mut self, token: Option<NonNull<BlockIO2Token>>) -> Result {
+    pub unsafe fn flush_blocks_ex(&mut self, token: Option<NonNull<BlockIO2Token>>) -> Result {
         let token = opt_nonnull_to_ptr(token);
-        // SAFETY: `self.0` is a valid protocol instance. A non-null `token` is assumed
-        // to stay valid until the flush completes, which this safe fn cannot ensure.
+        // SAFETY: `self.0` is a valid protocol instance. Per this function's safety
+        // contract, `token` stays valid until the request completes.
         unsafe { (self.0.flush_blocks_ex)(&mut self.0, token.cast()) }.to_result()
     }
 }

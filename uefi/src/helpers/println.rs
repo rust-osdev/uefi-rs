@@ -7,9 +7,9 @@ use core::fmt::Write;
 #[doc(hidden)]
 pub fn _print(args: core::fmt::Arguments) {
     if boot::are_boot_services_active() {
-        system::with_stdout(|stdout| {
-            stdout.write_fmt(args).expect("Failed to write to stdout");
-        });
+        // Panic outside of the closure, so that the panic handler doesn't
+        // access stdout while the closure still holds it.
+        system::with_stdout(|stdout| stdout.write_fmt(args)).expect("Failed to write to stdout");
     } else {
         // Ease debugging: Depending on logger, this might write to serial or
         // debugcon.

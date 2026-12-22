@@ -87,11 +87,11 @@ fn panic_handler(info: &PanicInfo) -> ! {
                 }
                 target_arch = "aarch64" => {
                     loop {
-                        // SAFETY: The instruction accesses neither memory nor the
-                        // stack, as declared by `nomem` and `nostack`.
+                        // SAFETY: `wfi` waits for the next interrupt and touches
+                        // no memory or stack, as declared by `nomem` and `nostack`.
                         unsafe {
                             // Try to at least keep CPU from running at 100%
-                            core::arch::asm!("hlt 420", options(nomem, nostack));
+                            core::arch::asm!("wfi", options(nomem, nostack));
                         }
                     }
                 }

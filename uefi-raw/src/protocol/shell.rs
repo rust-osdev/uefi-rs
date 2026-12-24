@@ -4,7 +4,7 @@
 
 use core::ffi::c_void;
 
-use crate::{Boolean, Char8, Char16, Event, Guid, Handle, Status, guid};
+use crate::{Boolean, Char8, Char16, Event, Guid, Handle, Status, guid, newtype_enum};
 
 use super::device_path::DevicePathProtocol;
 use super::file_system::FileInfo;
@@ -41,6 +41,38 @@ bitflags! {
         const USE_COMPONENT_NAME = 0x0000001;
         /// Use Device Path
         const USE_DEVICE_PATH = 0x0000002;
+    }
+}
+
+newtype_enum! {
+    /// Exit status of a shell command (`SHELL_STATUS`).
+    ///
+    /// Except for `NOT_EQUAL`, the values match the [`Status`] codes of the
+    /// same name without the error bit.
+    pub enum ShellStatus: i32 => {
+        SUCCESS = 0,
+        LOAD_ERROR = 1,
+        INVALID_PARAMETER = 2,
+        UNSUPPORTED = 3,
+        BAD_BUFFER_SIZE = 4,
+        BUFFER_TOO_SMALL = 5,
+        NOT_READY = 6,
+        DEVICE_ERROR = 7,
+        WRITE_PROTECTED = 8,
+        OUT_OF_RESOURCES = 9,
+        VOLUME_CORRUPTED = 10,
+        VOLUME_FULL = 11,
+        NO_MEDIA = 12,
+        MEDIA_CHANGED = 13,
+        NOT_FOUND = 14,
+        ACCESS_DENIED = 15,
+        TIMEOUT = 18,
+        NOT_STARTED = 19,
+        ALREADY_STARTED = 20,
+        ABORTED = 21,
+        INCOMPATIBLE_VERSION = 25,
+        SECURITY_VIOLATION = 26,
+        NOT_EQUAL = 27,
     }
 }
 
@@ -179,4 +211,10 @@ pub struct ShellProtocol {
 
 impl ShellProtocol {
     pub const GUID: Guid = guid!("6302d008-7f9b-4f30-87ac-60c9fef5da4e");
+
+    /// Major version of the shell spec that this protocol definition follows.
+    pub const MAJOR_VERSION: u32 = 2;
+
+    /// Minor version of the shell spec that this protocol definition follows.
+    pub const MINOR_VERSION: u32 = 2;
 }

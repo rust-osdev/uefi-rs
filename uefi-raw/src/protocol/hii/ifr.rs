@@ -6,7 +6,7 @@ use super::{
     AnimationId, DefaultId, FormId, HiiDate, HiiRef, HiiTime, ImageId, QuestionId, StringId,
     VarstoreId,
 };
-use crate::{Boolean, Guid, newtype_enum};
+use crate::{Boolean, Guid, guid, newtype_enum};
 use bitflags::bitflags;
 use core::fmt;
 
@@ -371,6 +371,19 @@ pub struct IfrDefaultStore {
     pub default_id: DefaultId,
 }
 
+/// Default store identifiers (`EFI_HII_DEFAULT_CLASS_*`).
+impl IfrDefaultStore {
+    pub const DEFAULT_CLASS_STANDARD: DefaultId = 0x0000;
+    pub const DEFAULT_CLASS_MANUFACTURING: DefaultId = 0x0001;
+    pub const DEFAULT_CLASS_SAFE: DefaultId = 0x0002;
+    pub const DEFAULT_CLASS_PLATFORM_BEGIN: DefaultId = 0x4000;
+    pub const DEFAULT_CLASS_PLATFORM_END: DefaultId = 0x7fff;
+    pub const DEFAULT_CLASS_HARDWARE_BEGIN: DefaultId = 0x8000;
+    pub const DEFAULT_CLASS_HARDWARE_END: DefaultId = 0xbfff;
+    pub const DEFAULT_CLASS_FIRMWARE_BEGIN: DefaultId = 0xc000;
+    pub const DEFAULT_CLASS_FIRMWARE_END: DefaultId = 0xffff;
+}
+
 /// `EFI_IFR_DISABLE_IF`
 #[derive(Debug, Clone, Copy)]
 #[repr(C, packed)]
@@ -472,6 +485,12 @@ pub struct IfrForm {
 pub struct IfrFormMapMethod {
     pub method_title: StringId,
     pub method_identifier: Guid,
+}
+
+impl IfrFormMapMethod {
+    /// Method identifier of a standards map form that is identical to a
+    /// normal [`IfrForm`] (`EFI_HII_STANDARD_FORM_GUID`).
+    pub const STANDARD_FORM_GUID: Guid = guid!("3bd2f4ec-e524-46e4-a9d8-510117425562");
 }
 
 /// `EFI_IFR_FORM_MAP`
@@ -1016,7 +1035,15 @@ pub struct IfrShiftRight {
 #[repr(C, packed)]
 pub struct IfrSpan {
     pub header: IfrOpHeader,
-    pub flags: u8,
+    pub flags: IfrSpanFlags,
+}
+
+newtype_enum! {
+    /// Values of [`IfrSpan::flags`] (`EFI_IFR_FLAGS_FIRST_*`).
+    pub enum IfrSpanFlags: u8 => {
+        FIRST_MATCHING = 0x00,
+        FIRST_NON_MATCHING = 0x01,
+    }
 }
 
 bitflags! {
@@ -1315,15 +1342,6 @@ pub struct IfrZero {
 // that end in a zero-length array are smaller than their C counterparts by
 // exactly that array, as described in the API guidelines.
 const _: () = {
-    macro_rules! check_abi {
-        ($($ty:ty => $size:expr),+ $(,)?) => {
-            $(
-                assert!(size_of::<$ty>() == $size);
-                assert!(align_of::<$ty>() == 1);
-            )+
-        };
-    }
-
     check_abi! {
         IfrAction => 15,
         IfrAction1 => 13,

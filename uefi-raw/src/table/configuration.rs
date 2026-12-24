@@ -34,7 +34,10 @@ impl ConfigurationTable {
     /// Entry pointing to the EFI System Resource Table (ESRT).
     pub const ESRT_GUID: Guid = guid!("b122a263-3661-4f68-9929-78f8b0d62180");
 
-    /// Hand-off Blocks list GUID.
+    /// Entry pointing to the first HOB of the hand-off block (HOB) list, see
+    /// [`HobGenericHeader`].
+    ///
+    /// [`HobGenericHeader`]: crate::table::hob::HobGenericHeader
     pub const HAND_OFF_BLOCK_LIST_GUID: Guid = guid!("7739f24c-93d7-11d4-9a3a-0090273fc14d");
 
     /// Memory type information table GUID.
@@ -49,7 +52,9 @@ impl ConfigurationTable {
     /// UEFI Image Security Database GUID.
     pub const IMAGE_SECURITY_DATABASE_GUID: Guid = guid!("d719b2cb-3d3a-4596-a3bc-dad00e67656f");
 
-    /// DXE Services Table GUID.
+    /// Entry pointing to the [`DxeServicesTable`].
+    ///
+    /// [`DxeServicesTable`]: crate::table::dxe_services::DxeServicesTable
     pub const DXE_SERVICES_GUID: Guid = guid!("05ad34ba-6f02-4214-952e-4da0398e2bb9");
 
     /// LZMA-compressed firmware volume GUID.
@@ -69,4 +74,52 @@ impl ConfigurationTable {
     ///
     /// [`RtPropertiesTable`]: crate::table::rt_properties::RtPropertiesTable
     pub const RT_PROPERTIES_GUID: Guid = guid!("eb66918a-7eef-402a-842e-931d21c38ae9");
+
+    /// Entry pointing to the [`ConformanceProfilesTable`].
+    ///
+    /// [`ConformanceProfilesTable`]: crate::table::conformance_profiles::ConformanceProfilesTable
+    pub const CONFORMANCE_PROFILES_GUID: Guid = guid!("36122546-f7e7-4c8f-bd9b-eb8525b50c0b");
+
+    /// Entry pointing to a flattened devicetree blob (DTB) at a physical
+    /// address, in [`MemoryType::ACPI_RECLAIM`] memory.
+    ///
+    /// [`MemoryType::ACPI_RECLAIM`]: crate::table::boot::MemoryType::ACPI_RECLAIM
+    pub const DTB_GUID: Guid = guid!("b1b621d5-f19c-41a5-830b-d9152c69aae0");
+
+    /// Entry pointing to the [`MemoryRangeCapsuleResult`].
+    ///
+    /// [`MemoryRangeCapsuleResult`]: crate::capsule::MemoryRangeCapsuleResult
+    pub const MEMORY_RANGE_CAPSULE_GUID: Guid = guid!("0de9f0ec-88b6-428f-977a-258f1d0e5e72");
+
+    /// Entry pointing to the [`JsonCapsuleConfigData`] at a virtual address.
+    ///
+    /// [`JsonCapsuleConfigData`]: crate::capsule::JsonCapsuleConfigData
+    pub const JSON_CONFIG_DATA_GUID: Guid = guid!("87367f87-1119-41ce-aaec-8be0111f558a");
+
+    /// Entry pointing to the received JSON capsules at a physical address.
+    ///
+    /// For one capsule, it points to its [`CapsuleHeader`] and
+    /// [`JsonCapsuleHeader`]. For more, it points to a `usize` count followed
+    /// by that many capsule pointers.
+    ///
+    /// [`CapsuleHeader`]: crate::capsule::CapsuleHeader
+    /// [`JsonCapsuleHeader`]: crate::capsule::JsonCapsuleHeader
+    pub const JSON_CAPSULE_DATA_GUID: Guid = guid!("35e7a725-8dd2-4cac-8011-33cda8109056");
+
+    /// Entry pointing to a JSON capsule result at a virtual address: a
+    /// [`CapsuleResultVariableHeader`] and a [`CapsuleResultVariableJson`].
+    ///
+    /// [`CapsuleResultVariableHeader`]: crate::capsule::CapsuleResultVariableHeader
+    /// [`CapsuleResultVariableJson`]: crate::capsule::CapsuleResultVariableJson
+    pub const JSON_CAPSULE_RESULT_GUID: Guid = guid!("dbc461c3-b3de-422a-b9b4-9886fd49a1e5");
+
+    /// Entry pointing to the [`Tcg2FinalEventsTable`].
+    ///
+    /// [`Tcg2FinalEventsTable`]: crate::protocol::tcg::v2::Tcg2FinalEventsTable
+    pub const TCG2_FINAL_EVENTS_GUID: Guid = guid!("1e2ed096-30e2-4254-bd89-863bbef82325");
+
+    /// Entry pointing to the [`CcFinalEventsTable`].
+    ///
+    /// [`CcFinalEventsTable`]: crate::protocol::cc_measurement::CcFinalEventsTable
+    pub const CC_FINAL_EVENTS_GUID: Guid = guid!("dd4a4648-2de7-4665-964d-21d9ef5fb446");
 }

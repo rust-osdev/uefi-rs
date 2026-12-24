@@ -1,8 +1,22 @@
 # uefi - [Unreleased]
 
 ## Added
+- `proto::console::text::ScanCode` implements `Default`, which is
+  `ScanCode::NULL`.
+- `proto::console::pointer::AbsolutePointerStateActiveButtons`.
+- `proto::device_path::messaging::Vendor::{UART_FLOW_CONTROL, SAS}`.
+- `ConfigTableEntry::{RT_PROPERTIES_GUID, CONFORMANCE_PROFILES_GUID, DTB_GUID,
+  MEMORY_RANGE_CAPSULE_GUID, JSON_CONFIG_DATA_GUID, JSON_CAPSULE_DATA_GUID,
+  JSON_CAPSULE_RESULT_GUID, TCG2_FINAL_EVENTS_GUID, CC_FINAL_EVENTS_GUID}`.
 
 ## Changed
+- `proto::console::text::ScanCode` is a re-export of
+  `uefi_raw::protocol::console::ScanCode`, so both crates share one type.
+- `proto::pi::mp::{CpuPhysicalLocation, CpuPhysicalLocation2}` are
+  re-exports of the `uefi_raw::protocol::mp` types, which also implement
+  `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, and `Hash`.
+- **Breaking**: `proto::console::pointer::AbsolutePointerState::active_buttons`
+  is now an `AbsolutePointerStateActiveButtons` instead of a `u32`.
 
 ## Removed
 

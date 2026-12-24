@@ -124,6 +124,10 @@ pub struct SerialIoProtocol_1_1 {
 
 impl SerialIoProtocol_1_1 {
     pub const GUID: Guid = SerialIoProtocol::GUID;
+
+    /// Value of [`Self::device_type_guid`] for a serial terminal that is
+    /// suitable as a UEFI console (`EFI_SERIAL_TERMINAL_DEVICE_TYPE_GUID`).
+    pub const TERMINAL_DEVICE_TYPE_GUID: Guid = guid!("6ad9a60f-5815-4c7c-8a10-5053d2bf7a1b");
 }
 
 newtype_enum! {

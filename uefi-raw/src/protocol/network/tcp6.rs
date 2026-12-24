@@ -4,6 +4,8 @@
 //!
 //! Defined in UEFI Specification Section 28.2.
 
+use crate::protocol::network::ip6::Ip6ModeData;
+use crate::protocol::network::managed_network::ManagedNetworkConfigData;
 use crate::protocol::network::snp::NetworkMode;
 use crate::{Boolean, Event, Guid, Handle, Ipv6Address, Status, guid, newtype_enum};
 use core::ffi::c_void;
@@ -127,7 +129,7 @@ pub struct Tcp6FragmentData {
     /// Length of the fragment buffer in bytes.
     pub fragment_length: u32,
     /// Pointer to contiguous fragment buffer bytes.
-    pub fragment_buf: *mut u8,
+    pub fragment_buffer: *mut c_void,
 }
 
 /// Receive payload descriptor (`EFI_TCP6_RECEIVE_DATA`).
@@ -135,7 +137,7 @@ pub struct Tcp6FragmentData {
 #[repr(C)]
 pub struct Tcp6ReceiveData {
     /// `TRUE` if the received data is urgent.
-    pub urgent: Boolean,
+    pub urgent_flag: Boolean,
     /// Total byte capacity on input; total received byte count on completion.
     pub data_length: u32,
     /// Number of entries in `fragment_table`.
@@ -201,11 +203,11 @@ pub struct Tcp6CloseToken {
 pub struct Tcp6Protocol {
     /// Get current operational status of this TCPv6 instance and underlying layers.
     pub get_mode_data: unsafe extern "efiapi" fn(
-        this: *mut Self,
+        this: *const Self,
         connection_state: *mut Tcp6ConnectionState,
         config_data: *mut Tcp6ConfigData,
-        ip6_mode_data: *mut c_void,
-        managed_network_config_data: *mut c_void,
+        ip6_mode_data: *mut Ip6ModeData,
+        managed_network_config_data: *mut ManagedNetworkConfigData,
         simple_network_mode: *mut NetworkMode,
     ) -> Status,
     /// Initialize or reset operational parameters for this TCPv6 instance.

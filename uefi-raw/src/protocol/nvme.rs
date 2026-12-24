@@ -78,6 +78,16 @@ pub struct NvmExpressCommand {
 }
 
 newtype_enum! {
+    /// `FusedOperation` value, to be shifted into bits `8..=9` of
+    /// [`NvmExpressCommand::cdw0`].
+    pub enum NvmExpressFusedOperation: u8 => {
+        NORMAL = 0,
+        FUSED_FIRST = 1,
+        FUSED_SECOND = 2,
+    }
+}
+
+newtype_enum! {
     /// Type of queues an NVMe command can be placed into
     /// (Which queue a command should be placed into depends on the command)
     #[derive(Default)]

@@ -31,6 +31,9 @@ newtype_enum! {
 
         /// ALGORITHM_X9_31_AES
         ALGORITHM_X9_31_AES = guid!("acd03321-777e-4d3d-b1c8-20cfd88820c9"),
+
+        /// Arm `RNDR` instruction, a NIST SP800-90A DRBG.
+        ALGORITHM_ARM_RNDR = guid!("43d2fde3-9d4e-4d79-0296-a89bca780841"),
     }
 }
 

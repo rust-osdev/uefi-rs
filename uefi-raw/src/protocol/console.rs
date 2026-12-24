@@ -38,7 +38,20 @@ pub struct AbsolutePointerState {
     pub current_x: u64,
     pub current_y: u64,
     pub current_z: u64,
-    pub active_buttons: u32,
+    pub active_buttons: AbsolutePointerStateActiveButtons,
+}
+
+bitflags! {
+    /// Bits of [`AbsolutePointerState::active_buttons`].
+    #[repr(transparent)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+    pub struct AbsolutePointerStateActiveButtons: u32 {
+        /// The touch sensor is active (`EFI_ABSP_TouchActive`).
+        const TOUCH_ACTIVE = 0x0000_0001;
+
+        /// The alternate button input is active (`EFI_ABS_AltActive`).
+        const ALT_ACTIVE = 0x0000_0002;
+    }
 }
 
 #[derive(Debug)]
@@ -58,8 +71,72 @@ impl AbsolutePointerProtocol {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[repr(C)]
 pub struct InputKey {
-    pub scan_code: u16,
+    pub scan_code: ScanCode,
     pub unicode_char: Char16,
+}
+
+newtype_enum! {
+    /// A keyboard scan code for [`InputKey::scan_code`] (UEFI 2.11, Appendix
+    /// B.1).
+    ///
+    /// Codes `0x8000` to `0xFFFF` are reserved for OEM use. Therefore, this C
+    /// enum is _not_ safe to model as a Rust enum (where the compiler must know
+    /// about all variants at compile time).
+    #[derive(Default)]
+    pub enum ScanCode: u16 => {
+        /// Null scan code, indicates that the Unicode character should be used.
+        NULL = 0x0000,
+        /// Move cursor up 1 row.
+        UP = 0x0001,
+        /// Move cursor down 1 row.
+        DOWN = 0x0002,
+        /// Move cursor right 1 column.
+        RIGHT = 0x0003,
+        /// Move cursor left 1 column.
+        LEFT = 0x0004,
+        HOME = 0x0005,
+        END = 0x0006,
+        INSERT = 0x0007,
+        DELETE = 0x0008,
+        PAGE_UP = 0x0009,
+        PAGE_DOWN = 0x000A,
+        FUNCTION_1 = 0x000B,
+        FUNCTION_2 = 0x000C,
+        FUNCTION_3 = 0x000D,
+        FUNCTION_4 = 0x000E,
+        FUNCTION_5 = 0x000F,
+        FUNCTION_6 = 0x0010,
+        FUNCTION_7 = 0x0011,
+        FUNCTION_8 = 0x0012,
+        FUNCTION_9 = 0x0013,
+        FUNCTION_10 = 0x0014,
+        FUNCTION_11 = 0x0015,
+        FUNCTION_12 = 0x0016,
+        ESCAPE = 0x0017,
+        PAUSE = 0x0048,
+        FUNCTION_13 = 0x0068,
+        FUNCTION_14 = 0x0069,
+        FUNCTION_15 = 0x006A,
+        FUNCTION_16 = 0x006B,
+        FUNCTION_17 = 0x006C,
+        FUNCTION_18 = 0x006D,
+        FUNCTION_19 = 0x006E,
+        FUNCTION_20 = 0x006F,
+        FUNCTION_21 = 0x0070,
+        FUNCTION_22 = 0x0071,
+        FUNCTION_23 = 0x0072,
+        FUNCTION_24 = 0x0073,
+        MUTE = 0x007F,
+        VOLUME_UP = 0x0080,
+        VOLUME_DOWN = 0x0081,
+        BRIGHTNESS_UP = 0x0100,
+        BRIGHTNESS_DOWN = 0x0101,
+        SUSPEND = 0x0102,
+        HIBERNATE = 0x0103,
+        TOGGLE_DISPLAY = 0x0104,
+        RECOVERY = 0x0105,
+        EJECT = 0x0106,
+    }
 }
 
 #[derive(Debug)]
@@ -176,6 +253,104 @@ pub struct SimpleTextOutputProtocol {
 
 impl SimpleTextOutputProtocol {
     pub const GUID: Guid = guid!("387477c2-69c7-11d2-8e39-00a0c969723b");
+}
+
+newtype_enum! {
+    /// Foreground color of a text attribute (`EFI_BLACK` to `EFI_WHITE`).
+    ///
+    /// Bits 0..3 of the [`SimpleTextOutputProtocol::set_attribute`] attribute,
+    /// which is `foreground | background`.
+    pub enum SimpleTextOutputForegroundColor: usize => {
+        BLACK = 0x00,
+        BLUE = 0x01,
+        GREEN = 0x02,
+        CYAN = 0x03,
+        RED = 0x04,
+        MAGENTA = 0x05,
+        BROWN = 0x06,
+        LIGHTGRAY = 0x07,
+        DARKGRAY = 0x08,
+        LIGHTBLUE = 0x09,
+        LIGHTGREEN = 0x0A,
+        LIGHTCYAN = 0x0B,
+        LIGHTRED = 0x0C,
+        LIGHTMAGENTA = 0x0D,
+        YELLOW = 0x0E,
+        WHITE = 0x0F,
+    }
+}
+
+impl SimpleTextOutputForegroundColor {
+    /// Bit that makes one of the first eight colors bright (`EFI_BRIGHT`).
+    pub const BRIGHT: Self = Self(0x08);
+}
+
+newtype_enum! {
+    /// Background color in bits 4..6 of a text attribute (`EFI_BACKGROUND_*`).
+    pub enum SimpleTextOutputBackgroundColor: usize => {
+        BLACK = 0x00,
+        BLUE = 0x10,
+        GREEN = 0x20,
+        CYAN = 0x30,
+        RED = 0x40,
+        MAGENTA = 0x50,
+        BROWN = 0x60,
+        LIGHTGRAY = 0x70,
+    }
+}
+
+newtype_enum! {
+    /// Drawing characters that every text output device supports.
+    pub enum SimpleTextOutputDrawingChar: Char16 => {
+        BOXDRAW_HORIZONTAL = 0x2500,
+        BOXDRAW_VERTICAL = 0x2502,
+        BOXDRAW_DOWN_RIGHT = 0x250c,
+        BOXDRAW_DOWN_LEFT = 0x2510,
+        BOXDRAW_UP_RIGHT = 0x2514,
+        BOXDRAW_UP_LEFT = 0x2518,
+        BOXDRAW_VERTICAL_RIGHT = 0x251c,
+        BOXDRAW_VERTICAL_LEFT = 0x2524,
+        BOXDRAW_DOWN_HORIZONTAL = 0x252c,
+        BOXDRAW_UP_HORIZONTAL = 0x2534,
+        BOXDRAW_VERTICAL_HORIZONTAL = 0x253c,
+        BOXDRAW_DOUBLE_HORIZONTAL = 0x2550,
+        BOXDRAW_DOUBLE_VERTICAL = 0x2551,
+        BOXDRAW_DOWN_RIGHT_DOUBLE = 0x2552,
+        BOXDRAW_DOWN_DOUBLE_RIGHT = 0x2553,
+        BOXDRAW_DOUBLE_DOWN_RIGHT = 0x2554,
+        BOXDRAW_DOWN_LEFT_DOUBLE = 0x2555,
+        BOXDRAW_DOWN_DOUBLE_LEFT = 0x2556,
+        BOXDRAW_DOUBLE_DOWN_LEFT = 0x2557,
+        BOXDRAW_UP_RIGHT_DOUBLE = 0x2558,
+        BOXDRAW_UP_DOUBLE_RIGHT = 0x2559,
+        BOXDRAW_DOUBLE_UP_RIGHT = 0x255a,
+        BOXDRAW_UP_LEFT_DOUBLE = 0x255b,
+        BOXDRAW_UP_DOUBLE_LEFT = 0x255c,
+        BOXDRAW_DOUBLE_UP_LEFT = 0x255d,
+        BOXDRAW_VERTICAL_RIGHT_DOUBLE = 0x255e,
+        BOXDRAW_VERTICAL_DOUBLE_RIGHT = 0x255f,
+        BOXDRAW_DOUBLE_VERTICAL_RIGHT = 0x2560,
+        BOXDRAW_VERTICAL_LEFT_DOUBLE = 0x2561,
+        BOXDRAW_VERTICAL_DOUBLE_LEFT = 0x2562,
+        BOXDRAW_DOUBLE_VERTICAL_LEFT = 0x2563,
+        BOXDRAW_DOWN_HORIZONTAL_DOUBLE = 0x2564,
+        BOXDRAW_DOWN_DOUBLE_HORIZONTAL = 0x2565,
+        BOXDRAW_DOUBLE_DOWN_HORIZONTAL = 0x2566,
+        BOXDRAW_UP_HORIZONTAL_DOUBLE = 0x2567,
+        BOXDRAW_UP_DOUBLE_HORIZONTAL = 0x2568,
+        BOXDRAW_DOUBLE_UP_HORIZONTAL = 0x2569,
+        BOXDRAW_VERTICAL_HORIZONTAL_DOUBLE = 0x256a,
+        BOXDRAW_VERTICAL_DOUBLE_HORIZONTAL = 0x256b,
+        BOXDRAW_DOUBLE_VERTICAL_HORIZONTAL = 0x256c,
+        BLOCKELEMENT_FULL_BLOCK = 0x2588,
+        BLOCKELEMENT_LIGHT_SHADE = 0x2591,
+        GEOMETRICSHAPE_UP_TRIANGLE = 0x25b2,
+        GEOMETRICSHAPE_RIGHT_TRIANGLE = 0x25ba,
+        GEOMETRICSHAPE_DOWN_TRIANGLE = 0x25bc,
+        GEOMETRICSHAPE_LEFT_TRIANGLE = 0x25c4,
+        ARROW_UP = 0x2191,
+        ARROW_DOWN = 0x2193,
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

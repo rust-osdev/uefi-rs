@@ -25,6 +25,23 @@ const _: () = {
     assert!(offset_of!(HiiKeyboardLayout, descriptors) == 23);
 };
 
+/// `EFI_HII_KEYBOARD_PACKAGE_HDR`
+#[derive(Clone, Copy, Debug)]
+#[repr(C, packed)]
+pub struct HiiKeyboardPackageHdr {
+    pub header: HiiPackageHeader,
+    pub layout_count: u16,
+    /// `layout_count` [`HiiKeyboardLayout`]s follow. Each has its own size,
+    /// given by [`HiiKeyboardLayout::layout_length`].
+    pub layouts: [u8; 0],
+}
+
+// Compile-time ABI check.
+const _: () = {
+    assert!(size_of::<HiiKeyboardPackageHdr>() == 6);
+    assert!(align_of::<HiiKeyboardPackageHdr>() == 1);
+};
+
 newtype_enum! {
     /// EFI_HII_DATABASE_NOTIFY_TYPE
     pub enum HiiDatabaseNotifyType: usize => {

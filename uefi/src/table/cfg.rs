@@ -86,6 +86,34 @@ impl ConfigTableEntry {
     /// The properties table is used to provide additional info
     /// about the UEFI implementation.
     pub const PROPERTIES_TABLE_GUID: Guid = ConfigurationTable::PROPERTIES_TABLE_GUID;
+
+    /// Table that lists the runtime services that are still supported after
+    /// `ExitBootServices()`.
+    pub const RT_PROPERTIES_GUID: Guid = ConfigurationTable::RT_PROPERTIES_GUID;
+
+    /// Table that lists the conformance profiles the platform complies with.
+    pub const CONFORMANCE_PROFILES_GUID: Guid = ConfigurationTable::CONFORMANCE_PROFILES_GUID;
+
+    /// Entry pointing to a flattened device tree blob (DTB).
+    pub const DTB_GUID: Guid = ConfigurationTable::DTB_GUID;
+
+    /// Table that reports the result of processing a memory range capsule.
+    pub const MEMORY_RANGE_CAPSULE_GUID: Guid = ConfigurationTable::MEMORY_RANGE_CAPSULE_GUID;
+
+    /// Table that holds JSON configuration data for firmware updates.
+    pub const JSON_CONFIG_DATA_GUID: Guid = ConfigurationTable::JSON_CONFIG_DATA_GUID;
+
+    /// Table that holds the JSON payloads of firmware update capsules.
+    pub const JSON_CAPSULE_DATA_GUID: Guid = ConfigurationTable::JSON_CAPSULE_DATA_GUID;
+
+    /// Table that holds the results of processing JSON capsules.
+    pub const JSON_CAPSULE_RESULT_GUID: Guid = ConfigurationTable::JSON_CAPSULE_RESULT_GUID;
+
+    /// Table of TCG2 events logged after `GetEventLog()` was called.
+    pub const TCG2_FINAL_EVENTS_GUID: Guid = ConfigurationTable::TCG2_FINAL_EVENTS_GUID;
+
+    /// Table of CC events logged after `GetEventLog()` was called.
+    pub const CC_FINAL_EVENTS_GUID: Guid = ConfigurationTable::CC_FINAL_EVENTS_GUID;
 }
 
 /// This table contains additional information about the UEFI implementation.

@@ -13,9 +13,10 @@
 //! [TPM]: https://en.wikipedia.org/wiki/Trusted_Platform_Module
 
 use super::EventType;
+#[cfg(doc)]
+use crate::table::configuration::ConfigurationTable;
 use crate::{Boolean, Guid, PhysicalAddress, Status, guid};
 use bitflags::bitflags;
-use core::ffi::c_void;
 
 /// Version information.
 #[repr(C)]
@@ -132,6 +133,30 @@ pub struct Tcg2EventHeader {
     pub event_type: EventType,
 }
 
+impl Tcg2EventHeader {
+    /// Current value of [`Self::header_version`].
+    pub const VERSION: u16 = 1;
+}
+
+/// Event to measure with [`Tcg2Protocol::hash_log_extend_event`]
+/// (`EFI_TCG2_EVENT`).
+#[derive(Debug)]
+#[repr(C, packed)]
+pub struct Tcg2Event {
+    /// Size in bytes of the whole event, including the event data.
+    pub size: u32,
+    pub header: Tcg2EventHeader,
+    pub event: [u8; 0],
+}
+
+// Compile-time ABI check.
+const _: () = {
+    assert!(size_of::<Tcg2EventHeader>() == 14);
+    // One byte less than `sizeof(EFI_TCG2_EVENT)`, which counts the first
+    // byte of the `Event[1]` member.
+    assert!(size_of::<Tcg2Event>() == 18);
+};
+
 /// Protocol for interacting with TPM devices.
 ///
 /// This protocol can be used for interacting with older TPM 1.1/1.2
@@ -159,7 +184,7 @@ pub struct Tcg2Protocol {
         flags: Tcg2HashLogExtendEventFlags,
         data_to_hash: PhysicalAddress,
         data_to_hash_len: u64,
-        event: *const c_void,
+        event: *const Tcg2Event,
     ) -> Status,
 
     pub submit_command: unsafe extern "efiapi" fn(
@@ -189,4 +214,23 @@ pub struct Tcg2Protocol {
 
 impl Tcg2Protocol {
     pub const GUID: Guid = guid!("607f766c-7455-42be-930b-e4d76db2720f");
+}
+
+/// Header of the TCG2 final events table (`EFI_TCG2_FINAL_EVENTS_TABLE`).
+///
+/// The events logged after the first [`Tcg2Protocol::get_event_log`] call
+/// follow this header, in the crypto-agile format. Its configuration table
+/// GUID is [`ConfigurationTable::TCG2_FINAL_EVENTS_GUID`].
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[repr(C)]
+pub struct Tcg2FinalEventsTable {
+    /// Version of this structure, see [`Self::VERSION`].
+    pub version: u64,
+    /// Number of events that follow this header.
+    pub number_of_events: u64,
+}
+
+impl Tcg2FinalEventsTable {
+    /// Current value of [`Self::version`].
+    pub const VERSION: u64 = 1;
 }

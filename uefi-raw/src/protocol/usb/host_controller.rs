@@ -220,4 +220,14 @@ pub struct Usb2HostControllerProtocol {
 
 impl Usb2HostControllerProtocol {
     pub const GUID: Guid = guid!("3e745226-9818-45b6-a2ac-d7cd0e8ba2bc");
+
+    /// Maximum number of data buffers of a high-speed bulk transfer. The spec
+    /// does not define the value, so this follows EDK2.
+    pub const MAX_BULK_BUFFER_NUM: usize = 10;
+
+    /// Maximum number of data buffers of a high-speed isochronous transfer.
+    pub const MAX_ISO_BUFFER_NUM: usize = 7;
+
+    /// Like `MAX_ISO_BUFFER_NUM`, for split transactions to full-speed devices.
+    pub const MAX_ISO_BUFFER_NUM1: usize = 2;
 }

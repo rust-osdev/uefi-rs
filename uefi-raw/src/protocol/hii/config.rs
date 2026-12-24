@@ -7,6 +7,7 @@ use super::form_browser::BrowserActionRequest;
 use super::ifr::IfrTypeValue;
 use crate::protocol::device_path::DevicePathProtocol;
 use crate::{Char16, Guid, Status, guid, newtype_enum};
+use bitflags::bitflags;
 
 /// EFI_CONFIG_KEYWORD_HANDLER_PROTOCOL
 #[derive(Debug)]
@@ -16,20 +17,39 @@ pub struct ConfigKeywordHandlerProtocol {
         this: *mut Self,
         keyword_string: *const Char16,
         progress: *mut *const Char16,
-        progress_err: *mut u32,
+        progress_err: *mut ConfigKeywordHandlerError,
     ) -> Status,
     pub get_data: unsafe extern "efiapi" fn(
         this: *const Self,
         namespace_id: *const Char16,
         keyword_string: *const Char16,
         progress: *mut *const Char16,
-        progress_err: *mut u32,
+        progress_err: *mut ConfigKeywordHandlerError,
         results: *mut *mut Char16,
     ) -> Status,
 }
 
 impl ConfigKeywordHandlerProtocol {
     pub const GUID: Guid = guid!("0a8badd5-03b8-4d19-b128-7b8f0edaa596");
+}
+
+bitflags! {
+    /// Error bits returned in `progress_err` (`KEYWORD_HANDLER_*`).
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+    #[repr(transparent)]
+    pub struct ConfigKeywordHandlerError: u32 {
+        const NAMESPACE_ID_NOT_FOUND = 0x0000_0001;
+        const MALFORMED_STRING = 0x0000_0002;
+        const KEYWORD_NOT_FOUND = 0x0000_0004;
+        const INCOMPATIBLE_VALUE_DETECTED = 0x0000_0008;
+        const ACCESS_NOT_PERMITTED = 0x0000_0010;
+        const UNDEFINED_PROCESSING_ERROR = 0x8000_0000;
+    }
+}
+
+impl ConfigKeywordHandlerError {
+    /// `KEYWORD_HANDLER_NO_ERROR`
+    pub const NO_ERROR: Self = Self::empty();
 }
 
 newtype_enum! {

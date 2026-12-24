@@ -6,6 +6,7 @@ use bitflags::bitflags;
 
 use crate::{Status, newtype_enum};
 
+pub mod function;
 pub mod host_controller;
 pub mod io;
 

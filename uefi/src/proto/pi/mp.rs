@@ -15,30 +15,18 @@
 
 use crate::data_types::Event;
 use crate::proto::unsafe_protocol;
-use crate::{Result, Status, StatusExt};
-use bitflags::bitflags;
+use crate::{Result, StatusExt};
 use core::ffi::c_void;
+use core::mem::MaybeUninit;
 use core::ptr;
 use core::time::Duration;
+use uefi_raw::Boolean;
+use uefi_raw::protocol::mp::{MpServicesProtocol, ProcessorStatusFlags};
+
+pub use uefi_raw::protocol::mp::{CpuPhysicalLocation, CpuPhysicalLocation2};
 
 /// Callback to be called on the AP.
 pub type Procedure = extern "efiapi" fn(*mut c_void);
-
-bitflags! {
-    /// Flags indicating if the processor is BSP or AP,
-    /// if the processor is enabled or disabled, and if
-    /// the processor is healthy.
-    #[repr(transparent)]
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
-    struct StatusFlag: u32 {
-        /// Processor is playing the role of BSP.
-        const PROCESSOR_AS_BSP_BIT = 1;
-        /// Processor is enabled.
-        const PROCESSOR_ENABLED_BIT = 1 << 1;
-        /// Processor is healthy.
-        const PROCESSOR_HEALTH_STATUS_BIT = 1 << 2;
-    }
-}
 
 /// Information about number of logical processors on the platform.
 #[derive(Default, Debug)]
@@ -53,7 +41,7 @@ pub struct ProcessorCount {
 /// topology in [`ProcessorInformation::extended_information`].
 ///
 /// Corresponds to `CPU_V2_EXTENDED_TOPOLOGY` in the PI specification.
-pub const CPU_V2_EXTENDED_TOPOLOGY: usize = 1 << 24;
+pub const CPU_V2_EXTENDED_TOPOLOGY: usize = MpServicesProtocol::CPU_V2_EXTENDED_TOPOLOGY;
 
 /// Information about processor on the platform.
 #[repr(C)]
@@ -62,7 +50,7 @@ pub struct ProcessorInformation {
     /// Unique processor ID determined by system hardware.
     pub processor_id: u64,
     /// Flags indicating BSP, enabled and healthy status.
-    status_flag: StatusFlag,
+    status_flag: ProcessorStatusFlags,
     /// Physical location of the processor.
     pub location: CpuPhysicalLocation,
     /// Extended physical location of the processor.
@@ -78,55 +66,21 @@ impl ProcessorInformation {
     /// Returns `true` if the processor is playing the role of BSP.
     #[must_use]
     pub const fn is_bsp(&self) -> bool {
-        self.status_flag.contains(StatusFlag::PROCESSOR_AS_BSP_BIT)
+        self.status_flag.contains(ProcessorStatusFlags::AS_BSP)
     }
 
     /// Returns `true` if the processor is enabled.
     #[must_use]
     pub const fn is_enabled(&self) -> bool {
-        self.status_flag.contains(StatusFlag::PROCESSOR_ENABLED_BIT)
+        self.status_flag.contains(ProcessorStatusFlags::ENABLED)
     }
 
     /// Returns `true` if the processor is healthy.
     #[must_use]
     pub const fn is_healthy(&self) -> bool {
         self.status_flag
-            .contains(StatusFlag::PROCESSOR_HEALTH_STATUS_BIT)
+            .contains(ProcessorStatusFlags::HEALTH_STATUS)
     }
-}
-
-/// Information about physical location of the processor.
-#[repr(C)]
-#[derive(Default, Debug)]
-pub struct CpuPhysicalLocation {
-    /// Zero-based physical package number that identifies
-    /// the cartridge of the processor.
-    pub package: u32,
-    /// Zero-based physical core number within package of the processor.
-    pub core: u32,
-    /// Zero-based logical thread number within core of the processor.
-    pub thread: u32,
-}
-
-/// Information about the 6-level physical location of the processor.
-///
-/// Corresponds to `EFI_CPU_PHYSICAL_LOCATION2` in the PI specification.
-#[repr(C)]
-#[derive(Default, Debug)]
-pub struct CpuPhysicalLocation2 {
-    /// Zero-based physical package number that identifies
-    /// the cartridge of the processor.
-    pub package: u32,
-    /// Zero-based physical module number within package of the processor.
-    pub module: u32,
-    /// Zero-based physical tile number within module of the processor.
-    pub tile: u32,
-    /// Zero-based physical die number within tile of the processor.
-    pub die: u32,
-    /// Zero-based physical core number within die of the processor.
-    pub core: u32,
-    /// Zero-based logical thread number within core of the processor.
-    pub thread: u32,
 }
 
 /// MP Services [`Protocol`].
@@ -135,57 +89,18 @@ pub struct CpuPhysicalLocation2 {
 ///
 /// [`Protocol`]: uefi::proto::Protocol
 #[derive(Debug)]
-#[repr(C)]
-#[unsafe_protocol("3fdda605-a76e-4f46-ad29-12f4531b3d08")]
-pub struct MpServices {
-    get_number_of_processors: extern "efiapi" fn(
-        this: *const Self,
-        number_of_processors: *mut usize,
-        number_of_enabled_processors: *mut usize,
-    ) -> Status,
-    get_processor_info: extern "efiapi" fn(
-        this: *const Self,
-        processor_number: usize,
-        processor_info_buffer: *mut ProcessorInformation,
-    ) -> Status,
-    startup_all_aps: extern "efiapi" fn(
-        this: *const Self,
-        procedure: Procedure,
-        single_thread: bool,
-        wait_event: *mut c_void,
-        timeout_in_micro_seconds: usize,
-        procedure_argument: *mut c_void,
-        failed_cpu_list: *mut *mut usize,
-    ) -> Status,
-    startup_this_ap: extern "efiapi" fn(
-        this: *const Self,
-        procedure: Procedure,
-        processor_number: usize,
-        wait_event: *mut c_void,
-        timeout_in_micro_seconds: usize,
-        procedure_argument: *mut c_void,
-        finished: *mut bool,
-    ) -> Status,
-    switch_bsp: extern "efiapi" fn(
-        this: *const Self,
-        processor_number: usize,
-        enable_old_bsp: bool,
-    ) -> Status,
-    enable_disable_ap: extern "efiapi" fn(
-        this: *const Self,
-        processor_number: usize,
-        enable_ap: bool,
-        health_flag: *const u32,
-    ) -> Status,
-    who_am_i: extern "efiapi" fn(this: *const Self, processor_number: *mut usize) -> Status,
-}
+#[repr(transparent)]
+#[unsafe_protocol(MpServicesProtocol::GUID)]
+pub struct MpServices(MpServicesProtocol);
 
 impl MpServices {
     /// Retrieves the number of logical processors and the number of enabled logical processors in the system.
     pub fn get_number_of_processors(&self) -> Result<ProcessorCount> {
         let mut total: usize = 0;
         let mut enabled: usize = 0;
-        (self.get_number_of_processors)(self, &mut total, &mut enabled)
+        // SAFETY: `self.0` is a valid protocol instance, and both output
+        // pointers are valid for writes.
+        unsafe { (self.0.get_number_of_processors)(&self.0, &mut total, &mut enabled) }
             .to_result_with_val(|| ProcessorCount { total, enabled })
     }
 
@@ -194,11 +109,32 @@ impl MpServices {
     /// Set [`CPU_V2_EXTENDED_TOPOLOGY`] in `processor_number` to also
     /// retrieve [`ProcessorInformation::extended_information`].
     pub fn get_processor_info(&self, processor_number: usize) -> Result<ProcessorInformation> {
-        let mut pi: ProcessorInformation = Default::default();
-        (self.get_processor_info)(self, processor_number, &mut pi).to_result_with_val(|| pi)
+        // Zeroed, so that the extended information is initialized even if
+        // the firmware does not fill it.
+        let mut info = MaybeUninit::<uefi_raw::protocol::mp::ProcessorInformation>::zeroed();
+        // SAFETY: `self.0` is a valid protocol instance, and `info` is valid
+        // for writes.
+        unsafe { (self.0.get_processor_info)(&self.0, processor_number, info.as_mut_ptr()) }
+            .to_result_with_val(|| {
+                // SAFETY: All fields are plain integers, so the zeroed or
+                // firmware-filled value is fully initialized.
+                let info = unsafe { info.assume_init() };
+                ProcessorInformation {
+                    processor_id: info.processor_id,
+                    status_flag: info.status_flag,
+                    location: info.location,
+                    // SAFETY: `location2` is the only union member and
+                    // initialized, see above.
+                    extended_information: unsafe { info.extended_information.location2 },
+                }
+            })
     }
 
     /// Executes provided function on all APs.
+    #[expect(
+        clippy::not_unsafe_ptr_arg_deref,
+        reason = "the firmware only passes `procedure_argument` on to `procedure`"
+    )]
     pub fn startup_all_aps(
         &self,
         single_thread: bool,
@@ -217,19 +153,27 @@ impl MpServices {
             None => ptr::null_mut(),
         };
 
-        (self.startup_all_aps)(
-            self,
-            procedure,
-            single_thread,
-            event_arg,
-            timeout_arg,
-            procedure_argument,
-            ptr::null_mut(),
-        )
+        // SAFETY: `self.0` is a valid protocol instance, which the firmware
+        // only reads. A null `failed_cpu_list` is allowed.
+        unsafe {
+            (self.0.startup_all_aps)(
+                ptr::from_ref(&self.0).cast_mut(),
+                procedure,
+                Boolean::from(single_thread),
+                event_arg,
+                timeout_arg,
+                procedure_argument,
+                ptr::null_mut(),
+            )
+        }
         .to_result()
     }
 
     /// Executes provided function on a specific AP in blocking mode.
+    #[expect(
+        clippy::not_unsafe_ptr_arg_deref,
+        reason = "the firmware only passes `procedure_argument` on to `procedure`"
+    )]
     pub fn startup_this_ap(
         &self,
         processor_number: usize,
@@ -248,21 +192,34 @@ impl MpServices {
             None => ptr::null_mut(),
         };
 
-        (self.startup_this_ap)(
-            self,
-            procedure,
-            processor_number,
-            event_arg,
-            timeout_arg,
-            procedure_argument,
-            ptr::null_mut(),
-        )
+        // SAFETY: `self.0` is a valid protocol instance, which the firmware
+        // only reads. A null `finished` is allowed.
+        unsafe {
+            (self.0.startup_this_ap)(
+                ptr::from_ref(&self.0).cast_mut(),
+                procedure,
+                processor_number,
+                event_arg,
+                timeout_arg,
+                procedure_argument,
+                ptr::null_mut(),
+            )
+        }
         .to_result()
     }
 
     /// Switches the requested AP to be the BSP from that point onward.
     pub fn switch_bsp(&self, processor_number: usize, enable_old_bsp: bool) -> Result {
-        (self.switch_bsp)(self, processor_number, enable_old_bsp).to_result()
+        // SAFETY: `self.0` is a valid protocol instance, which the firmware
+        // only reads.
+        unsafe {
+            (self.0.switch_bsp)(
+                ptr::from_ref(&self.0).cast_mut(),
+                processor_number,
+                Boolean::from(enable_old_bsp),
+            )
+        }
+        .to_result()
     }
 
     /// Enables or disables an AP from this point onward.
@@ -274,22 +231,31 @@ impl MpServices {
         enable_ap: bool,
         healthy: Option<bool>,
     ) -> Result {
-        let health_flag_raw: u32;
-        let health_flag_ptr = match healthy {
-            Some(healthy) => {
-                let mut sf = StatusFlag::empty();
-                sf.set(StatusFlag::PROCESSOR_HEALTH_STATUS_BIT, healthy);
-                health_flag_raw = sf.bits();
-                &health_flag_raw
-            }
-            None => ptr::null(),
-        };
-        (self.enable_disable_ap)(self, processor_number, enable_ap, health_flag_ptr).to_result()
+        let health_flag = healthy.map(|healthy| {
+            let mut flags = ProcessorStatusFlags::empty();
+            flags.set(ProcessorStatusFlags::HEALTH_STATUS, healthy);
+            flags
+        });
+        let health_flag_ptr = health_flag.as_ref().map_or(ptr::null(), ptr::from_ref);
+        // SAFETY: `self.0` is a valid protocol instance, which the firmware
+        // only reads. `health_flag_ptr` is null or valid for reads.
+        unsafe {
+            (self.0.enable_disable_ap)(
+                ptr::from_ref(&self.0).cast_mut(),
+                processor_number,
+                Boolean::from(enable_ap),
+                health_flag_ptr,
+            )
+        }
+        .to_result()
     }
 
     /// Gets the handle number of the caller processor.
     pub fn who_am_i(&self) -> Result<usize> {
         let mut processor_number: usize = 0;
-        (self.who_am_i)(self, &mut processor_number).to_result_with_val(|| processor_number)
+        // SAFETY: `self.0` is a valid protocol instance, and
+        // `processor_number` is valid for writes.
+        unsafe { (self.0.who_am_i)(&self.0, &mut processor_number) }
+            .to_result_with_val(|| processor_number)
     }
 }
